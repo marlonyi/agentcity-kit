@@ -1,0 +1,81 @@
+# AgentCity
+
+La sala de control de los agentes de código. AgentCity se conecta a cualquier agente
+(Claude Code, Cursor, Codex, Gemini CLI, ChatGPT, agentes propios), muestra lo que hace en vivo
+(ciudad 3D, vista 2D y TUI), deja controlarlo (aprobar, pausar, podar, rebobinar) y demuestra
+que aprende (memoria verificada y compartida entre IAs). Local primero; open core (MIT).
+
+Plan de producto: https://claude.ai/artifact/9QD13NBd9nkLdYYZmcWDTU
+
+## Principios (no negociables)
+
+1. **Local primero.** Ningún dato sale del PC del usuario salvo que active la sincronización.
+2. **Neutral entre proveedores.** Ninguna integración es de primera o de segunda clase.
+3. **La especificación de eventos es el contrato.** Todo paquete habla `docs/spec/eventos.md`.
+   Cambiarla exige: subir versión, actualizar tipos, adaptadores y tests de contrato.
+4. **Control real, no decorativo.** Una política debe poder bloquear de verdad a un agente
+   (respuesta del hook PreToolUse), no solo mostrarlo.
+5. **Solo se aprende lo verificado.** Una lección se guarda únicamente si la corrección pasó
+   pruebas; cada lección guarda origen, evidencia y puntuación.
+6. **Nunca romper al agente del usuario.** Si AgentCity falla o no está corriendo, los hooks
+   salen en <50 ms sin bloquear y sin error visible.
+7. **Secretos fuera.** Filtrar tokens, claves y .env antes de guardar o mostrar cualquier evento.
+
+## Monorepo
+
+pnpm workspaces + Turborepo, TypeScript estricto, Node 20+.
+
+```
+packages/
+  spec/          tipos y validación (zod) de la especificación de eventos — fuente de verdad
+  engine/        motor local: hub WebSocket, políticas, memoria (SQLite), almacén de repeticiones
+  adapters/
+    claude-code/ hooks (PreToolUse, PostToolUse, SessionStart, Stop, SubagentStop)
+    cursor/      hooks + config MCP
+    codex/       (fase 2)
+    gemini/      (fase 2)
+    proxy/       proxy compatible con APIs de OpenAI y Anthropic
+    sdk/         SDK para agentes propios + exportador OpenTelemetry
+  mcp-server/    herramientas MCP: consultar_memoria, recordar, pedir_aprobacion, reportar_paso
+  cli/           agentcity init | start | status | memory | policy | uninstall
+  ui-core/       estado compartido de la UI (store, suscripción al engine, línea de tiempo)
+  city-3d/       React Three Fiber + drei, low-poly, render bajo demanda
+  ui-2d/         vista 2D web y TUI (Ink)
+apps/
+  web/           Next.js (export estático) que sirve city-3d y ui-2d; lo empaqueta el cli
+  docs/          sitio de documentación
+```
+
+## Comandos
+
+```
+pnpm install
+pnpm dev            # engine + web en modo desarrollo
+pnpm test           # vitest en todos los paquetes
+pnpm test:contract  # tests de contrato de cada adaptador contra spec
+pnpm lint && pnpm typecheck
+pnpm build
+```
+
+## Convenciones
+
+- Código e identificadores en inglés; textos de UI con i18n (es y en desde el día 1).
+- Cada paquete exporta su API pública desde `src/index.ts`; nada importa rutas internas de otro paquete.
+- Rutas con `os.homedir()` y `path.join`. Probar en Windows, macOS y Linux (CI con matriz).
+- Datos locales en `~/.agentcity/` (memory.db, replays/, config.json, backups/).
+- Puerto por defecto del engine: 4317 (`AGENTCITY_PORT`).
+- `init` hace backup antes de tocar cualquier config ajena; `uninstall` la restaura.
+- Commits con Conventional Commits; changesets para versionar paquetes publicados.
+- Un PR por funcionalidad, con tests. No mezclar refactors con funcionalidades.
+
+## Cómo trabajar en este repo
+
+- Para tareas grandes: modo plan primero, luego ejecutar.
+- Usar los subagentes de `.claude/agents/` para su especialidad.
+- `/fase <n>` muestra el alcance y los criterios de salida de una fase del roadmap.
+- Antes de dar algo por terminado: `pnpm lint && pnpm typecheck && pnpm test`.
+
+## Estado actual
+
+Fase 0 (Validar): especificación de eventos v0.1, engine mínimo, adaptador de Claude Code
+y vista 2D con línea de tiempo y puerta de aprobación. El 3D llega en la fase 1.

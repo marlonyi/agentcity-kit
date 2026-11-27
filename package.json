@@ -1,0 +1,24 @@
+{
+  "name": "agentcity",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.9.0",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "dev": "turbo run dev --parallel --filter=@agentcity/engine --filter=@agentcity/web",
+    "build": "turbo run build",
+    "test": "turbo run test",
+    "test:contract": "turbo run test:contract",
+    "lint": "eslint .",
+    "typecheck": "turbo run typecheck"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.17.0",
+    "@types/node": "^22.10.0",
+    "eslint": "^9.17.0",
+    "turbo": "^2.3.0",
+    "typescript": "^5.7.0",
+    "typescript-eslint": "^8.18.0",
+    "vitest": "^2.1.8"
+  }
+}

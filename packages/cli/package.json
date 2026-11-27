@@ -1,0 +1,37 @@
+{
+  "name": "agentcity",
+  "version": "0.1.0",
+  "description": "AgentCity CLI: init, start, status, memory, policy, uninstall",
+  "license": "MIT",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "bin": {
+    "agentcity": "dist/bin.js"
+  },
+  "files": [
+    "dist",
+    "web"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node scripts/copy-web.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@agentcity/spec": "workspace:*",
+    "@agentcity/adapter-claude-code": "workspace:*",
+    "@agentcity/engine": "workspace:*",
+    "@agentcity/adapter-cursor": "workspace:*",
+    "@agentcity/mcp-server": "workspace:*"
+  },
+  "devDependencies": {
+    "@agentcity/web": "workspace:*"
+  }
+}

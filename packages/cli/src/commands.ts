@@ -1,0 +1,204 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { spawn } from 'node:child_process';
+import { engineUrl } from '@agentcity/spec';
+import type { HealthResponse, Lesson, PendingApproval, Policy, PolicyAction, SessionSummary } from '@agentcity/spec';
+import { coveredFiles, createBackup, pendingBackups, restoreBackup } from './backup.js';
+import type { Context } from './context.js';
+import { integrations } from './integrations.js';
+
+export type Flags = Record<string, string | boolean | string[]>;
+
+const flag = (f: Flags, k: string): string | undefined => {
+  const v = f[k];
+  return typeof v === 'string' ? v : Array.isArray(v) ? v.at(-1) : undefined;
+};
+
+export async function init(ctx: Context): Promise<number> {
+  const found = integrations().filter((i) => {
+    const ok = i.detect(ctx);
+    ctx.log(ok ? ctx.t('detected', i.name, i.configFiles(ctx)[0] ?? '') : ctx.t('notDetected', i.name));
+    return ok;
+  });
+  fs.mkdirSync(ctx.home, { recursive: true });
+  if (found.length === 0) ctx.log(ctx.t('nothingDetected'));
+  const covered = coveredFiles(ctx.home);
+  const toBackup = found.flatMap((i) => i.configFiles(ctx)).filter((f) => !covered.has(f));
+  if (toBackup.length) ctx.log(ctx.t('backupDone', createBackup(ctx.home, toBackup)));
+  const installed: string[] = [];
+  const failed: string[] = [];
+  for (const i of found) {
+    if (!(await i.install(ctx))) { if (i.id === 'cursor') ctx.log(ctx.t('cursorPending')); continue; }
+    installed.push(i.id);
+    if (i.id === 'claude-code') ctx.log(ctx.t('hooksInstalled', ctx.claudeSettingsPath));
+    else ctx.log(ctx.t('integrationInstalled', i.name));
+    if (!(await i.verify(ctx))) failed.push(i.name);
+  }
+  const cfgPath = path.join(ctx.home, 'config.json');
+  let cfg: Record<string, unknown> = {};
+  try { cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8')) as Record<string, unknown>; } catch { /* new */ }
+  cfg = { ...cfg, version: 1, port: ctx.port, integrations: installed, updatedAt: new Date().toISOString() };
+  fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2) + '\n');
+  ctx.log(ctx.t('configWritten', cfgPath));
+  if (failed.length) { ctx.error(ctx.t('verifyFail', failed.join(', '))); return 1; }
+  ctx.log(ctx.t('verifyOk'));
+  ctx.log(ctx.t('initDone'));
+  return 0;
+}
+
+export async function uninstall(ctx: Context): Promise<number> {
+  const dirs = pendingBackups(ctx.home);
+  if (dirs.length === 0) {
+    ctx.log(ctx.t('noBackup'));
+    for (const i of integrations()) if (i.detect(ctx)) await i.uninstall?.(ctx);
+    return 0;
+  }
+  for (const d of dirs) {
+    const r = restoreBackup(d);
+    r.restored.forEach((f) => ctx.log(ctx.t('restored', f)));
+    r.removed.forEach((f) => ctx.log(ctx.t('removed', f)));
+  }
+  ctx.log(ctx.t('uninstallDone'));
+  return 0;
+}
+
+async function api<T>(ctx: Context, p: string, init?: { method: string; body?: unknown }): Promise<T> {
+  const res = await ctx.fetch(engineUrl(ctx.port) + p, {
+    method: init?.method ?? 'GET',
+    headers: { 'content-type': 'application/json' },
+    ...(init?.body !== undefined ? { body: JSON.stringify(init.body) } : {}),
+    signal: AbortSignal.timeout(5000),
+  });
+  const data = (await res.json()) as T & { error?: string };
+  if (!res.ok) throw new Error(data?.error ?? `HTTP ${res.status}`);
+  return data;
+}
+
+async function withEngine(ctx: Context, fn: () => Promise<void>): Promise<number> {
+  try {
+    await fn();
+    return 0;
+  } catch (e) {
+    const err = e as Error & { cause?: { code?: string } };
+    if (err.cause?.code === 'ECONNREFUSED' || err.name === 'TimeoutError') ctx.error(ctx.t('engineDown', engineUrl(ctx.port)));
+    else ctx.error(ctx.t('requestFailed', err.message));
+    return 1;
+  }
+}
+
+export const status = (ctx: Context): Promise<number> => withEngine(ctx, async () => {
+  const h = await api<HealthResponse>(ctx, '/health');
+  ctx.log(ctx.t('engineUp', engineUrl(ctx.port), h.version, h.specVersion));
+  const sessions = await api<SessionSummary[]>(ctx, '/sessions');
+  ctx.log(ctx.t('sessions', sessions.length));
+  for (const s of sessions) ctx.log(`  ${s.id}  ${s.tool}  ${s.project ?? ''}  ${s.eventCount} ev  ${s.endedAt ? 'ended' : s.paused ? 'paused' : 'live'}`);
+  const ap = await api<PendingApproval[]>(ctx, '/approvals');
+  ctx.log(ctx.t('pending', ap.length));
+  for (const a of ap) ctx.log(`  ${a.requestId}  ${a.event.step?.action ?? a.event.kind}  ${a.event.step?.target ?? ''}`);
+});
+
+export const memory = (ctx: Context, args: string[], f: Flags): Promise<number> => withEngine(ctx, async () => {
+  const [sub, ...rest] = args;
+  if (sub === 'add') {
+    const text = rest.join(' ');
+    const evidence = flag(f, 'evidence');
+    if (!text) throw new Error(ctx.t('missingArg', 'text'));
+    if (!evidence) throw new Error(ctx.t('missingArg', '--evidence'));
+    const tags = f.tag === undefined ? [] : ([] as string[]).concat(f.tag as string | string[]).filter((x) => typeof x === 'string');
+    const project = flag(f, 'project');
+    const l = await api<Lesson>(ctx, '/lessons', {
+      method: 'POST',
+      body: { text, evidence, verified: true, tags, source: { tool: 'cli' }, ...(project ? { project } : {}) },
+    });
+    ctx.log(`${ctx.t('ok')} ${l.id}`);
+    return;
+  }
+  const q = sub === 'search' ? rest.join(' ') : '';
+  if (sub === 'search' && !q) throw new Error(ctx.t('missingArg', 'query'));
+  const project = flag(f, 'project');
+  const qs = new URLSearchParams({ ...(q ? { q } : {}), ...(project ? { project } : {}) }).toString();
+  const lessons = await api<Lesson[]>(ctx, '/lessons' + (qs ? `?${qs}` : ''));
+  if (lessons.length === 0) ctx.log(ctx.t('noLessons'));
+  for (const l of lessons) ctx.log(`  ${l.id}  [${l.score.toFixed(2)}] ${l.text}${l.project ? `  (${l.project})` : ''}`);
+});
+
+export const policy = (ctx: Context, args: string[], f: Flags): Promise<number> => withEngine(ctx, async () => {
+  const [sub, id] = args;
+  const list = await api<Policy[]>(ctx, '/policies');
+  if (sub === 'add') {
+    const decision = flag(f, 'decision') as PolicyAction | undefined;
+    if (!decision || !['allow', 'deny', 'ask'].includes(decision)) throw new Error(ctx.t('missingArg', '--decision allow|deny|ask'));
+    const p: Policy = { id: flag(f, 'id') ?? `p-${Date.now().toString(36)}`, decision, enabled: true };
+    for (const k of ['action', 'category', 'target', 'description'] as const) {
+      const v = flag(f, k);
+      if (v) p[k] = v;
+    }
+    await api(ctx, '/policies', { method: 'PUT', body: [...list.filter((x) => x.id !== p.id), p] });
+    ctx.log(`${ctx.t('ok')} ${p.id}`);
+    return;
+  }
+  if (sub === 'rm') {
+    if (!id) throw new Error(ctx.t('missingArg', 'id'));
+    await api(ctx, '/policies', { method: 'PUT', body: list.filter((x) => x.id !== id) });
+    ctx.log(ctx.t('ok'));
+    return;
+  }
+  if (list.length === 0) ctx.log(ctx.t('noPolicies'));
+  for (const p of list) {
+    const m = [p.action && `action=${p.action}`, p.category && `category=${p.category}`, p.target && `target=${p.target}`].filter(Boolean).join(' ');
+    ctx.log(`  ${p.id}  ${p.decision.toUpperCase()}  ${m}${p.enabled === false ? '  (disabled)' : ''}${p.description ? `  — ${p.description}` : ''}`);
+  }
+});
+
+export const decide = (ctx: Context, decision: 'allow' | 'deny', id: string | undefined, f: Flags): Promise<number> =>
+  withEngine(ctx, async () => {
+    if (!id) throw new Error(ctx.t('missingArg', 'id'));
+    const reason = flag(f, 'reason');
+    await api(ctx, `/approvals/${encodeURIComponent(id)}`, { method: 'POST', body: { decision, by: 'cli', ...(reason ? { reason } : {}) } });
+    ctx.log(ctx.t('ok'));
+  });
+
+/** Finds the static web build: packaged `web/` next to the cli, or apps/web/out in the monorepo. */
+export function findStaticDir(from = path.dirname(fileURLToPath(import.meta.url))): string | undefined {
+  const candidates = [path.join(from, '..', 'web'), path.join(from, '..', '..', '..', 'apps', 'web', 'out')];
+  return candidates.find((c) => fs.existsSync(path.join(c, 'index.html')));
+}
+
+export type StartEngine = (o: { port?: number; home?: string; staticDir?: string }) => Promise<{ port: number; close(): Promise<void> | void }>;
+
+export async function loadEngine(): Promise<StartEngine> {
+  const spec = '@agentcity/engine';
+  const m = (await import(spec)) as { startEngine: StartEngine };
+  return m.startEngine;
+}
+
+function openBrowser(url: string): void {
+  const cmd = process.platform === 'win32' ? 'cmd' : process.platform === 'darwin' ? 'open' : 'xdg-open';
+  const args = process.platform === 'win32' ? ['/c', 'start', '""', url] : [url];
+  try { spawn(cmd, args, { stdio: 'ignore', detached: true }).unref(); } catch { /* ignore */ }
+}
+
+export async function start(ctx: Context, f: Flags, deps: { startEngine?: StartEngine; staticDir?: string | null; wait?: boolean } = {}): Promise<number> {
+  // The packaged engine runs in production mode: only its own origin may control it (no dev-server ports).
+  process.env.NODE_ENV ??= 'production';
+  let startEngine = deps.startEngine;
+  if (!startEngine) {
+    try { startEngine = await loadEngine(); } catch (e) { ctx.error(ctx.t('engineMissing', (e as Error).message)); return 1; }
+  }
+  const port = Number(flag(f, 'port')) || ctx.port;
+  const staticDir = deps.staticDir === null ? undefined : deps.staticDir ?? findStaticDir();
+  const eng = await startEngine({ port, home: ctx.home, ...(staticDir ? { staticDir } : {}) });
+  const url = engineUrl(eng.port);
+  ctx.log(ctx.t('started', url));
+  if (staticDir) ctx.log(ctx.t('uiAt', url + '/')); else ctx.log(ctx.t('noUi'));
+  if (f.open && staticDir) openBrowser(url + '/');
+  if (deps.wait === false) { await eng.close(); return 0; }
+  ctx.log(ctx.t('stopHint'));
+  await new Promise<void>((resolve) => {
+    const stop = (): void => { void Promise.resolve(eng.close()).finally(resolve); };
+    process.once('SIGINT', stop);
+    process.once('SIGTERM', stop);
+  });
+  return 0;
+}

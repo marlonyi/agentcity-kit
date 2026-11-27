@@ -1,0 +1,483 @@
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { WebSocketServer, WebSocket } from 'ws';
+import {
+  APPROVAL_TIMEOUT_MS, DEFAULT_HOST, DEFAULT_PORT, SPEC_VERSION, createEvent, newId, parseEvent, redactDeep,
+  type AgentEvent, type ApprovalDecision, type ClientMessage, type ControlCommand, type HealthResponse, type Lesson,
+  type LessonInput, type PendingApproval, type PlanNode, type PreToolResponse, type ServerMessage, type SessionSummary,
+} from '@agentcity/spec';
+import { agentcityHome } from './paths.js';
+import { createPolicyEngine, isPolicyArray, loadPolicies, savePolicies } from './policies.js';
+import { createStore, type Store } from './store.js';
+
+export const ENGINE_VERSION = '0.1.0';
+const MAX_BODY = 5 * 1024 * 1024;
+const RECENT = 200;
+
+export type EngineOptions = {
+  port?: number;
+  home?: string;
+  approvalTimeoutMs?: number;
+  staticDir?: string;
+  /** Testing aid: skip better-sqlite3 and use the in-memory store. */
+  forceMemoryStore?: boolean;
+};
+export type EngineHandle = { port: number; storeKind: 'sqlite' | 'memory'; close(): Promise<void> };
+
+class HttpError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
+}
+
+const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
+const DEV_ORIGINS = ['http://localhost:3000', 'http://127.0.0.1:3000'];
+
+/** Origins allowed for CORS/WS: the engine's own port, AGENTCITY_ALLOWED_ORIGINS and, outside production, Next dev. */
+function allowedOrigins(port: number): Set<string> {
+  const set = new Set<string>();
+  for (const h of LOCAL_HOSTS) for (const proto of ['http', 'https']) set.add(`${proto}://${h}:${port}`);
+  if (process.env.NODE_ENV !== 'production') for (const o of DEV_ORIGINS) set.add(o);
+  for (const o of (process.env.AGENTCITY_ALLOWED_ORIGINS ?? '').split(',')) {
+    const t = o.trim().replace(/\/+$/, '').toLowerCase();
+    if (t) set.add(t);
+  }
+  return set;
+}
+
+const escapeRe = (x: string): string => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const MIN_LABEL_MATCH = 8;
+
+const MIME: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml',
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp',
+  '.ico': 'image/x-icon', '.woff': 'font/woff', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8',
+  '.glb': 'model/gltf-binary', '.wasm': 'application/wasm', '.map': 'application/json',
+};
+
+type Pending = { approval: PendingApproval; resolve: (d: ApprovalDecision) => void; timer: NodeJS.Timeout };
+type Waiter = { resolve: (resumed: boolean) => void; timer?: NodeJS.Timeout };
+const CLIENT_GONE = 'client disconnected';
+
+export async function startEngine(opts: EngineOptions = {}): Promise<EngineHandle> {
+  const home = agentcityHome(opts.home);
+  const timeoutMs = opts.approvalTimeoutMs ?? APPROVAL_TIMEOUT_MS;
+  const store: Store = createStore(home, { forceMemory: opts.forceMemoryStore });
+  const policies = createPolicyEngine(loadPolicies(home));
+  const health: HealthResponse = { ok: true, name: 'agentcity-engine', version: ENGINE_VERSION, specVersion: SPEC_VERSION };
+
+  const sessions = new Map<string, SessionSummary>(store.sessions().map((s) => [s.id, { ...s, paused: false }]));
+  const recent: AgentEvent[] = store.recent(RECENT);
+  const pending = new Map<string, Pending>();
+  const paused = new Set<string>();
+  const pauseWaiters = new Map<string, Set<Waiter>>();
+  const pruned = new Map<string, PlanNode[]>();
+  const clients = new Set<WebSocket>();
+  let origins = new Set<string>();
+  const originOk = (o: string | undefined): boolean => !o || origins.has(o.toLowerCase());
+
+  const broadcast = (msg: ServerMessage): void => {
+    const data = JSON.stringify(msg);
+    for (const c of clients) if (c.readyState === WebSocket.OPEN) c.send(data);
+  };
+
+  const publishSession = (s: SessionSummary): void => {
+    s.paused = paused.has(s.id);
+    store.upsertSession(s);
+    broadcast({ type: 'session.update', session: { ...s, agents: [...s.agents] } });
+  };
+
+  const updateSession = (ev: AgentEvent): void => {
+    let s = sessions.get(ev.session.id);
+    if (!s) {
+      s = { id: ev.session.id, tool: ev.source.tool, startedAt: ev.ts, lastEventAt: ev.ts, eventCount: 0, agents: [] };
+      sessions.set(s.id, s);
+    }
+    s.eventCount += 1;
+    if (ev.ts > s.lastEventAt) s.lastEventAt = ev.ts;
+    if (ev.ts < s.startedAt) s.startedAt = ev.ts;
+    if (ev.session.project) s.project = ev.session.project;
+    if (ev.session.cwd) s.cwd = ev.session.cwd;
+    if (!s.agents.includes(ev.agent.id)) s.agents.push(ev.agent.id);
+    if (ev.kind === 'session.end') s.endedAt = ev.ts;
+    publishSession(s);
+  };
+
+  /** Validates, redacts, stores and broadcasts. Returns the event or null if invalid. Never throws. */
+  const ingest = (raw: unknown): AgentEvent | null => {
+    const r = parseEvent(raw);
+    if (!r.ok) return null;
+    const ev = redactDeep(r.event);
+    try {
+      if (!store.addEvent(ev)) return ev; // duplicate id: already known
+      recent.push(ev);
+      if (recent.length > RECENT) recent.splice(0, recent.length - RECENT);
+      updateSession(ev);
+      broadcast({ type: 'event', event: ev });
+    } catch {
+      return null;
+    }
+    return ev;
+  };
+
+  const engineEvent = (base: AgentEvent, kind: string, extra: Partial<AgentEvent>): AgentEvent | null =>
+    ingest(createEvent({ source: { tool: 'agentcity' }, session: base.session, agent: base.agent, kind, ...extra }));
+
+  const decide = (requestId: string, d: ApprovalDecision): boolean => {
+    const p = pending.get(requestId);
+    if (!p || !d || (d.decision !== 'allow' && d.decision !== 'deny')) return false;
+    pending.delete(requestId);
+    clearTimeout(p.timer);
+    p.resolve(d);
+    return true;
+  };
+
+  const waitForResume = (sessionId: string, ms: number, signal?: AbortSignal): Promise<boolean> =>
+    new Promise((resolve) => {
+      if (ms <= 0 || signal?.aborted) return resolve(false);
+      let set = pauseWaiters.get(sessionId);
+      if (!set) {
+        set = new Set();
+        pauseWaiters.set(sessionId, set);
+      }
+      const owner = set;
+      const w: Waiter = {
+        resolve: (ok) => {
+          owner.delete(w);
+          clearTimeout(w.timer);
+          signal?.removeEventListener('abort', onAbort);
+          resolve(ok);
+        },
+      };
+      const onAbort = (): void => w.resolve(false);
+      w.timer = setTimeout(() => w.resolve(false), ms);
+      signal?.addEventListener('abort', onAbort, { once: true });
+      owner.add(w);
+    });
+
+  const control = (sessionId: string, cmd: ControlCommand): void => {
+    if (cmd.type === 'pause') paused.add(sessionId);
+    else if (cmd.type === 'resume') {
+      paused.delete(sessionId);
+      for (const w of [...(pauseWaiters.get(sessionId) ?? [])]) w.resolve(true);
+    } else if (cmd.type === 'prune') {
+      if (typeof cmd.nodeId !== 'string') throw new HttpError(400, 'nodeId required');
+      const last = [...store.sessionEvents(sessionId)].reverse().find((e) => e.kind === 'plan.update' && e.plan);
+      if (!last?.plan) throw new HttpError(404, 'no plan for session');
+      if (!last.plan.nodes.some((n) => n.id === cmd.nodeId)) throw new HttpError(404, 'node not found');
+      const ids = new Set([cmd.nodeId]);
+      let grew = true;
+      while (grew) {
+        grew = false;
+        for (const n of last.plan.nodes) {
+          if (n.parentId && ids.has(n.parentId) && !ids.has(n.id)) {
+            ids.add(n.id);
+            grew = true;
+          }
+        }
+      }
+      const nodes = last.plan.nodes.map((n) => (ids.has(n.id) ? { ...n, state: 'pruned' as const } : n));
+      const prev = (pruned.get(sessionId) ?? []).filter((n) => !ids.has(n.id));
+      pruned.set(sessionId, [...prev, ...nodes.filter((n) => ids.has(n.id))]);
+      engineEvent(last, 'plan.update', { plan: { nodes } });
+    } else throw new HttpError(400, 'unknown command');
+    const s = sessions.get(sessionId);
+    if (s) publishSession(s);
+  };
+
+  const prunedMatch = (ev: AgentEvent): PlanNode | undefined => {
+    const nodes = pruned.get(ev.session.id);
+    if (!nodes?.length || !ev.step) return undefined;
+    const hay = `${ev.step.target ?? ''} ${ev.step.summary ?? ''}`;
+    const planNodeId = (ev.step as Record<string, unknown>).planNodeId;
+    return nodes.find((n) => {
+      if (typeof planNodeId === 'string' && n.id === planNodeId) return true;
+      const label = n.label.trim();
+      if (label.length < MIN_LABEL_MATCH) return false;
+      return new RegExp(`(^|[^\\p{L}\\p{N}_])${escapeRe(label)}($|[^\\p{L}\\p{N}_])`, 'iu').test(hay);
+    });
+  };
+
+  const preTool = async (body: unknown, signal?: AbortSignal): Promise<PreToolResponse> => {
+    const deadline = Date.now() + timeoutMs; // single deadline for pause + approval
+    const raw = body && typeof body === 'object' && 'event' in body ? (body as { event: unknown }).event : body;
+    const ev = ingest(raw);
+    if (!ev) throw new HttpError(400, 'invalid event');
+    const finish = (decision: 'allow' | 'deny', requestId: string, reason?: string, by?: string, policyId?: string): PreToolResponse => {
+      engineEvent(ev, 'approval.result', { approval: { requestId, decision, ...(by ? { by } : {}), ...(reason ? { reason } : {}) } });
+      return { decision, requestId, ...(reason ? { reason } : {}), ...(policyId ? { policyId } : {}) };
+    };
+    if (paused.has(ev.session.id)) {
+      const resumed = await waitForResume(ev.session.id, deadline - Date.now(), signal);
+      if (!resumed) return finish('deny', newId(), signal?.aborted ? CLIENT_GONE : 'timeout', 'agentcity');
+    }
+    const node = prunedMatch(ev);
+    if (node) return finish('deny', newId(), `pruned: ${node.label}`, 'agentcity');
+    const { decision, policyId } = policies.evaluate(ev);
+    if (decision === 'allow') return { decision: 'allow', ...(policyId ? { policyId } : {}) };
+    if (decision === 'deny') return finish('deny', newId(), `policy: ${policyId ?? 'deny'}`, 'policy', policyId);
+    if (signal?.aborted) return finish('deny', newId(), CLIENT_GONE, 'agentcity', policyId);
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) return finish('deny', newId(), 'timeout', 'agentcity', policyId);
+    const requestId = newId();
+    const onAbort = (): void => void decide(requestId, { decision: 'deny', by: 'agentcity', reason: CLIENT_GONE });
+    const approval: PendingApproval = { requestId, event: ev, createdAt: new Date().toISOString(), ...(policyId ? { policyId } : {}) };
+    const d = await new Promise<ApprovalDecision>((resolve) => {
+      pending.set(requestId, {
+        approval,
+        resolve,
+        timer: setTimeout(() => decide(requestId, { decision: 'deny', by: 'agentcity', reason: 'timeout' }), remaining),
+      });
+      signal?.addEventListener('abort', onAbort, { once: true });
+      engineEvent(ev, 'approval.request', { approval: { requestId } });
+      broadcast({ type: 'approval.pending', approval });
+    });
+    signal?.removeEventListener('abort', onAbort);
+    broadcast({ type: 'approval.resolved', requestId, decision: d.decision, ...(d.by ? { by: d.by } : {}) });
+    return finish(d.decision, requestId, d.reason, d.by, policyId);
+  };
+
+  const addLesson = (body: unknown): Lesson => {
+    const i = (body ?? {}) as Partial<LessonInput>;
+    if (i.verified !== true) throw new HttpError(400, 'lesson must be verified (principle 5)');
+    if (typeof i.evidence !== 'string' || !i.evidence.trim()) throw new HttpError(400, 'evidence required');
+    if (typeof i.text !== 'string' || !i.text.trim()) throw new HttpError(400, 'text required');
+    if (!i.source || typeof i.source.tool !== 'string') throw new HttpError(400, 'source.tool required');
+    if (i.tags !== undefined && !(Array.isArray(i.tags) && i.tags.every((t) => typeof t === 'string'))) {
+      throw new HttpError(400, 'tags must be strings');
+    }
+    const now = new Date().toISOString();
+    const src = i.source;
+    const lesson: Lesson = redactDeep({
+      id: newId(),
+      text: i.text,
+      ...(i.project ? { project: i.project } : {}),
+      tags: i.tags ?? [],
+      source: { tool: src.tool, ...(src.sessionId ? { sessionId: src.sessionId } : {}), ...(src.agentId ? { agentId: src.agentId } : {}) },
+      evidence: i.evidence,
+      verified: true,
+      score: 1,
+      uses: 0,
+      createdAt: now,
+      updatedAt: now,
+    });
+    store.addLesson(lesson);
+    ingest(createEvent({
+      source: { tool: lesson.source.tool },
+      session: { id: lesson.source.sessionId ?? 'agentcity', ...(lesson.project ? { project: lesson.project } : {}) },
+      agent: { id: lesson.source.agentId ?? 'agentcity' },
+      kind: 'lesson.write',
+      lesson: { id: lesson.id, text: lesson.text, evidence: lesson.evidence, score: lesson.score },
+    }));
+    return lesson;
+  };
+
+  const lessonFeedback = (id: string, body: unknown): Lesson => {
+    const l = store.getLesson(id);
+    if (!l) throw new HttpError(404, 'lesson not found');
+    const helped = (body as { helped?: unknown } | null | undefined)?.helped;
+    if (typeof helped !== 'boolean') throw new HttpError(400, 'helped:boolean required');
+    const next: Lesson = { ...l, uses: l.uses + 1, score: Math.max(0, l.score + (helped ? 1 : -1)), updatedAt: new Date().toISOString() };
+    store.updateLesson(next);
+    return next;
+  };
+
+  const readBody = (req: http.IncomingMessage): Promise<unknown> =>
+    new Promise((resolve, reject) => {
+      const chunks: Buffer[] = [];
+      let size = 0;
+      req.on('data', (c: Buffer) => {
+        size += c.length;
+        if (size > MAX_BODY) {
+          reject(new HttpError(413, 'body too large'));
+          req.destroy();
+        } else chunks.push(c);
+      });
+      req.on('end', () => {
+        const txt = Buffer.concat(chunks).toString('utf8');
+        if (!txt.trim()) return resolve(undefined);
+        try {
+          resolve(JSON.parse(txt));
+        } catch {
+          reject(new HttpError(400, 'invalid JSON'));
+        }
+      });
+      req.on('error', reject);
+    });
+
+  const serveStatic = (urlPath: string, res: http.ServerResponse): boolean => {
+    if (!opts.staticDir) return false;
+    const root = path.resolve(opts.staticDir);
+    let rel: string;
+    try {
+      rel = decodeURIComponent(urlPath);
+    } catch {
+      return false;
+    }
+    const candidates = [path.join(root, rel), path.join(root, rel, 'index.html'), path.join(root, `${rel}.html`), path.join(root, 'index.html')];
+    for (const f of candidates) {
+      const abs = path.resolve(f);
+      if (abs !== root && !abs.startsWith(root + path.sep)) continue;
+      try {
+        if (!fs.statSync(abs).isFile()) continue;
+      } catch {
+        continue;
+      }
+      res.writeHead(200, { 'content-type': MIME[path.extname(abs).toLowerCase()] ?? 'application/octet-stream' });
+      fs.createReadStream(abs).pipe(res);
+      return true;
+    }
+    return false;
+  };
+
+  const send = (res: http.ServerResponse, status: number, data: unknown): void => {
+    res.writeHead(status, { 'content-type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify(data));
+  };
+
+  const route = async (req: http.IncomingMessage, res: http.ServerResponse): Promise<void> => {
+    const origin = req.headers.origin;
+    if (origin) {
+      if (!originOk(origin)) return send(res, 403, { error: 'origin not allowed' });
+      res.setHeader('access-control-allow-origin', origin);
+      res.setHeader('vary', 'origin');
+      res.setHeader('access-control-allow-methods', 'GET, POST, PUT, OPTIONS');
+      res.setHeader('access-control-allow-headers', 'content-type');
+    }
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204);
+      res.end();
+      return;
+    }
+    const url = new URL(req.url ?? '/', 'http://127.0.0.1');
+    const p = url.pathname.replace(/\/+$/, '') || '/';
+    const m = req.method ?? 'GET';
+    let mm: RegExpMatchArray | null;
+    const param = (x: RegExpMatchArray): string => decodeURIComponent(x[1] ?? '');
+
+    if (m === 'GET' && p === '/health') return send(res, 200, health);
+    if (m === 'POST' && p === '/events') {
+      const body = await readBody(req);
+      const list: unknown[] = Array.isArray(body) ? body : [body];
+      let accepted = 0;
+      for (const e of list) if (ingest(e)) accepted++;
+      return send(res, 200, { accepted, rejected: list.length - accepted });
+    }
+    if (m === 'POST' && p === '/hooks/pre-tool') {
+      const ac = new AbortController();
+      res.on('close', () => {
+        if (!res.writableEnded) ac.abort();
+      });
+      const body = await readBody(req);
+      const out = await preTool(body, ac.signal);
+      if (ac.signal.aborted) return;
+      return send(res, 200, out);
+    }
+    if (m === 'GET' && p === '/approvals') return send(res, 200, [...pending.values()].map((x) => x.approval));
+    if (m === 'POST' && (mm = p.match(/^\/approvals\/([^/]+)$/))) {
+      const body = (await readBody(req)) as ApprovalDecision | undefined;
+      if (!body || !decide(param(mm), body)) return send(res, 404, { error: 'approval not found or invalid decision' });
+      return send(res, 200, { ok: true });
+    }
+    if (m === 'GET' && p === '/sessions') {
+      return send(res, 200, [...sessions.values()].sort((a, b) => b.lastEventAt.localeCompare(a.lastEventAt)));
+    }
+    if (m === 'GET' && (mm = p.match(/^\/sessions\/([^/]+)\/events$/))) return send(res, 200, store.sessionEvents(param(mm)));
+    if (m === 'POST' && (mm = p.match(/^\/sessions\/([^/]+)\/control$/))) {
+      const body = (await readBody(req)) as ControlCommand | undefined;
+      if (!body || typeof body !== 'object') throw new HttpError(400, 'command required');
+      control(param(mm), body);
+      return send(res, 200, { ok: true });
+    }
+    if (m === 'GET' && p === '/policies') return send(res, 200, policies.list());
+    if (m === 'PUT' && p === '/policies') {
+      const body = await readBody(req);
+      if (!isPolicyArray(body)) throw new HttpError(400, 'invalid policies');
+      policies.set(body);
+      savePolicies(home, body);
+      return send(res, 200, { ok: true });
+    }
+    if (m === 'GET' && p === '/lessons') {
+      return send(res, 200, store.searchLessons(url.searchParams.get('q') || undefined, url.searchParams.get('project') || undefined));
+    }
+    if (m === 'POST' && p === '/lessons') return send(res, 200, addLesson(await readBody(req)));
+    if (m === 'POST' && (mm = p.match(/^\/lessons\/([^/]+)\/feedback$/))) {
+      return send(res, 200, lessonFeedback(param(mm), await readBody(req)));
+    }
+    if (m === 'GET' && serveStatic(url.pathname, res)) return;
+    send(res, 404, { error: 'not found' });
+  };
+
+  const server = http.createServer((req, res) => {
+    route(req, res).catch((err: unknown) => {
+      if (res.headersSent) {
+        res.end();
+        return;
+      }
+      if (err instanceof HttpError) send(res, err.status, { error: err.message });
+      else send(res, 500, { error: 'internal error' });
+    });
+  });
+  server.requestTimeout = 0; // pre-tool may wait for a human decision
+
+  const wss = new WebSocketServer({
+    server,
+    path: '/ws',
+    verifyClient: (info: { origin?: string }) => originOk(info.origin),
+  });
+  wss.on('connection', (ws) => {
+    clients.add(ws);
+    const hello: ServerMessage = {
+      type: 'hello',
+      health,
+      sessions: [...sessions.values()],
+      approvals: [...pending.values()].map((x) => x.approval),
+      recent: [...recent],
+    };
+    ws.send(JSON.stringify(hello));
+    ws.on('message', (data) => {
+      try {
+        const msg = JSON.parse(String(data)) as ClientMessage;
+        if (msg.type === 'approval.decide') decide(msg.requestId, msg.decision);
+        else if (msg.type === 'control') control(msg.sessionId, msg.command);
+      } catch {
+        // malformed client messages are ignored
+      }
+    });
+    ws.on('close', () => clients.delete(ws));
+    ws.on('error', () => clients.delete(ws));
+  });
+
+  const port = opts.port ?? (Number(process.env.AGENTCITY_PORT) || DEFAULT_PORT);
+  try {
+    await new Promise<void>((resolve, reject) => {
+      server.once('error', reject);
+      server.listen(port, DEFAULT_HOST, () => {
+        server.off('error', reject);
+        resolve();
+      });
+    });
+  } catch (err) {
+    store.close();
+    throw err;
+  }
+  const addr = server.address();
+  const actualPort = typeof addr === 'object' && addr ? addr.port : port;
+  origins = allowedOrigins(actualPort);
+
+  return {
+    port: actualPort,
+    storeKind: store.kind,
+    async close() {
+      for (const id of [...pending.keys()]) decide(id, { decision: 'deny', by: 'agentcity', reason: 'shutdown' });
+      for (const set of pauseWaiters.values()) for (const w of [...set]) w.resolve(false);
+      for (const c of clients) c.terminate();
+      await new Promise<void>((r) => wss.close(() => r()));
+      server.closeAllConnections();
+      await new Promise<void>((r) => server.close(() => r()));
+      store.close();
+    },
+  };
+}

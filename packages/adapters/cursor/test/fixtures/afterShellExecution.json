@@ -1,0 +1,1 @@
+{"hook_event_name":"afterShellExecution","conversation_id":"c-123","generation_id":"g-1","model":"claude-opus-5-5","cursor_version":"2.1.0","workspace_roots":["/home/dev/myapp"],"user_email":null,"transcript_path":null,"command":"npm test","output":"ok","duration":1530,"sandbox":false}

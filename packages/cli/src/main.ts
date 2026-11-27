@@ -1,0 +1,45 @@
+import { createContext, type Context } from './context.js';
+import { decide, init, memory, policy, start, status, uninstall, type Flags } from './commands.js';
+
+export function parseArgs(argv: string[]): { positional: string[]; flags: Flags } {
+  const positional: string[] = [];
+  const flags: Flags = {};
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i]!;
+    if (!a.startsWith('--')) { positional.push(a); continue; }
+    const eq = a.indexOf('=');
+    const key = eq > 0 ? a.slice(2, eq) : a.slice(2);
+    let val: string | boolean;
+    if (eq > 0) val = a.slice(eq + 1);
+    else if (argv[i + 1] !== undefined && !argv[i + 1]!.startsWith('--')) val = argv[++i]!;
+    else val = true;
+    const prev = flags[key];
+    flags[key] = prev === undefined || typeof val === 'boolean' ? val : ([] as string[]).concat(prev as string | string[], val);
+  }
+  return { positional, flags };
+}
+
+/** Runs the CLI and returns an exit code. */
+export async function run(argv: string[], ctx: Context = createContext()): Promise<number> {
+  const { positional, flags } = parseArgs(argv);
+  const [cmd, ...args] = positional;
+  if (flags.port && typeof flags.port === 'string') ctx = { ...ctx, port: Number(flags.port) || ctx.port };
+  switch (cmd) {
+    case 'init': return init(ctx);
+    case 'start': return start(ctx, flags);
+    case 'status': return status(ctx);
+    case 'memory': return memory(ctx, args, flags);
+    case 'policy': return policy(ctx, args, flags);
+    case 'approve': return decide(ctx, 'allow', args[0], flags);
+    case 'deny': return decide(ctx, 'deny', args[0], flags);
+    case 'uninstall': return uninstall(ctx);
+    case undefined: case 'help':
+      ctx.log(ctx.t('usage'));
+      return 0;
+    default:
+      if (flags.help || flags.h) { ctx.log(ctx.t('usage')); return 0; }
+      ctx.error(ctx.t('unknownCommand', cmd));
+      ctx.log(ctx.t('usage'));
+      return 1;
+  }
+}

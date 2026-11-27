@@ -1,0 +1,9 @@
+packages:
+  - "packages/*"
+  - "packages/adapters/*"
+  - "apps/*"
+allowBuilds:
+  esbuild: true
+  better-sqlite3: true
+  sharp: false
+  unrs-resolver: true

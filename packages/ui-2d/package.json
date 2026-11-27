@@ -1,0 +1,33 @@
+{
+  "name": "@agentcity/ui-2d",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./tui": { "types": "./dist/tui/index.d.ts", "default": "./dist/tui/index.js" }
+  },
+  "bin": { "agentcity-tui": "bin/agentcity-tui.js" },
+  "files": ["dist", "bin"],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@agentcity/spec": "workspace:*",
+    "@agentcity/ui-core": "workspace:*",
+    "ink": "^6.8.0"
+  },
+  "peerDependencies": { "react": ">=19", "react-dom": ">=19" },
+  "devDependencies": {
+    "@testing-library/react": "^16.3.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "jsdom": "^25.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  }
+}
