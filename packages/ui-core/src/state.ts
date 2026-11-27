@@ -21,6 +21,8 @@ export type AgentCityState = {
   events: Record<string, AgentEvent[]>;
   approvals: Record<string, PendingApproval>;
   selectedSessionId?: string;
+  /** true = the selection follows the session with the newest live activity; false once the user picks one. */
+  followLive: boolean;
   /** Replay cursor: index (inclusive) into the selected session events; null = live. */
   cursor: number | null;
   lang: Lang;
@@ -38,5 +40,5 @@ export type PlaybackState = { playing: boolean; speed: PlaybackSpeed };
 export const MAX_EVENTS_PER_SESSION = 5000;
 
 export function initialState(lang: Lang = 'es'): AgentCityState {
-  return { connection: { status: 'closed', attempts: 0 }, sessions: {}, events: {}, approvals: {}, cursor: null, lang, lessons: [], lessonsStatus: 'idle', playback: { playing: false, speed: 1 } };
+  return { connection: { status: 'closed', attempts: 0 }, sessions: {}, events: {}, approvals: {}, followLive: true, cursor: null, lang, lessons: [], lessonsStatus: 'idle', playback: { playing: false, speed: 1 } };
 }

@@ -39,10 +39,14 @@ export function SessionList() {
   const tr = useT();
   const sessions = useSel(sessionsOf);
   const selected = useSel((s) => s.selectedSessionId);
+  const following = useSel((s) => s.followLive);
   const { store } = useCtx();
   return (
     <section className="ac-panel" aria-labelledby="ac-sessions-h">
       <h2 id="ac-sessions-h">{tr('sessions.title')}</h2>
+      {following
+        ? <p className="ac-muted">{tr('sessions.following')}</p>
+        : <button type="button" className="ac-btn" onClick={() => store.getState().followLiveSessions()}>{tr('sessions.followLive')}</button>}
       {sessions.length === 0 ? <p className="ac-muted">{tr('sessions.empty')}</p> : (
         <ul className="ac-list" role="listbox" aria-labelledby="ac-sessions-h">
           {sessions.map((s) => (

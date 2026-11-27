@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 260" width="900" height="260" role="img" aria-label="Flujo: el agente emite eventos, el hook los filtra, el engine aplica políticas y la UI los muestra">
+  <defs>
+    <style>
+      .box{fill:#111827;stroke-width:2;rx:14}
+      .t{font:700 15px 'Segoe UI',Helvetica,Arial,sans-serif;fill:#f8fafc}
+      .s{font:400 12px 'Segoe UI',Helvetica,Arial,sans-serif;fill:#94a3b8}
+      .line{stroke:#334155;stroke-width:3;stroke-dasharray:8 8;animation:dash 1s linear infinite}
+      @keyframes dash{to{stroke-dashoffset:-16}}
+      .gate{animation:gate 6s infinite;transform-origin:450px 205px}
+      @keyframes gate{0%,40%{fill:#f59e0b}45%,100%{fill:#22c55e}}
+    </style>
+  </defs>
+  <rect width="900" height="260" rx="18" fill="#030712"/>
+
+  <line class="line" x1="180" y1="90" x2="250" y2="90"/>
+  <line class="line" x1="400" y1="90" x2="480" y2="90"/>
+  <line class="line" x1="630" y1="90" x2="710" y2="90"/>
+
+  <rect class="box" x="30" y="45" width="150" height="90" rx="14" stroke="#7dd3fc"/>
+  <text class="t" x="105" y="82" text-anchor="middle">🤖 Agente</text>
+  <text class="s" x="105" y="104" text-anchor="middle">Claude · Cursor · Codex</text>
+  <text class="s" x="105" y="120" text-anchor="middle">Gemini · SDK · proxy</text>
+
+  <rect class="box" x="250" y="45" width="150" height="90" rx="14" stroke="#c084fc"/>
+  <text class="t" x="325" y="82" text-anchor="middle">🪝 Adaptador</text>
+  <text class="s" x="325" y="104" text-anchor="middle">hooks · filtra secretos</text>
+  <text class="s" x="325" y="120" text-anchor="middle">sale en &lt;50 ms</text>
+
+  <rect class="box" x="480" y="45" width="150" height="90" rx="14" stroke="#f472b6"/>
+  <text class="t" x="555" y="82" text-anchor="middle">⚙️ Engine</text>
+  <text class="s" x="555" y="104" text-anchor="middle">políticas · memoria</text>
+  <text class="s" x="555" y="120" text-anchor="middle">repeticiones · WS :4317</text>
+
+  <rect class="box" x="710" y="45" width="160" height="90" rx="14" stroke="#86efac"/>
+  <text class="t" x="790" y="82" text-anchor="middle">🏙️ Interfaz</text>
+  <text class="s" x="790" y="104" text-anchor="middle">ciudad 3D · vista 2D</text>
+  <text class="s" x="790" y="120" text-anchor="middle">TUI · línea de tiempo</text>
+
+  <!-- paquetes de eventos viajando -->
+  <g>
+    <circle r="7" fill="#7dd3fc"><animateMotion dur="3s" repeatCount="indefinite" path="M180,90 L250,90 M400,90 L480,90 L480,90 M630,90 L710,90"/></circle>
+    <circle r="7" fill="#c084fc"><animateMotion dur="3s" begin="1s" repeatCount="indefinite" path="M180,90 L250,90 M400,90 L480,90 M630,90 L710,90"/></circle>
+    <circle r="7" fill="#f472b6"><animateMotion dur="3s" begin="2s" repeatCount="indefinite" path="M180,90 L250,90 M400,90 L480,90 M630,90 L710,90"/></circle>
+  </g>
+
+  <!-- puerta de aprobación -->
+  <path d="M555 135 L555 185" stroke="#334155" stroke-width="3" stroke-dasharray="6 6"/>
+  <rect class="gate" x="380" y="185" width="350" height="44" rx="22"/>
+  <text x="555" y="213" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#030712">
+    <tspan>✋ ¿rm -rf build/?  →  esperando aprobación…</tspan>
+    <animate attributeName="opacity" values="1;1;0;0" keyTimes="0;.42;.45;1" dur="6s" repeatCount="indefinite"/>
+  </text>
+  <text x="555" y="213" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#030712" opacity="0">✅ Aprobado por ti · el agente continúa
+    <animate attributeName="opacity" values="0;0;1;1" keyTimes="0;.42;.45;1" dur="6s" repeatCount="indefinite"/>
+  </text>
+</svg>

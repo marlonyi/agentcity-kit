@@ -1,32 +1,253 @@
-# AgentCity
+<div align="center">
 
-**Ve a tus agentes trabajar. Corrígelos en vivo. Comprueba que aprenden.**
+<img src="docs/assets/hero.svg" alt="AgentCity" width="100%"/>
 
-La sala de control local para agentes de código: Claude Code, Cursor, Codex, Gemini CLI, ChatGPT (MCP/proxy) y agentes propios (SDK).
+<a href="#-inicio-rápido"><img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=20&pause=900&color=C084FC&center=true&vCenter=true&width=640&lines=La+sala+de+control+de+tus+agentes+de+c%C3%B3digo;Ver+%E2%86%92+Controlar+%E2%86%92+Aprender;Local+primero.+Neutral.+Open+core+(MIT)" alt="Ver, controlar, aprender"/></a>
 
-## Inicio rápido
+![Node](https://img.shields.io/badge/Node-20%2B-339933?logo=node.js&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-estricto-3178C6?logo=typescript&logoColor=white)
+![pnpm](https://img.shields.io/badge/pnpm-workspaces-F69220?logo=pnpm&logoColor=white)
+![Licencia](https://img.shields.io/badge/licencia-MIT-c084fc)
+![Local](https://img.shields.io/badge/datos-100%25%20locales-22c55e)
+![Spec](https://img.shields.io/badge/spec%20de%20eventos-v0.1-f472b6)
+
+</div>
+
+---
+
+## 🧭 ¿Qué es AgentCity? (en 30 segundos)
+
+Los agentes de código (Claude Code, Cursor, Codex, Gemini CLI…) hacen decenas de cosas por minuto: leen archivos, ejecutan comandos, editan código. **Casi nunca ves qué están haciendo, no puedes frenarlos a tiempo y no aprenden de sus errores.**
+
+AgentCity es una **sala de control local** que se conecta a cualquiera de ellos y te da tres superpoderes:
+
+<table>
+<tr>
+<td width="33%" align="center">
+
+### 👀 Ver
+Cada acción del agente aparece **en vivo** como un edificio que se ilumina en una **ciudad 3D**, en una **vista 2D** con línea de tiempo o en la **terminal (TUI)**.
+
+</td>
+<td width="33%" align="center">
+
+### 🕹️ Controlar
+**Aprueba, pausa, poda o rebobina.** Las políticas bloquean *de verdad* (no es decorativo): un `rm -rf` espera tu permiso.
+
+</td>
+<td width="33%" align="center">
+
+### 🧠 Aprender
+Solo se guardan lecciones **verificadas por pruebas**, con origen y evidencia, y se **comparten entre IAs** vía MCP.
+
+</td>
+</tr>
+</table>
+
+---
+
+## ⚡ Cómo funciona
+
+<img src="docs/assets/flujo.svg" alt="Agente → Adaptador → Engine → Interfaz, con puerta de aprobación" width="100%"/>
+
+1. **El agente trabaja** como siempre (no cambias tu flujo).
+2. **El adaptador** (un hook) traduce cada acción a un evento estándar, **elimina secretos** y sale en menos de 50 ms. Si AgentCity no está corriendo, el agente ni lo nota.
+3. **El engine** local recibe el evento, aplica tus **políticas**, consulta la **memoria** y lo guarda para **repetición**.
+4. **La interfaz** lo muestra en vivo y te deja decidir.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant A as 🤖 Agente
+    participant H as 🪝 Hook
+    participant E as ⚙️ Engine
+    participant T as 🧑 Tú (UI)
+    A->>H: PreToolUse: Bash "rm -rf build/"
+    H->>E: approval.request (sin secretos)
+    E->>T: ✋ ¿Permitir?
+    T-->>E: ✅ allow
+    E-->>H: approval.result
+    H-->>A: continúa
+    A->>H: PostToolUse (ok)
+    H->>E: step.end → línea de tiempo + ciudad 3D
+```
+
+---
+
+## 🧠 El ciclo de aprendizaje verificado
+
+```mermaid
+flowchart LR
+    F[❌ El agente falla] --> C[🔧 Se corrige]
+    C --> P{🧪 ¿Pasan las pruebas?}
+    P -- No --> D[🗑️ Se descarta]
+    P -- Sí --> L[📚 lesson.write<br/>origen · evidencia · puntuación]
+    L --> M[(memory.db)]
+    M --> R[🔁 lesson.recall<br/>en la próxima sesión]
+    R --> O[🤝 Otras IAs vía MCP]
+    style P fill:#f59e0b,color:#000
+    style L fill:#22c55e,color:#000
+    style D fill:#ef4444,color:#fff
+```
+
+> **Principio:** *solo se aprende lo verificado.* Nada de “memorias” inventadas.
+
+---
+
+## 🚀 Inicio rápido
 
 ```bash
 npx agentcity init     # detecta tus agentes, hace backup y conecta los hooks
 npx agentcity start    # engine local en http://127.0.0.1:4317 + interfaz web
 ```
 
-- **Ver**: línea de tiempo, Mapa de Intención, ciudad 3D y TUI.
-- **Controlar**: aprobar acciones peligrosas, pausar, podar y aplicar políticas que bloquean de verdad.
-- **Aprender**: memoria que solo guarda lecciones verificadas por pruebas, compartida entre IAs vía MCP, con panel de mejora.
-- **Repetir y compartir**: cualquier sesión se reproduce como un video; la tarjeta de sesión se copia en Markdown o PNG para el PR.
+| Comando | Qué hace |
+|---|---|
+| `agentcity init` | Detecta agentes instalados, **respalda** sus configs y conecta los hooks |
+| `agentcity start` | Arranca el engine y la interfaz web |
+| `agentcity status` | Muestra qué está conectado |
+| `agentcity memory` | Consulta las lecciones aprendidas |
+| `agentcity policy` | Gestiona políticas (qué se bloquea o pide aprobación) |
+| `agentcity uninstall` | **Restaura** tu configuración original |
 
-Demo sin instalar nada: abre la web con `?demo=1`. Documentación: `pnpm docs`.
+🎮 **Demo sin instalar nada:** abre la web con `?demo=1`.
+🎬 **Repetición:** cualquier sesión se reproduce como un video; la **tarjeta de sesión** se copia en Markdown o PNG para tu PR.
 
-Todo se queda en tu PC (`~/.agentcity/`). `agentcity uninstall` restaura tu configuración original.
+---
 
-## Desarrollo
+## 🔌 Integraciones
+
+<div align="center">
+
+| Agente | Conexión | Estado |
+|---|---|:-:|
+| Claude Code | Hooks (`PreToolUse`, `PostToolUse`, `SessionStart`, `Stop`, `SubagentStop`) | ✅ |
+| Cursor | Hooks + MCP | ✅ |
+| Codex | Adaptador | ✅ |
+| Gemini CLI | Adaptador | ✅ |
+| ChatGPT / APIs OpenAI y Anthropic | Proxy compatible | ✅ |
+| Agentes propios | SDK + exportador OpenTelemetry | ✅ |
+
+</div>
+
+Herramientas MCP incluidas: `consultar_memoria`, `recordar`, `pedir_aprobacion`, `reportar_paso`.
+
+---
+
+## 🛡️ Principios (no negociables)
+
+| | Principio | En la práctica |
+|:-:|---|---|
+| 🏠 | **Local primero** | Todo vive en `~/.agentcity/`. Nada sale de tu PC salvo que actives la sincronización. |
+| ⚖️ | **Neutral entre proveedores** | Ninguna IA es de primera o segunda clase. |
+| 📜 | **La spec es el contrato** | Todo habla el [Agent Activity Protocol](docs/spec/eventos.md). |
+| 🛑 | **Control real** | Una política bloquea al agente de verdad, vía la respuesta del hook. |
+| ✅ | **Solo lo verificado** | Una lección se guarda solo si la corrección pasó pruebas. |
+| 🧯 | **Nunca romper tu agente** | Si AgentCity falla, los hooks salen en <50 ms sin error visible. |
+| 🔐 | **Secretos fuera** | Tokens, claves y `.env` se filtran antes de guardar o mostrar. |
+
+---
+
+## 🏗️ Arquitectura del monorepo
+
+```mermaid
+flowchart TB
+    subgraph Agentes
+      CC[Claude Code] & CU[Cursor] & CX[Codex] & GE[Gemini CLI] & PX[Proxy] & SDK[SDK]
+    end
+    SPEC[[📜 spec<br/>tipos + zod]]
+    Agentes --> AD[adapters/*]
+    AD -- eventos v0.1 --> EN[⚙️ engine<br/>WebSocket · políticas · SQLite · replays]
+    MCP[mcp-server] --> EN
+    CLI[cli] --> EN
+    EN --> UC[ui-core]
+    UC --> C3[🏙️ city-3d<br/>React Three Fiber]
+    UC --> U2[🗺️ ui-2d<br/>web + TUI Ink]
+    C3 & U2 --> WEB[apps/web · Next.js]
+    SPEC -.-> AD & EN & UC
+```
+
+<details>
+<summary><b>📁 Ver estructura de carpetas</b></summary>
+
+```
+packages/
+  spec/          tipos y validación (zod) de la especificación de eventos — fuente de verdad
+  engine/        hub WebSocket, políticas, memoria (SQLite), almacén de repeticiones
+  adapters/      claude-code · cursor · codex · gemini · proxy · sdk
+  mcp-server/    herramientas MCP para memoria, aprobación y pasos
+  cli/           init | start | status | memory | policy | uninstall
+  ui-core/       estado compartido de la UI (store, suscripción, línea de tiempo)
+  city-3d/       ciudad low-poly en React Three Fiber, render bajo demanda
+  ui-2d/         vista 2D web y TUI (Ink)
+apps/
+  web/           Next.js (export estático) que sirve city-3d y ui-2d
+  docs/          sitio de documentación
+```
+
+</details>
+
+<details>
+<summary><b>📜 Ver un evento de ejemplo</b></summary>
+
+```json
+{
+  "v": "0.1",
+  "id": "01JD8Z3K7W5QH2M4N6P8R0T2V4",
+  "ts": "2026-11-27T10:15:03-05:00",
+  "source": { "tool": "claude-code" },
+  "session": { "id": "s-42", "project": "mi-app" },
+  "agent": { "id": "main", "role": "coder" },
+  "kind": "step.end",
+  "step": {
+    "action": "Bash",
+    "category": "test",
+    "target": "pnpm test",
+    "status": "ok",
+    "durationMs": 4210,
+    "summary": "38 tests pasaron"
+  }
+}
+```
+
+Tipos de evento: `session.*` · `plan.update` · `step.*` · `approval.*` · `lesson.*` · `handoff` · `metric`. Especificación completa en [docs/spec/eventos.md](docs/spec/eventos.md).
+
+</details>
+
+---
+
+## 🗺️ Roadmap
+
+```mermaid
+timeline
+    title Fases de AgentCity
+    Fase 0 · Validar : Spec de eventos v0.1 : Engine mínimo : Adaptador Claude Code : Vista 2D + puerta de aprobación
+    Fase 1 · Ver : Ciudad 3D : Repeticiones : Tarjetas de sesión
+    Fase 2 · Expandir : Codex y Gemini CLI : Memoria verificada compartida : Proxy y SDK
+```
+
+---
+
+## 🧑‍💻 Desarrollo
 
 ```bash
 pnpm install
+pnpm dev            # engine + web en modo desarrollo
+pnpm test           # vitest en todos los paquetes
+pnpm test:contract  # tests de contrato de adaptadores contra la spec
+pnpm lint && pnpm typecheck
 pnpm build
-pnpm dev
-pnpm lint && pnpm typecheck && pnpm test
+pnpm docs           # sitio de documentación
 ```
 
-Especificación de eventos: [docs/spec/eventos.md](docs/spec/eventos.md). Licencia MIT.
+Convenciones: código en inglés, UI en **es/en**, Conventional Commits, un PR por funcionalidad con tests. Puerto por defecto `4317` (`AGENTCITY_PORT`).
+
+<div align="center">
+
+---
+
+**Hecho para que confíes en tus agentes porque puedes verlos, no a ciegas.**
+
+Licencia [MIT](LICENSE) · 🏙️ AgentCity
+
+</div>

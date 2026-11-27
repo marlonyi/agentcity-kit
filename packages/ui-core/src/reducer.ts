@@ -42,7 +42,8 @@ function applyEvent(state: AgentCityState, ev: AgentEvent): AgentCityState {
     events: { ...state.events, [sid]: list },
     sessions: { ...state.sessions, [sid]: summaryFromEvent(state.sessions[sid], ev) },
     approvals,
-    selectedSessionId: state.selectedSessionId ?? sid,
+    // Follow the session that is actually doing something, unless the user pinned one or is replaying.
+    selectedSessionId: state.followLive && state.cursor === null ? sid : (state.selectedSessionId ?? sid),
   };
 }
 

@@ -7,6 +7,8 @@ export type AgentCityActions = {
   dispatch: (msg: ServerMessage) => void;
   setConnection: (c: Partial<ConnectionState>) => void;
   selectSession: (id: string | undefined) => void;
+  /** Go back to following the session with the newest live activity. */
+  followLiveSessions: () => void;
   /** null = follow live. */
   setCursor: (index: number | null) => void;
   setLang: (lang: Lang) => void;
@@ -31,7 +33,11 @@ export function createAgentCityStore(init?: Partial<AgentCityState>): AgentCityS
     ...init,
     dispatch: (msg) => set((s) => reduce(s, msg)),
     setConnection: (c) => set((s) => ({ connection: { ...s.connection, ...c } })),
-    selectSession: (id) => set((s) => ({ selectedSessionId: id, cursor: null, playback: { ...s.playback, playing: false } })),
+    selectSession: (id) => set((s) => ({ selectedSessionId: id, followLive: id === undefined, cursor: null, playback: { ...s.playback, playing: false } })),
+    followLiveSessions: () => set((s) => {
+      const latest = Object.values(s.sessions).sort((a, b) => (a.lastEventAt < b.lastEventAt ? 1 : -1))[0];
+      return { followLive: true, cursor: null, ...(latest ? { selectedSessionId: latest.id } : {}) };
+    }),
     setCursor: (index) => set({ cursor: index }),
     setLang: (lang) => set({ lang }),
     loadEvents: (sessionId, events) => set((s) => loadSessionEvents(s, sessionId, events)),
