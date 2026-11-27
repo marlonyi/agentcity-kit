@@ -3,11 +3,15 @@ import { STEP_CATEGORIES, redactSecrets } from '@agentcity/spec';
 import {
   PLAYBACK_SPEEDS, createReplayPlayer, formatDuration, formatUsd, getCurrentClient, lessonDraftProblems, memoryMetrics,
   openReplay, refreshLessons, refreshSessions, selectAllSelectedEvents, selectReplay, selectSelectedSession,
-  sendLessonFeedback, sessionCardMarkdown, sessionsOf, submitLesson, summarizeSession, type LessonDraft,
+  sendLessonFeedback, sessionCardMarkdown, sessionsOf, shareSessionGithub, submitLesson, summarizeSession, integrationActive,
+  refreshIntegrations, type LessonDraft,
 } from '@agentcity/ui-core';
 import { useCtx, useSel, useT } from '../context.js';
 import { sessionCardPng } from '../card-image.js';
-import { AgentList, IntentMap, Timeline } from './parts.js';
+import { AgentList, CheckpointTicks, IntentMap, Timeline } from './parts.js';
+import { Icon } from './icons.js';
+import { CheckpointStrip } from './timetravel.js';
+import { OtelExportButton } from './settings.js';
 
 /** How many past sessions the memory panel loads to estimate "repeated errors avoided". */
 const METRIC_SESSIONS = 20;
@@ -224,11 +228,39 @@ export function SessionCardPanel() {
         <button type="button" className="ac-btn" onClick={() => void png()}>{tr('card.png')}</button>
         <span role="status" className="ac-muted">{msg}</span>
       </div>
+      <ShareOnPr sessionId={card.sessionId} />
       <details>
         <summary>{tr('card.markdown')}</summary>
         <pre className="ac-pre" data-testid="card-md">{md}</pre>
       </details>
     </section>
+  );
+}
+
+/** "Comment on the PR": only when the GitHub integration is on. 404 from the engine = not available. */
+export function ShareOnPr({ sessionId }: { sessionId: string }) {
+  const tr = useT();
+  const deps = useDeps();
+  const on = useSel((s) => integrationActive(s.integrations, 'github'));
+  const status = useSel((s) => s.integrationsStatus);
+  const [pr, setPr] = useState('');
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | undefined>();
+  useEffect(() => { if (status === 'idle') void refreshIntegrations(deps); }, [status]);
+  if (!on) return null;
+  const send = async (e: FormEvent) => {
+    e.preventDefault();
+    const r = await shareSessionGithub(sessionId, Number(pr), deps);
+    setMsg(r.ok ? { ok: true, text: tr('share.done') } : { ok: false, text: r.unavailable ? tr('share.unavailable') : tr('share.error', { error: r.error }) });
+  };
+  return (
+    <form className="ac-row ac-share" onSubmit={(e) => void send(e)} aria-label={tr('share.github')}>
+      <Icon name="fork" /> <strong>{tr('share.github')}</strong>
+      <label><span className="ac-sr">{tr('share.pr')}</span>
+        <input className="ac-input ac-input-sm" inputMode="numeric" pattern="[0-9]*" placeholder="#" aria-label={tr('share.pr')} value={pr} onChange={(e) => setPr(e.target.value)} />
+      </label>
+      <button type="submit" className="ac-btn ac-btn-small" disabled={!/^\d+$/.test(pr)}>{tr('share.send')}</button>
+      <span role="status" className={msg?.ok === false ? 'ac-err' : 'ac-ok-text'}>{msg?.text ?? ''}</span>
+    </form>
   );
 }
 
@@ -281,9 +313,9 @@ export function ReplayPlayerControls() {
         {r.ts ? <span className="ac-muted">{new Date(r.ts).toLocaleTimeString()}</span> : null}
       </div>
       <div className="ac-row">
-        <button type="button" className="ac-btn" onClick={() => player.seek(0)} disabled={r.max === 0}>⏮ {tr('replay.restart')}</button>
+        <button type="button" className="ac-btn" onClick={() => player.seek(0)} disabled={r.max === 0}><Icon name="rewind" /> {tr('replay.restart')}</button>
         <button type="button" className="ac-btn ac-allow" onClick={() => player.toggle()} disabled={r.max === 0} aria-pressed={playback.playing}>
-          {playback.playing ? `⏸ ${tr('replay.pause')}` : `▶ ${tr('replay.play')}`}
+          {playback.playing ? <><Icon name="pause" /> {tr('replay.pause')}</> : <><Icon name="play" /> {tr('replay.play')}</>}
         </button>
         <div role="radiogroup" aria-label={tr('replay.speed')} className="ac-row">
           <span className="ac-muted">{tr('replay.speed')}</span>
@@ -295,10 +327,20 @@ export function ReplayPlayerControls() {
         </div>
         {!r.live ? <button type="button" className="ac-btn ac-btn-small" onClick={() => { player.pause(); store.getState().setCursor(null); }}>{tr('replay.goLive')}</button> : null}
       </div>
-      <input type="range" min={0} max={r.max} value={r.index} aria-label={tr('replay.scrub')} aria-valuetext={pos}
-        onChange={(e) => player.seek(Number(e.target.value))} />
+      <div className="ac-range-wrap">
+        <input type="range" min={0} max={r.max} value={r.index} aria-label={tr('replay.scrub')} aria-valuetext={pos}
+          onChange={(e) => player.seek(Number(e.target.value))} />
+        <CheckpointTicks max={r.max} />
+      </div>
     </section>
   );
+}
+
+function ReplayCheckpoints() {
+  const { store } = useCtx();
+  const player = useMemo(() => createReplayPlayer({ store }), [store]);
+  useEffect(() => () => player.dispose(), [player]);
+  return <CheckpointStrip onSeek={(i) => player.seek(i)} />;
 }
 
 /** Replay tab: pick a past session, play it like a video, share its card. `stage` defaults to the 2D timeline. */
@@ -307,7 +349,7 @@ export function ReplayView({ stage }: { stage?: ReactNode }) {
     <main className="ac-grid">
       <div className="ac-col"><ReplaySessionPicker /><AgentList /></div>
       <div className="ac-col"><ReplayPlayerControls />{stage ?? null}<Timeline /></div>
-      <div className="ac-col"><SessionCardPanel /><IntentMap /></div>
+      <div className="ac-col"><ReplayCheckpoints /><SessionCardPanel /><section className="ac-panel"><OtelExportButton /></section><IntentMap /></div>
     </main>
   );
 }

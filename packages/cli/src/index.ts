@@ -4,3 +4,4 @@ export { registerIntegration, integrations, type Integration } from './integrati
 export { createBackup, restoreBackup, latestBackup, pendingBackups, type Manifest, type BackupEntry } from './backup.js';
 export { init, uninstall, start, status, findStaticDir, type StartEngine } from './commands.js';
 export { detectLang, makeT, type Lang } from './i18n.js';
+export { integrationsCmd, share, exportCmd } from './share.js';

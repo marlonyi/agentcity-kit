@@ -12,9 +12,17 @@ export type CityAgent = {
   category?: StepCategory;
   target?: string;
   parentId?: string;
+  /** Raw tool/action name of the current or last step (Read, Edit, Bash...). Used for speech bubbles. */
+  action?: string;
+  /** Result of the most recent finished step. `ok` makes the avatar jump for joy when it becomes idle. */
+  lastStatus?: 'ok' | 'error' | 'blocked';
+  /** ISO timestamp of the current step's start. */
+  startedAt?: string;
 };
 
 export type CityLang = 'es' | 'en';
+
+export type CityTimeOfDay = 'auto' | 'day' | 'night';
 
 export type CityProps = {
   agents: CityAgent[];
@@ -22,4 +30,10 @@ export type CityProps = {
   lang?: CityLang;
   onSelectAgent?(id: string): void;
   selectedAgentId?: string;
+  /** Camera follows this agent smoothly (focus mode). Without it, the selected agent can be followed with the in-scene button. */
+  focusAgentId?: string;
+  /** Lighting: `auto` (default) follows the local clock, `day` or `night` force it. */
+  timeOfDay?: CityTimeOfDay;
+  /** Shows a small overlay with draw calls, triangles and rendered fps (for measuring; off by default). */
+  debugStats?: boolean;
 };

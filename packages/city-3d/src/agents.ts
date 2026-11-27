@@ -8,6 +8,7 @@ function toCategory(c: unknown): StepCategory {
 /**
  * Folds a list of events into the current state of every live agent.
  * Pure: does not mutate input. Unknown kinds are ignored; ended sessions are removed.
+ * Fills `action`, `startedAt` (on step.start) and `lastStatus` (on step.end / denied approval).
  */
 export function agentsFromEvents(events: readonly AgentEvent[]): CityAgent[] {
   const sorted = events
@@ -34,8 +35,11 @@ export function agentsFromEvents(events: readonly AgentEvent[]): CityAgent[] {
     switch (e.kind) {
       case 'step.start':
         a.status = 'working';
+        a.startedAt = e.ts;
         if (e.step) {
           a.category = toCategory(e.step.category);
+          if (e.step.action) a.action = redactSecrets(e.step.action);
+          else delete a.action;
           if (e.step.target) a.target = redactSecrets(e.step.target);
           else delete a.target;
         }
@@ -43,13 +47,18 @@ export function agentsFromEvents(events: readonly AgentEvent[]): CityAgent[] {
       case 'step.end': {
         const s = e.step?.status;
         a.status = s === 'error' ? 'error' : s === 'blocked' ? 'blocked' : 'idle';
+        a.lastStatus = s === 'error' ? 'error' : s === 'blocked' ? 'blocked' : 'ok';
+        delete a.startedAt;
         break;
       }
       case 'approval.request':
         a.status = 'waiting';
         break;
       case 'approval.result':
-        a.status = e.approval?.decision === 'deny' ? 'blocked' : 'working';
+        if (e.approval?.decision === 'deny') {
+          a.status = 'blocked';
+          a.lastStatus = 'blocked';
+        } else a.status = 'working';
         break;
       default:
         break;

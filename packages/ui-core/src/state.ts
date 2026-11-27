@@ -1,4 +1,4 @@
-import type { AgentEvent, HealthResponse, Lesson, PendingApproval, SessionSummary } from '@agentcity/spec';
+import type { AgentEvent, Checkpoint, FileChange, HealthResponse, IntegrationStatus, Lesson, PendingApproval, SessionSummary } from '@agentcity/spec';
 
 export type ConnectionStatus = 'connecting' | 'open' | 'closed';
 export type Lang = 'es' | 'en';
@@ -31,7 +31,22 @@ export type AgentCityState = {
   lessonsStatus: 'idle' | 'loading' | 'ready' | 'error';
   /** Replay playback (drives `cursor` through createReplayPlayer). */
   playback: PlaybackState;
+  /** GET /sessions/:id/files per session. */
+  files: Record<string, FileChange[]>;
+  filesStatus: Record<string, LoadStatus>;
+  /** GET /sessions/:id/checkpoints per session (oldest first). */
+  checkpoints: Record<string, Checkpoint[]>;
+  /** GET /integrations (all opt-in, off by default). */
+  integrations: IntegrationStatus[];
+  integrationsStatus: LoadStatus;
+  /** Focus = one session, main agent large; city = every session at once. */
+  viewMode: ViewMode;
+  /** Agent the user picked to follow (focus mode, 3D camera). */
+  focusAgentId?: string;
 };
+
+export type LoadStatus = 'idle' | 'loading' | 'ready' | 'error';
+export type ViewMode = 'focus' | 'city';
 
 export type PlaybackSpeed = 1 | 2 | 4;
 export const PLAYBACK_SPEEDS: PlaybackSpeed[] = [1, 2, 4];
@@ -40,5 +55,6 @@ export type PlaybackState = { playing: boolean; speed: PlaybackSpeed };
 export const MAX_EVENTS_PER_SESSION = 5000;
 
 export function initialState(lang: Lang = 'es'): AgentCityState {
-  return { connection: { status: 'closed', attempts: 0 }, sessions: {}, events: {}, approvals: {}, followLive: true, cursor: null, lang, lessons: [], lessonsStatus: 'idle', playback: { playing: false, speed: 1 } };
+  return { connection: { status: 'closed', attempts: 0 }, sessions: {}, events: {}, approvals: {}, followLive: true, cursor: null, lang, lessons: [], lessonsStatus: 'idle', playback: { playing: false, speed: 1 },
+    files: {}, filesStatus: {}, checkpoints: {}, integrations: [], integrationsStatus: 'idle', viewMode: 'focus' };
 }

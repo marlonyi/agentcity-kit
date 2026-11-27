@@ -89,7 +89,7 @@ async function api<T>(ctx: Context, p: string, init?: { method: string; body?: u
   return data;
 }
 
-async function withEngine(ctx: Context, fn: () => Promise<void>): Promise<number> {
+export async function withEngine(ctx: Context, fn: () => Promise<void>): Promise<number> {
   try {
     await fn();
     return 0;

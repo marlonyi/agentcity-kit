@@ -8,8 +8,8 @@
     "dev": "turbo run dev --parallel --filter=@agentcity/engine --filter=@agentcity/web",
     "docs": "pnpm --filter @agentcity/docs dev",
     "build": "turbo run build",
-    "test": "turbo run test",
-    "test:contract": "turbo run test:contract",
+    "test": "turbo run test --concurrency=4",
+    "test:contract": "turbo run test:contract --concurrency=4",
     "lint": "eslint .",
     "typecheck": "turbo run typecheck"
   },

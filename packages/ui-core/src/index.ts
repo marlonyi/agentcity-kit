@@ -9,3 +9,8 @@ export * from './demo.js';
 export * from './memory.js';
 export * from './playback.js';
 export * from './card.js';
+export * from './theme.js';
+export * from './diff.js';
+export * from './narrative.js';
+export * from './observatory.js';
+export * from './city.js';

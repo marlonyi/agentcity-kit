@@ -5,7 +5,7 @@ export const metadata = { title: 'AgentCity', description: 'Control room for cod
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="es">
-      <body style={{ margin: 0, background: '#0d1117' }}>{children}</body>
+      <body style={{ margin: 0, background: "#0a0f1f" }}>{children}</body>
     </html>
   );
 }

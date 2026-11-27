@@ -14,11 +14,23 @@
  *   GET  /lessons?q=&project=         -> Lesson[]
  *   POST /lessons                     body: LessonInput -> Lesson | { error }  (rejected unless verified)
  *   POST /sessions/:id/control        body: ControlCommand -> { ok: true }
+ *   POST /lessons/:id/feedback        body: { helped: boolean } -> Lesson
+ *
+ * Observatory and time travel (protocol 0.2, additive):
+ *   GET  /sessions/:id/files          -> FileChange[]          (diff view: before/after of each file an agent wrote)
+ *   GET  /sessions/:id/checkpoints    -> Checkpoint[]          (one per write step, oldest first)
+ *   POST /sessions/:id/rewind         body: RewindRequest -> RewindResult   (session must be paused)
+ *   POST /sessions/:id/fork           body: ForkRequest -> ForkResult       (git repos only; 409 otherwise)
+ *   GET  /integrations                -> IntegrationStatus[]  (GitHub, Slack, OTel: all opt-in, off by default)
+ *   PUT  /integrations/:id            body: IntegrationConfig -> IntegrationStatus
+ *   POST /sessions/:id/export/otel    body: { endpoint?: string } -> { spans: number }  (explicit, user-triggered)
+ *   POST /sessions/:id/share/github   body: { pr: number } -> { url: string; markdown: string }  (404 unless GitHub is enabled)
  *
  * WebSocket at /ws: server pushes ServerMessage; client may send ClientMessage.
  */
 import type { AgentEvent } from './schema.js';
 
+export const PROTOCOL_VERSION = '0.2';
 export const DEFAULT_PORT = 4317;
 export const DEFAULT_HOST = '127.0.0.1';
 /** Hooks must finish fast when the engine is down. */
@@ -26,7 +38,7 @@ export const HOOK_CONNECT_TIMEOUT_MS = 40;
 /** Max wait for a human decision before the default action applies. */
 export const APPROVAL_TIMEOUT_MS = 5 * 60_000;
 
-export type HealthResponse = { ok: true; name: 'agentcity-engine'; version: string; specVersion: string };
+export type HealthResponse = { ok: true; name: 'agentcity-engine'; version: string; specVersion: string; protocolVersion: string };
 
 export type PolicyAction = 'allow' | 'deny' | 'ask';
 export type Policy = {
@@ -101,3 +113,45 @@ export type ClientMessage =
 export function engineUrl(port: number = Number(process.env.AGENTCITY_PORT) || DEFAULT_PORT): string {
   return `http://${DEFAULT_HOST}:${port}`;
 }
+
+/** Before/after of a file written by an agent. Content is null when not captured (too large, binary, secret file,
+ * or containing secrets: snapshots are never stored for content that redactSecrets would alter). */
+export type FileChange = {
+  path: string; // relative to session.cwd when inside it
+  eventId: string; // the step.start that wrote it
+  ts: string;
+  action: string;
+  agentId: string;
+  before: string | null;
+  after: string | null;
+  created: boolean;
+  deleted: boolean;
+  skipped?: 'too-large' | 'binary' | 'secret' | 'outside-cwd' | 'unreadable';
+};
+
+/** A point in time you can rewind to: the state of the files just before a write step. */
+export type Checkpoint = {
+  id: string;
+  eventId: string;
+  ts: string;
+  /** English fallback, e.g. 'Before Edit src/cart.ts'. UIs should translate labelKey when present. */
+  label: string;
+  /** i18n key, e.g. 'checkpoint.before', with labelParams { action, path }. */
+  labelKey?: string;
+  labelParams?: Record<string, string>;
+  files: string[];
+};
+
+export type RewindRequest = { checkpointId: string };
+export type RewindResult = { restored: string[]; deleted: string[]; skipped: string[] };
+export type ForkRequest = { checkpointId: string; name?: string };
+export type ForkResult = { branch: string; worktree: string; /** Files written in the worktree to reach the checkpoint state. */ applied?: RewindResult };
+
+export type IntegrationId = 'github' | 'slack' | 'otel';
+export type IntegrationConfig = {
+  enabled: boolean;
+  /** github: repo 'owner/name' (token comes from GITHUB_TOKEN or the gh CLI's auth token, never stored);
+   * slack: incoming webhook URL (stored only in ~/.agentcity/config.json); otel: OTLP/HTTP endpoint. */
+  target?: string;
+};
+export type IntegrationStatus = { id: IntegrationId; enabled: boolean; configured: boolean; target?: string; lastError?: string };

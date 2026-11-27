@@ -1,5 +1,6 @@
 import type { StepCategory } from '@agentcity/spec';
 import type { CityAgentStatus, CityLang } from './types.js';
+import type { RoleKind } from './style.js';
 
 export type CityMessages = {
   stations: Record<StepCategory, string>;
@@ -9,6 +10,11 @@ export type CityMessages = {
   pending: (n: number) => string;
   ariaLabel: string;
   subagent: string;
+  follow: string;
+  overview: string;
+  says: string;
+  roles: Record<RoleKind, string>;
+  stats: { calls: string; triangles: string; fps: string };
 };
 
 export const MESSAGES: Record<CityLang, CityMessages> = {
@@ -23,6 +29,11 @@ export const MESSAGES: Record<CityLang, CityMessages> = {
     pending: (n) => (n === 1 ? '1 aprobación pendiente' : `${n} aprobaciones pendientes`),
     ariaLabel: 'Ciudad 3D de agentes',
     subagent: 'subagente',
+    follow: 'Seguir agente',
+    stats: { calls: 'llamadas de dibujo', triangles: 'triángulos', fps: 'fotogramas/s' },
+    overview: 'Ver ciudad',
+    says: 'dice',
+    roles: { director: 'director', coder: 'programador', tester: 'tester', reviewer: 'revisor', researcher: 'investigador' },
   },
   en: {
     stations: {
@@ -35,6 +46,11 @@ export const MESSAGES: Record<CityLang, CityMessages> = {
     pending: (n) => (n === 1 ? '1 pending approval' : `${n} pending approvals`),
     ariaLabel: '3D city of agents',
     subagent: 'subagent',
+    follow: 'Follow agent',
+    stats: { calls: 'draw calls', triangles: 'triangles', fps: 'frames/s' },
+    overview: 'City view',
+    says: 'says',
+    roles: { director: 'director', coder: 'coder', tester: 'tester', reviewer: 'reviewer', researcher: 'researcher' },
   },
 };
 

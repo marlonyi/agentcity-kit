@@ -2,19 +2,27 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import dynamic from 'next/dynamic';
-import { agentCityStore, connectEngine, detectLang, runDemo, t } from '@agentcity/ui-core';
+import { agentCityStore, connectEngine, detectLang, runDemo, t, type I18nKey } from '@agentcity/ui-core';
 import { useAgentCity } from '@agentcity/ui-core/react';
-import { ControlRoom, MemoryPanel, ReplayView } from '@agentcity/ui-2d';
+import {
+  ControlGrid, ControlRoom, DiffObservatory, Icon, MapView, MemoryPanel, ModeSwitch, ReplayView, SettingsView, type UiIconName,
+} from '@agentcity/ui-2d';
 
-type Tab = 'control' | '3d' | 'memory' | 'replay';
-const TABS: { id: Tab; key: 'tabs.control' | 'tabs.3d' | 'tabs.memory' | 'tabs.replay' }[] = [
-  { id: 'control', key: 'tabs.control' }, { id: '3d', key: 'tabs.3d' }, { id: 'memory', key: 'tabs.memory' }, { id: 'replay', key: 'tabs.replay' },
+type Tab = 'control' | '3d' | 'map' | 'diff' | 'memory' | 'replay' | 'settings';
+const TABS: { id: Tab; key: I18nKey; icon: UiIconName }[] = [
+  { id: 'control', key: 'tabs.control', icon: 'control' },
+  { id: '3d', key: 'tabs.3d', icon: 'city' },
+  { id: 'map', key: 'tabs.map', icon: 'map' },
+  { id: 'diff', key: 'tabs.diff', icon: 'diff' },
+  { id: 'memory', key: 'tabs.memory', icon: 'memory' },
+  { id: 'replay', key: 'tabs.replay', icon: 'replay' },
+  { id: 'settings', key: 'tabs.settings', icon: 'gear' },
 ];
 const isTab = (v: string | null): v is Tab => TABS.some((x) => x.id === v);
 
 const CityView = dynamic(() => import('./CityView').then((m) => m.CityView), {
   ssr: false,
-  loading: () => <p style={{ color: '#9da7b3', padding: 12 }}>…</p>,
+  loading: () => <p className="ac-muted" style={{ padding: 16 }}>{t('tabs.loading3d', agentCityStore.getState().lang)}</p>,
 });
 
 /** Same origin when served by the engine; NEXT_PUBLIC_AGENTCITY_URL or the default port in dev. */
@@ -23,6 +31,17 @@ function engineBase(): string | undefined {
   if (env) return env;
   if (process.env.NODE_ENV === 'development') return 'http://127.0.0.1:4317';
   return undefined; // ui-core resolves to window.location origin
+}
+
+function City3DTab() {
+  return (
+    <main className="ac-grid ac-grid-map" style={{ gridTemplateColumns: '1fr' }}>
+      <div className="ac-col">
+        <div className="ac-toolbar"><ModeSwitch /></div>
+        <CityView height="72vh" />
+      </div>
+    </main>
+  );
 }
 
 export function App() {
@@ -36,6 +55,8 @@ export function App() {
     agentCityStore.getState().setLang(detectLang(l ?? undefined));
     const v = params.get('view');
     if (isTab(v)) setTab(v);
+    const mode = params.get('mode');
+    if (mode === 'city' || mode === 'focus') agentCityStore.getState().setViewMode(mode);
     const client = params.get('demo') === '1' ? runDemo({ loop: true }) : connectEngine(engineBase());
     return () => client.close();
   }, []);
@@ -57,23 +78,25 @@ export function App() {
   };
 
   const tabs = (
-    <div className="ac-tabs" role="tablist" aria-label={t('tabs.label', lang)} onKeyDown={onKey}>
-      {TABS.map(({ id, key }) => (
+    <nav className="ac-tabs" role="tablist" aria-label={t('tabs.label', lang)} onKeyDown={onKey}>
+      {TABS.map(({ id, key, icon }) => (
         <button key={id} type="button" role="tab" id={`tab-${id}`} aria-selected={tab === id} aria-controls={`panel-${id}`}
           tabIndex={tab === id ? 0 : -1} ref={(el) => { tabRefs.current[id] = el; }}
           className="ac-tab" onClick={() => setTab(id)}>
-          {t(key, lang)}
+          <Icon name={icon} size={16} /> {t(key, lang)}
         </button>
       ))}
-    </div>
+    </nav>
   );
   const panel = (node: ReactNode) => <div id={`panel-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`}>{node}</div>;
-
-  return (
-    <ControlRoom
-      header={tabs}
-      main={tab === '3d' ? panel(<CityView />) : undefined}
-      content={tab === 'memory' ? panel(<MemoryPanel />) : tab === 'replay' ? panel(<ReplayView stage={<CityView />} />) : undefined}
-    />
-  );
+  const content: Partial<Record<Tab, () => ReactNode>> = {
+    '3d': () => <City3DTab />,
+    map: () => <MapView />,
+    diff: () => <DiffObservatory />,
+    memory: () => <MemoryPanel />,
+    replay: () => <ReplayView stage={<CityView height="42vh" />} />,
+    settings: () => <SettingsView />,
+  };
+  const render = content[tab];
+  return <ControlRoom header={tabs} content={panel(render ? render() : <ControlGrid />)} />;
 }

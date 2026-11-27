@@ -1,6 +1,6 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
-import type { AgentEvent, Lesson, ServerMessage, SessionSummary } from '@agentcity/spec';
-import { initialState, type AgentCityState, type ConnectionState, type Lang, type PlaybackState } from './state.js';
+import type { AgentEvent, Checkpoint, FileChange, IntegrationStatus, Lesson, ServerMessage, SessionSummary } from '@agentcity/spec';
+import { initialState, type AgentCityState, type ConnectionState, type Lang, type LoadStatus, type PlaybackState, type ViewMode } from './state.js';
 import { loadSessionEvents, reduce } from './reducer.js';
 
 export type AgentCityActions = {
@@ -23,6 +23,14 @@ export type AgentCityActions = {
   setPlayback: (p: Partial<PlaybackState>) => void;
   /** Forgets one session (events, summary, approvals); keeps everything else. */
   dropSession: (id: string) => void;
+  setFiles: (sessionId: string, files: FileChange[], status?: LoadStatus) => void;
+  setFilesStatus: (sessionId: string, status: LoadStatus) => void;
+  setCheckpoints: (sessionId: string, checkpoints: Checkpoint[]) => void;
+  setIntegrations: (list: IntegrationStatus[], status?: LoadStatus) => void;
+  setIntegrationsStatus: (status: LoadStatus) => void;
+  upsertIntegration: (i: IntegrationStatus) => void;
+  setViewMode: (mode: ViewMode) => void;
+  setFocusAgent: (id: string | undefined) => void;
 };
 
 export type AgentCityStore = StoreApi<AgentCityState & AgentCityActions>;
@@ -57,10 +65,24 @@ export function createAgentCityStore(init?: Partial<AgentCityState>): AgentCityS
       const events = { ...s.events };
       delete sessions[id];
       delete events[id];
+      const files = { ...s.files };
+      const checkpoints = { ...s.checkpoints };
+      delete files[id];
+      delete checkpoints[id];
       const approvals = Object.fromEntries(Object.entries(s.approvals).filter(([, a]) => a.event?.session?.id !== id));
       const selected = s.selectedSessionId === id;
-      return { sessions, events, approvals, selectedSessionId: selected ? undefined : s.selectedSessionId, cursor: selected ? null : s.cursor };
+      return { sessions, events, files, checkpoints, approvals, selectedSessionId: selected ? undefined : s.selectedSessionId, cursor: selected ? null : s.cursor };
     }),
+    setFiles: (sid, files, status = 'ready') => set((s) => ({ files: { ...s.files, [sid]: files }, filesStatus: { ...s.filesStatus, [sid]: status } })),
+    setFilesStatus: (sid, status) => set((s) => ({ filesStatus: { ...s.filesStatus, [sid]: status } })),
+    setCheckpoints: (sid, cps) => set((s) => ({ checkpoints: { ...s.checkpoints, [sid]: cps } })),
+    setIntegrations: (integrations, integrationsStatus = 'ready') => set({ integrations, integrationsStatus }),
+    setIntegrationsStatus: (integrationsStatus) => set({ integrationsStatus }),
+    upsertIntegration: (i) => set((s) => ({
+      integrations: s.integrations.some((x) => x.id === i.id) ? s.integrations.map((x) => (x.id === i.id ? i : x)) : [...s.integrations, i],
+    })),
+    setViewMode: (viewMode) => set({ viewMode }),
+    setFocusAgent: (focusAgentId) => set({ focusAgentId }),
     setPlayback: (p) => set((s) => ({ playback: { ...s.playback, ...p } })),
   }));
 }

@@ -17,6 +17,12 @@ export type AgentView = {
   lastEventAt: string;
   stepCount: number;
   errorCount: number;
+  firstEventAt: string;
+  /** Status of the last finished step. */
+  lastStatus?: 'ok' | 'error' | 'blocked' | 'cancelled';
+  /** Last action and target, kept after the step ends (for bubbles and narration). */
+  lastAction?: string;
+  lastTarget?: string;
 };
 
 /** Unknown categories go to the generic station ('other'). */
@@ -32,7 +38,7 @@ export function deriveAgents(events: AgentEvent[], pending: PendingApproval[] = 
     const id = ev.agent?.id ?? 'unknown';
     let a = map.get(id);
     if (!a) {
-      a = { id, activity: { kind: 'idle' }, lastEventAt: ev.ts, stepCount: 0, errorCount: 0 };
+      a = { id, activity: { kind: 'idle' }, lastEventAt: ev.ts, firstEventAt: ev.ts, stepCount: 0, errorCount: 0 };
       map.set(id, a);
     }
     a.role = ev.agent?.role ?? a.role;
@@ -43,9 +49,12 @@ export function deriveAgents(events: AgentEvent[], pending: PendingApproval[] = 
       case 'step.start':
         a.stepCount++;
         a.activity = { kind: 'step', category: safeCategory(ev.step?.category), action: ev.step?.action ?? '?', target: ev.step?.target, since: ev.ts };
+        a.lastAction = ev.step?.action ?? a.lastAction;
+        a.lastTarget = ev.step?.target ?? a.lastTarget;
         break;
       case 'step.end':
         if (ev.step?.status === 'error') a.errorCount++;
+        a.lastStatus = ev.step?.status ?? 'ok';
         a.activity = ev.step?.status === 'blocked'
           ? { kind: 'blocked', action: ev.step?.action, reason: ev.step?.summary }
           : { kind: 'idle' };

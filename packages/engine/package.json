@@ -4,8 +4,15 @@
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
-  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
-  "files": ["dist"],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
@@ -14,7 +21,8 @@
   "dependencies": {
     "@agentcity/spec": "workspace:*",
     "better-sqlite3": "^11.7.0",
-    "ws": "^8.18.0"
+    "ws": "^8.18.0",
+    "@agentcity/sdk": "workspace:*"
   },
   "devDependencies": {
     "@types/better-sqlite3": "^7.6.12",

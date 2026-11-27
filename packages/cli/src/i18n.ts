@@ -10,7 +10,10 @@ Commands:
   memory list | search <q> | add <text> --evidence <e> [--project p] [--tag t]
   policy list | add --decision allow|deny|ask [--action re] [--category c] [--target re] [--description d] | rm <id>
   approve <id> | deny <id> [--reason r]
-  uninstall                 restore the most recent backups exactly`,
+  uninstall                 restore the most recent backups exactly
+  integrations list | enable <github|slack|otel> --target <x> | disable <id>   (opt-in, off by default)
+  share github <sessionId> --pr <n>     post the session card as a PR comment
+  export otel <sessionId> [--endpoint url]  send the session as OTLP traces`,
   unknownCommand: 'Unknown command: {0}',
   detected: 'Detected {0}: {1}',
   notDetected: 'Not detected: {0}',
@@ -42,6 +45,16 @@ Commands:
   noLessons: 'No lessons.',
   noPolicies: 'No policies.',
   requestFailed: 'Request failed: {0}',
+  dataLeaves: 'Enabling {0} lets this data leave your PC:',
+  dataGithub: 'only when you run "agentcity share github": a session summary (duration, steps per category, errors, cost, approvals, lessons, file paths relative to the project) posted to the PR. Secrets are redacted; the token comes from GITHUB_TOKEN or gh and is never stored.',
+  dataSlack: 'on each pending approval: tool, action, redacted target, policy id and a local link (http://127.0.0.1). Never file contents. Approving from Slack is not supported (it would need a public endpoint).',
+  dataOtel: 'only when you run "agentcity export otel": the session events (already redacted) as OTLP spans to the endpoint.',
+  integrationOn: '{0} enabled.',
+  integrationOff: '{0} disabled.',
+  on: 'on',
+  off: 'off',
+  shared: 'Comment posted: {0}',
+  exported: 'Exported {0} spans.',
 };
 type Messages = typeof en;
 
@@ -55,7 +68,10 @@ Comandos:
   memory list | search <q> | add <texto> --evidence <e> [--project p] [--tag t]
   policy list | add --decision allow|deny|ask [--action re] [--category c] [--target re] [--description d] | rm <id>
   approve <id> | deny <id> [--reason r]
-  uninstall                 restaura exactamente los backups más recientes`,
+  uninstall                 restaura exactamente los backups más recientes
+  integrations list | enable <github|slack|otel> --target <x> | disable <id>   (opcionales, desactivadas por defecto)
+  share github <sessionId> --pr <n>     publica la tarjeta de sesión como comentario en un PR
+  export otel <sessionId> [--endpoint url]  envía la sesión como trazas OTLP`,
   unknownCommand: 'Comando desconocido: {0}',
   detected: 'Detectado {0}: {1}',
   notDetected: 'No detectado: {0}',
@@ -87,6 +103,16 @@ Comandos:
   noLessons: 'No hay lecciones.',
   noPolicies: 'No hay políticas.',
   requestFailed: 'Falló la petición: {0}',
+  dataLeaves: 'Al activar {0}, estos datos saldrán de tu PC:',
+  dataGithub: 'solo cuando ejecutes "agentcity share github": un resumen de la sesión (duración, pasos por categoría, errores, costo, aprobaciones, lecciones, rutas relativas al proyecto) publicado en el PR. Los secretos se redactan; el token sale de GITHUB_TOKEN o gh y nunca se guarda.',
+  dataSlack: 'en cada aprobación pendiente: herramienta, acción, objetivo redactado, id de política y un enlace local (http://127.0.0.1). Nunca contenido de archivos. No se puede aprobar desde Slack (requeriría un endpoint público).',
+  dataOtel: 'solo cuando ejecutes "agentcity export otel": los eventos de la sesión (ya redactados) como spans OTLP al endpoint.',
+  integrationOn: '{0} activada.',
+  integrationOff: '{0} desactivada.',
+  on: 'sí',
+  off: 'no',
+  shared: 'Comentario publicado: {0}',
+  exported: 'Exportados {0} spans.',
 };
 
 export function detectLang(env: NodeJS.ProcessEnv = process.env): Lang {

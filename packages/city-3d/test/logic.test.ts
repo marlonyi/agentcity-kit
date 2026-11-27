@@ -80,18 +80,21 @@ describe('category to station', () => {
     expect(stationForCategory(null)).toBe('other');
     expect(stationForCategory('__proto__')).toBe('other');
   });
-  it('idle agents go to the plaza', () => {
+  it('idle agents go to the plaza, waiting ones queue at the tower', () => {
     expect(stationForAgent({ status: 'idle', category: 'write' })).toBe('plaza');
-    expect(stationForAgent({ status: 'waiting', category: 'write' })).toBe('write');
+    expect(stationForAgent({ status: 'waiting', category: 'write' })).toBe('tower');
     expect(stationForAgent({ status: 'working' })).toBe('other');
   });
-  it('places subagents near the parent', () => {
+  it('places agents of one station side by side and subagents at their own station', () => {
     const pos = layoutAgents([
       { id: 'p', tool: 'cursor', sessionId: 's', status: 'working', category: 'test' },
+      { id: 'q', tool: 'cursor', sessionId: 's', status: 'working', category: 'test' },
       { id: 'c', tool: 'cursor', sessionId: 's', status: 'working', category: 'read', parentId: 'p' },
     ]);
-    const p = pos.get('p')!; const c = pos.get('c')!;
-    expect(Math.hypot(p[0] - c[0], p[2] - c[2])).toBeLessThan(1);
+    const p = pos.get('p')!; const q = pos.get('q')!; const c = pos.get('c')!;
+    expect(Math.hypot(p[0] - q[0], p[2] - q[2])).toBeGreaterThan(0.5);
+    expect(Math.hypot(p[0] - STATIONS.test[0], p[2] - STATIONS.test[2])).toBeLessThan(2.5);
+    expect(Math.hypot(c[0] - STATIONS.read[0], c[2] - STATIONS.read[2])).toBeLessThan(2.5);
   });
 });
 

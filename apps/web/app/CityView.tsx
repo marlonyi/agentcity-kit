@@ -1,38 +1,33 @@
 'use client';
 
-import { useState } from 'react';
-import { City, type CityAgent } from '@agentcity/city-3d';
-import { selectAgents, selectSelectedSession, selectSessionApprovals, type AgentView } from '@agentcity/ui-core';
+import { City } from '@agentcity/city-3d';
+import {
+  mainAgentId, selectAgents, selectAllCityAgents, selectCityOverview, selectSelectedSession, selectSessionApprovals, toCityAgents,
+} from '@agentcity/ui-core';
 import { useAgentCity } from '@agentcity/ui-core/react';
 
-function toCityAgent(a: AgentView, sessionId: string, tool: string): CityAgent {
-  const act = a.activity;
-  const status: CityAgent['status'] =
-    act.kind === 'step' ? 'working' : act.kind === 'waiting' ? 'waiting' : act.kind === 'blocked' ? 'blocked' : 'idle';
-  return {
-    id: a.id, role: a.role, parentId: a.parentId, tool, sessionId, status,
-    category: act.kind === 'step' ? act.category : undefined,
-    target: act.kind === 'step' || act.kind === 'waiting' ? act.target : undefined,
-  };
-}
-
-const cache = new WeakMap<AgentView[], CityAgent[]>();
-
-/** Renders the 3D city from ui-core state (respects the replay cursor). */
-export function CityView() {
+/**
+ * Renders the 3D city from ui-core state only (respects the replay cursor). Focus mode: the selected session, camera
+ * on the main (or picked) agent. City mode: every session at once.
+ */
+export function CityView({ height = '62vh' }: { height?: string }) {
+  const mode = useAgentCity((s) => s.viewMode);
   const agents = useAgentCity(selectAgents);
   const session = useAgentCity(selectSelectedSession);
   const approvals = useAgentCity(selectSessionApprovals);
+  const all = useAgentCity(selectAllCityAgents);
+  const overview = useAgentCity(selectCityOverview);
   const lang = useAgentCity((s) => s.lang);
-  const [selected, setSelected] = useState<string | undefined>();
-  let cityAgents = cache.get(agents);
-  if (!cityAgents) {
-    cityAgents = agents.map((a) => toCityAgent(a, session?.id ?? '', session?.tool ?? 'unknown'));
-    cache.set(agents, cityAgents);
-  }
+  const picked = useAgentCity((s) => s.focusAgentId);
+  const setFocus = useAgentCity((s) => s.setFocusAgent);
+  const city = mode === 'city';
+  const cityAgents = city ? all : toCityAgents(agents, session);
+  const pending = city ? overview.reduce((n, c) => n + c.approvals.length, 0) : approvals.length;
+  const focusAgentId = city ? picked : (picked && agents.some((a) => a.id === picked) ? picked : mainAgentId(agents));
   return (
-    <div style={{ height: '60vh', minHeight: 360, borderRadius: 8, overflow: 'hidden', border: '1px solid #30363d' }}>
-      <City agents={cityAgents} pendingApprovals={approvals.length} lang={lang} selectedAgentId={selected} onSelectAgent={setSelected} />
+    <div className="ac-city3d" style={{ height, minHeight: 380, borderRadius: 14, overflow: 'hidden', border: '1px solid #25335c' }}>
+      <City agents={cityAgents} pendingApprovals={pending} lang={lang} selectedAgentId={picked} onSelectAgent={setFocus}
+        focusAgentId={focusAgentId} timeOfDay="auto" />
     </div>
   );
 }

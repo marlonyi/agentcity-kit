@@ -1,7 +1,8 @@
-import type { AgentEvent, Lesson, PendingApproval, PlanNode, SessionSummary, StepCategory } from '@agentcity/spec';
+import type { AgentEvent, Checkpoint, FileChange, IntegrationStatus, Lesson, PendingApproval, PlanNode, SessionSummary, StepCategory } from '@agentcity/spec';
 import { SPEC_VERSION } from '@agentcity/spec';
 import { agentCityStore, type AgentCityStore } from './store.js';
-import { setCurrentClient, type EngineClient } from './connection.js';
+import { EngineError, setCurrentClient, type EngineClient } from './connection.js';
+import { defaultIntegrations, filesAffectedByRewind } from './observatory.js';
 
 const SESSION = 'demo-session';
 const base = { v: SPEC_VERSION, source: { tool: 'claude-code', version: 'demo' }, session: { id: SESSION, project: 'shop-api', cwd: '~/code/shop-api' } };
@@ -112,6 +113,90 @@ export function demoLessons(): Lesson[] {
   ];
 }
 
+const CART_V0 = `export type Item = { price: number; qty: number };
+
+export function roundPrice(n: number): number {
+  return Math.round(n * 100) / 100;
+}
+
+export function total(items: Item[]): number {
+  let sum = 0;
+  for (const it of items) sum += roundPrice(it.price) * it.qty;
+  return sum;
+}
+`;
+const CART_V1 = `export type Item = { price: number; qty: number };
+
+/** Prices travel as integer cents. */
+export function toCents(n: number): number {
+  return Math.round(n * 100);
+}
+
+export function total(items: Item[]): number {
+  let cents = 0;
+  for (const it of items) cents += toCents(it.price) * it.qty;
+  return cents / 100;
+}
+`;
+const CART_V2 = `export type Item = { price: number; qty: number };
+
+/** Prices travel as integer cents. */
+export function toCents(n: number): number {
+  return Math.round(n * 100);
+}
+
+export function total(items: Item[]): number {
+  let cents = 0;
+  for (const it of items) cents += toCents(it.price) * it.qty;
+  // Round only at the end, in cents.
+  return Math.round(cents) / 100;
+}
+`;
+const CART_TEST = `import { describe, it, expect } from 'vitest';
+import { total } from '../src/cart';
+
+describe('total', () => {
+  it('adds in cents', () => {
+    expect(total([{ price: 0.1, qty: 3 }])).toBe(0.3);
+  });
+});
+`;
+
+const isWriteStart = (e: AgentEvent) => e.kind === 'step.start' && e.step?.category === 'write' && !!e.step.target;
+
+/** Simulated GET /sessions/:id/files for demo events: before/after of each write, plus files the engine skipped. */
+export function demoFiles(events: AgentEvent[]): FileChange[] {
+  const writes = events.filter(isWriteStart);
+  const versions = [CART_V0, CART_V1, CART_V2];
+  const out: FileChange[] = writes.map((e, i) => ({
+    path: e.step!.target!, eventId: e.id, ts: e.ts, action: e.step!.action, agentId: e.agent.id,
+    before: versions[Math.min(i, 2)] ?? null, after: versions[Math.min(i + 1, 2)] ?? null, created: false, deleted: false,
+  }));
+  const last = writes.at(-1);
+  if (last && writes.length >= 2) {
+    const at = { eventId: last.id, ts: last.ts, action: 'Write', agentId: last.agent.id, deleted: false };
+    out.push({ ...at, path: 'test/cart.test.ts', before: null, after: CART_TEST, created: true });
+    out.push({ ...at, path: '.env', before: null, after: null, created: false, skipped: 'secret' });
+    out.push({ ...at, path: 'assets/receipt.png', before: null, after: null, created: false, skipped: 'binary' });
+  }
+  return out;
+}
+
+/** Simulated GET /sessions/:id/checkpoints: one before each write step. */
+export function demoCheckpoints(events: AgentEvent[]): Checkpoint[] {
+  const files = demoFiles(events);
+  return events.filter(isWriteStart).map((e) => ({
+    id: `cp-${e.id}`, eventId: e.id, ts: e.ts, label: `Before ${e.step!.action} ${e.step!.target}`, labelKey: 'checkpoint.before', labelParams: { action: e.step!.action, path: e.step!.target ?? '' },
+    files: [...new Set(files.filter((f) => f.eventId === e.id).map((f) => f.path))],
+  }));
+}
+
+const INTEGRATION_RULES: Record<string, RegExp> = {
+  github: /^[\w.-]+\/[\w.-]+$/,
+  slack: /^https:\/\/hooks\.slack\.com\//,
+  otel: /^https?:\/\/\S+$/,
+};
+
 export type DemoOptions = { store?: AgentCityStore; speed?: number; loop?: boolean; autoDecideMs?: number };
 
 /** Plays DEMO_SCRIPT into the store without an engine. Returns an EngineClient so the UI works unchanged. */
@@ -173,6 +258,8 @@ export function runDemo(opts: DemoOptions = {}): EngineClient {
     }, s.delayMs / speed);
   };
   let lessons = demoLessons();
+  let integrations: IntegrationStatus[] = defaultIntegrations();
+  let forkSeq = 0;
   let lessonSeq = 0;
   const preloadPast = () => {
     store.getState().loadEvents(DEMO_PAST_SESSION, demoPastEvents());
@@ -201,6 +288,50 @@ export function runDemo(opts: DemoOptions = {}): EngineClient {
       const next = { ...l, uses: l.uses + 1, score: Math.max(0, l.score + (helped ? 1 : -1)), updatedAt: new Date().toISOString() };
       lessons = lessons.map((x) => (x.id === id ? next : x));
       return next;
+    },
+    async listFiles(sid) { return demoFiles(store.getState().events[sid] ?? []); },
+    async listCheckpoints(sid) { return demoCheckpoints(store.getState().events[sid] ?? []); },
+    async rewind(sid, req) {
+      const s = store.getState().sessions[sid];
+      if (!s?.paused && !s?.endedAt) throw new EngineError('session must be paused', 409);
+      const evs = store.getState().events[sid] ?? [];
+      const cps = demoCheckpoints(evs);
+      const cp = cps.find((c) => c.id === req.checkpointId);
+      if (!cp) throw new EngineError('checkpoint not found', 404);
+      const files = demoFiles(evs);
+      const affected = filesAffectedByRewind(cp, cps, files);
+      const created = new Set(files.filter((f) => f.created && f.ts >= cp.ts).map((f) => f.path));
+      const skipped = new Set(files.filter((f) => f.skipped).map((f) => f.path));
+      return {
+        restored: affected.filter((f) => !created.has(f) && !skipped.has(f)),
+        deleted: affected.filter((f) => created.has(f)),
+        skipped: affected.filter((f) => skipped.has(f)),
+      };
+    },
+    async fork(sid, req) {
+      if (sid === DEMO_PAST_SESSION) throw new EngineError('not a git repository', 409);
+      const n = ++forkSeq;
+      const name = req.name?.trim() || `agentcity/fork-${n}`;
+      return { branch: name, worktree: `~/code/shop-api.worktrees/${name.replace(/[^\w.-]+/g, '-')}` };
+    },
+    async listIntegrations() { return integrations; },
+    async putIntegration(id, cfg) {
+      const target = cfg.target?.trim() || undefined;
+      if (target && !INTEGRATION_RULES[id]?.test(target)) throw new EngineError(`invalid target for ${id}`, 400);
+      if (cfg.enabled && !target) throw new EngineError(`${id} needs a target before it can be enabled`, 400);
+      const next: IntegrationStatus = { id, enabled: cfg.enabled, configured: !!target, ...(target ? { target } : {}) };
+      integrations = integrations.map((i) => (i.id === id ? next : i));
+      return next;
+    },
+    async exportOtel(sid, endpoint) {
+      const otel = integrations.find((i) => i.id === 'otel');
+      if (!endpoint && !otel?.enabled) throw new EngineError('OpenTelemetry export is off', 400);
+      return { spans: (store.getState().events[sid] ?? []).filter((e) => e.kind === 'step.start').length };
+    },
+    async shareGithub(_sid, req) {
+      const gh = integrations.find((i) => i.id === 'github');
+      if (!gh?.enabled || !gh.target) throw new EngineError('GitHub integration is off', 400);
+      return { ok: true, url: `https://github.com/${gh.target}/pull/${req.pr}` };
     },
     url: 'demo',
     async decideApproval(requestId, d) { resolveGate(requestId, d.decision, d.by ?? 'ui'); },

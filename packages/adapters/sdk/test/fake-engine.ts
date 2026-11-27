@@ -18,7 +18,7 @@ export async function startFakeEngine(): Promise<Fake> {
     req.on('end', () => {
       const json = (o: unknown, code = 200) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(o)); };
       const url = new URL(req.url ?? '/', 'http://x');
-      if (url.pathname === '/health') return json({ ok: true, name: 'agentcity-engine', version: '0', specVersion: '0.1' });
+      if (url.pathname === '/health') return json({ ok: true, name: 'agentcity-engine', version: '0', specVersion: '0.1', protocolVersion: '0.2' });
       if (url.pathname === '/events') {
         const b = JSON.parse(body);
         const arr = Array.isArray(b) ? b : [b];

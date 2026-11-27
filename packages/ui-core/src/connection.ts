@@ -1,4 +1,7 @@
-import type { ApprovalDecision, ClientMessage, ControlCommand, Lesson, LessonInput, ServerMessage, SessionSummary } from '@agentcity/spec';
+import type {
+  ApprovalDecision, Checkpoint, ClientMessage, ControlCommand, FileChange, ForkRequest, ForkResult, IntegrationConfig, IntegrationId,
+  IntegrationStatus, Lesson, LessonInput, RewindRequest, RewindResult, ServerMessage, SessionSummary,
+} from '@agentcity/spec';
 import { DEFAULT_HOST, DEFAULT_PORT } from '@agentcity/spec';
 import { agentCityStore, type AgentCityStore } from './store.js';
 
@@ -28,7 +31,36 @@ export interface EngineClient {
   addLesson?(input: LessonInput): Promise<Lesson>;
   /** POST /lessons/:id/feedback */
   lessonFeedback?(id: string, helped: boolean): Promise<Lesson>;
+  /** GET /sessions/:id/files (protocol 0.2). */
+  listFiles?(sessionId: string): Promise<FileChange[]>;
+  /** GET /sessions/:id/checkpoints (protocol 0.2). */
+  listCheckpoints?(sessionId: string): Promise<Checkpoint[]>;
+  /** POST /sessions/:id/rewind. The session must be paused (409 otherwise). */
+  rewind?(sessionId: string, req: RewindRequest): Promise<RewindResult>;
+  /** POST /sessions/:id/fork. Git repos only (409 otherwise). */
+  fork?(sessionId: string, req: ForkRequest): Promise<ForkResult>;
+  /** GET /integrations */
+  listIntegrations?(): Promise<IntegrationStatus[]>;
+  /** PUT /integrations/:id */
+  putIntegration?(id: IntegrationId, config: IntegrationConfig): Promise<IntegrationStatus>;
+  /** POST /sessions/:id/export/otel */
+  exportOtel?(sessionId: string, endpoint?: string): Promise<{ spans: number }>;
+  /** POST /sessions/:id/share/github {pr} — not in protocol 0.2 yet (added by ui-core; 404 = not available). */
+  shareGithub?(sessionId: string, req: ShareGithubRequest): Promise<ShareGithubResult>;
   close(): void;
+}
+
+export type ShareGithubRequest = { pr: number };
+export type ShareGithubResult = { ok: true; url?: string };
+
+/** HTTP error from the engine, keeping the status (409 = not paused / not a git repo, 404 = not available). */
+export class EngineError extends Error {
+  readonly status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = 'EngineError';
+    this.status = status;
+  }
 }
 
 export type ConnectOptions = {
@@ -130,7 +162,7 @@ export function connectEngine(url?: string, opts: ConnectOptions = {}): EngineCl
   const json = async <T>(path: string, init?: RequestInit): Promise<T> => {
     const res = await doFetch(`${base}${path}`, init);
     const body = (await res.json().catch(() => ({}))) as T & { error?: string };
-    if (!res.ok) throw new Error(body?.error ?? `HTTP ${res.status}`);
+    if (!res.ok) throw new EngineError(body?.error ?? `HTTP ${res.status}`, res.status);
     return body;
   };
   const postJson = <T>(path: string, body: unknown) =>
@@ -148,6 +180,15 @@ export function connectEngine(url?: string, opts: ConnectOptions = {}): EngineCl
     },
     addLesson: (input) => postJson<Lesson>('/lessons', input),
     lessonFeedback: (id, helped) => postJson<Lesson>(`/lessons/${encodeURIComponent(id)}/feedback`, { helped }),
+    listFiles: (sid) => json<FileChange[]>(`/sessions/${encodeURIComponent(sid)}/files`),
+    listCheckpoints: (sid) => json<Checkpoint[]>(`/sessions/${encodeURIComponent(sid)}/checkpoints`),
+    rewind: (sid, req) => postJson<RewindResult>(`/sessions/${encodeURIComponent(sid)}/rewind`, req),
+    fork: (sid, req) => postJson<ForkResult>(`/sessions/${encodeURIComponent(sid)}/fork`, req),
+    listIntegrations: () => json<IntegrationStatus[]>('/integrations'),
+    putIntegration: (id, config) => json<IntegrationStatus>(`/integrations/${encodeURIComponent(id)}`,
+      { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(config) }),
+    exportOtel: (sid, endpoint) => postJson<{ spans: number }>(`/sessions/${encodeURIComponent(sid)}/export/otel`, endpoint ? { endpoint } : {}),
+    shareGithub: (sid, req) => postJson<ShareGithubResult>(`/sessions/${encodeURIComponent(sid)}/share/github`, req),
     async decideApproval(requestId, decision) {
       if (!send({ type: 'approval.decide', requestId, decision })) await post(`/approvals/${encodeURIComponent(requestId)}`, decision);
     },

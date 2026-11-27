@@ -149,6 +149,9 @@ importers:
       '@react-three/fiber':
         specifier: ^9.0.0
         version: 9.8.2(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.170.0)
+      '@react-three/test-renderer':
+        specifier: ^9.0.0
+        version: 9.1.1(@react-three/fiber@9.8.2(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.170.0))(react@19.3.1)(three@0.170.0)
       '@types/react':
         specifier: ^19.0.0
         version: 19.3.3
@@ -158,6 +161,9 @@ importers:
       '@types/three':
         specifier: ^0.170.0
         version: 0.170.0
+      jsdom:
+        specifier: ^25.0.1
+        version: 25.0.1
       react:
         specifier: ^19.0.0
         version: 19.3.1
@@ -198,6 +204,9 @@ importers:
 
   packages/engine:
     dependencies:
+      '@agentcity/sdk':
+        specifier: workspace:*
+        version: link:../adapters/sdk
       '@agentcity/spec':
         specifier: workspace:*
         version: link:../spec
@@ -1087,6 +1096,13 @@ packages:
         optional: true
       react-native:
         optional: true
+
+  '@react-three/test-renderer@9.1.1':
+    resolution: {integrity: sha512-4DmLn0tg+AP8aU0Mb5vekjHqFrwRJ3z11HfQGOJIDj6DxZ/5BjRHRsDxY0Y+g4l8+WHysQ6PeuSdzTDDYoGuXg==}
+    peerDependencies:
+      '@react-three/fiber': '>=9.0.0'
+      react: ^19.0.0
+      three: '>=0.156'
 
   '@rollup/rollup-android-arm-eabi@4.68.8':
     resolution: {integrity: sha512-7l9FdeCGjhmMTVePgndK4t9u5tLR+VuTTMoyc0PscqZDdYjS07ZsQ0vQYsWsODu/ZZYPG7WVJwbUZ77n1hVT+w==}
@@ -3921,6 +3937,12 @@ snapshots:
     transitivePeerDependencies:
       - '@types/react'
       - immer
+
+  '@react-three/test-renderer@9.1.1(@react-three/fiber@9.8.2(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.170.0))(react@19.3.1)(three@0.170.0)':
+    dependencies:
+      '@react-three/fiber': 9.8.2(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.170.0)
+      react: 19.3.1
+      three: 0.170.0
 
   '@rollup/rollup-android-arm-eabi@4.68.8':
     optional: true

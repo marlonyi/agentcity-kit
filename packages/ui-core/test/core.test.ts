@@ -47,7 +47,7 @@ describe('reduce', () => {
   });
   it('handles hello with authoritative summaries', () => {
     const e = ev('session.start');
-    const s = apply([{ type: 'hello', health: { ok: true, name: 'agentcity-engine', version: '0', specVersion: '0.1' },
+    const s = apply([{ type: 'hello', health: { ok: true, name: 'agentcity-engine', version: '0', specVersion: '0.1', protocolVersion: '0.2' },
       sessions: [{ id: 's1', tool: 'x', startedAt: e.ts, lastEventAt: e.ts, eventCount: 99, agents: ['a1'] }], approvals: [], recent: [e] }]);
     expect(s.sessions.s1?.eventCount).toBe(99);
     expect(s.events.s1).toHaveLength(1);

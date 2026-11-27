@@ -3,13 +3,16 @@ import http from 'node:http';
 import path from 'node:path';
 import { WebSocketServer, WebSocket } from 'ws';
 import {
-  APPROVAL_TIMEOUT_MS, DEFAULT_HOST, DEFAULT_PORT, SPEC_VERSION, createEvent, newId, parseEvent, redactDeep,
+  APPROVAL_TIMEOUT_MS, DEFAULT_HOST, PROTOCOL_VERSION, DEFAULT_PORT, SPEC_VERSION, createEvent, newId, parseEvent, redactDeep,
   type AgentEvent, type ApprovalDecision, type ClientMessage, type ControlCommand, type HealthResponse, type Lesson,
   type LessonInput, type PendingApproval, type PlanNode, type PreToolResponse, type ServerMessage, type SessionSummary,
 } from '@agentcity/spec';
 import { agentcityHome } from './paths.js';
 import { createPolicyEngine, isPolicyArray, loadPolicies, savePolicies } from './policies.js';
 import { createStore, type Store } from './store.js';
+import { createSnapshotter } from './snapshots.js';
+import { createTimeTravelRoutes } from './timetravel.js';
+import { createIntegrations, type IntegrationDeps } from './integrations/index.js';
 
 export const ENGINE_VERSION = '0.1.0';
 const MAX_BODY = 5 * 1024 * 1024;
@@ -22,6 +25,8 @@ export type EngineOptions = {
   staticDir?: string;
   /** Testing aid: skip better-sqlite3 and use the in-memory store. */
   forceMemoryStore?: boolean;
+  /** Testing aid for opt-in integrations (fetch, GitHub API base, token resolver). */
+  integrations?: IntegrationDeps;
 };
 export type EngineHandle = { port: number; storeKind: 'sqlite' | 'memory'; close(): Promise<void> };
 
@@ -65,8 +70,11 @@ export async function startEngine(opts: EngineOptions = {}): Promise<EngineHandl
   const home = agentcityHome(opts.home);
   const timeoutMs = opts.approvalTimeoutMs ?? APPROVAL_TIMEOUT_MS;
   const store: Store = createStore(home, { forceMemory: opts.forceMemoryStore });
+  const snapshots = createSnapshotter(home, { forceMemory: opts.forceMemoryStore });
   const policies = createPolicyEngine(loadPolicies(home));
-  const health: HealthResponse = { ok: true, name: 'agentcity-engine', version: ENGINE_VERSION, specVersion: SPEC_VERSION };
+  let boundPort = 0;
+  const integrations = createIntegrations({ home, port: () => boundPort, sessionEvents: (id) => store.sessionEvents(id) }, opts.integrations);
+  const health: HealthResponse = { ok: true, name: 'agentcity-engine', version: ENGINE_VERSION, specVersion: SPEC_VERSION, protocolVersion: PROTOCOL_VERSION };
 
   const sessions = new Map<string, SessionSummary>(store.sessions().map((s) => [s.id, { ...s, paused: false }]));
   const recent: AgentEvent[] = store.recent(RECENT);
@@ -115,6 +123,7 @@ export async function startEngine(opts: EngineOptions = {}): Promise<EngineHandl
       recent.push(ev);
       if (recent.length > RECENT) recent.splice(0, recent.length - RECENT);
       updateSession(ev);
+      snapshots.onEvent(ev, sessions.get(ev.session.id)?.cwd); // before/after file snapshots (never throws)
       broadcast({ type: 'event', event: ev });
     } catch {
       return null;
@@ -206,6 +215,7 @@ export async function startEngine(opts: EngineOptions = {}): Promise<EngineHandl
     const ev = ingest(raw);
     if (!ev) throw new HttpError(400, 'invalid event');
     const finish = (decision: 'allow' | 'deny', requestId: string, reason?: string, by?: string, policyId?: string): PreToolResponse => {
+      if (decision === 'deny') snapshots.discard(ev.id); // the write never happened
       engineEvent(ev, 'approval.result', { approval: { requestId, decision, ...(by ? { by } : {}), ...(reason ? { reason } : {}) } });
       return { decision, requestId, ...(reason ? { reason } : {}), ...(policyId ? { policyId } : {}) };
     };
@@ -233,6 +243,7 @@ export async function startEngine(opts: EngineOptions = {}): Promise<EngineHandl
       signal?.addEventListener('abort', onAbort, { once: true });
       engineEvent(ev, 'approval.request', { approval: { requestId } });
       broadcast({ type: 'approval.pending', approval });
+      integrations.onApprovalPending(approval);
     });
     signal?.removeEventListener('abort', onAbort);
     broadcast({ type: 'approval.resolved', requestId, decision: d.decision, ...(d.by ? { by: d.by } : {}) });
@@ -283,6 +294,16 @@ export async function startEngine(opts: EngineOptions = {}): Promise<EngineHandl
     store.updateLesson(next);
     return next;
   };
+
+  const timeTravel = createTimeTravelRoutes({
+    snapshots,
+    sessionCwd: (id) => sessions.get(id)?.cwd,
+    isPaused: (id) => paused.has(id),
+    emit: (id, action, summary, timeTravel) => {
+      const s = sessions.get(id);
+      ingest(createEvent({ source: { tool: 'agentcity' }, session: { id, ...(s?.cwd ? { cwd: s.cwd } : {}) }, agent: { id: 'agentcity' }, kind: 'metric', step: { action, category: 'other', summary: summary.slice(0, 200) }, timeTravel }));
+    },
+  });
 
   const readBody = (req: http.IncomingMessage): Promise<unknown> =>
     new Promise((resolve, reject) => {
@@ -406,6 +427,10 @@ export async function startEngine(opts: EngineOptions = {}): Promise<EngineHandl
     if (m === 'POST' && (mm = p.match(/^\/lessons\/([^/]+)\/feedback$/))) {
       return send(res, 200, lessonFeedback(param(mm), await readBody(req)));
     }
+    const tt = await timeTravel(m, p, () => readBody(req));
+    if (tt) return send(res, tt.status, tt.data);
+    const ir = await integrations.route(m, p, () => readBody(req));
+    if (ir) return send(res, ir.status, ir.data);
     if (m === 'GET' && serveStatic(url.pathname, res)) return;
     send(res, 404, { error: 'not found' });
   };
@@ -466,6 +491,7 @@ export async function startEngine(opts: EngineOptions = {}): Promise<EngineHandl
   const addr = server.address();
   const actualPort = typeof addr === 'object' && addr ? addr.port : port;
   origins = allowedOrigins(actualPort);
+  boundPort = actualPort;
 
   return {
     port: actualPort,
@@ -478,6 +504,7 @@ export async function startEngine(opts: EngineOptions = {}): Promise<EngineHandl
       server.closeAllConnections();
       await new Promise<void>((r) => server.close(() => r()));
       store.close();
+      snapshots.close();
     },
   };
 }

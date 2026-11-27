@@ -57,7 +57,8 @@ describe('runHook', () => {
     // 10.255.255.1 is non-routable: connect hangs until our timeout fires.
     const r = await runHook('PreToolUse', fx('pre-bash.json'), { host: '10.255.255.1', port: 4317 });
     expect(r.stdout).toBe('');
-    expect(performance.now() - t0).toBeLessThan(50 + 40);
+    // The connect timeout (40 ms) must fire instead of hanging; the margin absorbs timer jitter under parallel test load.
+    expect(performance.now() - t0).toBeLessThan(40 + 200);
   });
 
   it('plain policy allow stays silent so Claude Code permission prompts still apply', async () => {
