@@ -6,3 +6,6 @@ export * from './store.js';
 export * from './connection.js';
 export * from './i18n.js';
 export * from './demo.js';
+export * from './memory.js';
+export * from './playback.js';
+export * from './card.js';

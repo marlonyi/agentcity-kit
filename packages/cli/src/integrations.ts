@@ -30,12 +30,12 @@ registerIntegration({
   configFiles: (ctx) => [ctx.claudeSettingsPath],
   install: async (ctx) => { installHooks(ctx.claudeSettingsPath); return true; },
   verify: async (ctx) => verifyHooks(ctx.claudeSettingsPath),
-  uninstall: async (ctx) => uninstallHooks(ctx.claudeSettingsPath),
+  uninstall: async (ctx) => { uninstallHooks(ctx.claudeSettingsPath); },
 });
 
 type CursorAdapter = {
-  installCursor?: (opts: { cursorDir: string; home: string }) => unknown;
-  uninstallCursor?: (opts: { cursorDir: string; home: string }) => unknown;
+  installCursor?: (opts: { cursorDir: string; home: string; backupDir?: string }) => unknown;
+  uninstallCursor?: (opts: { cursorDir: string; home: string; backupDir?: string }) => unknown;
   verifyCursor?: (opts: { cursorDir: string; home: string }) => unknown;
 };
 
@@ -56,7 +56,7 @@ registerIntegration({
   install: async (ctx) => {
     const m = await loadCursor();
     if (!m?.installCursor) return false;
-    await m.installCursor({ cursorDir: ctx.cursorDir, home: ctx.home });
+    await m.installCursor({ cursorDir: ctx.cursorDir, home: ctx.home, backupDir: adapterBackups(ctx) });
     return true;
   },
   verify: async (ctx) => {
@@ -66,6 +66,86 @@ registerIntegration({
   },
   uninstall: async (ctx) => {
     const m = await loadCursor();
-    await m?.uninstallCursor?.({ cursorDir: ctx.cursorDir, home: ctx.home });
+    await m?.uninstallCursor?.({ cursorDir: ctx.cursorDir, home: ctx.home, backupDir: adapterBackups(ctx) });
+  },
+});
+
+type CodexAdapter = {
+  installCodex?: (opts: { codexDir: string; backupDir: string }) => unknown;
+  uninstallCodex?: (opts: { codexDir: string; backupDir: string }) => unknown;
+  verifyCodex?: (opts: { codexDir: string }) => unknown;
+};
+
+async function loadCodex(): Promise<CodexAdapter | undefined> {
+  const spec = '@agentcity/adapter-codex';
+  try {
+    return (await import(spec)) as CodexAdapter;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Adapters keep their own backup (used by their standalone uninstall) under backups/adapters/<tool>.
+ * It has no top-level manifest.json, so the CLI never mistakes it for one of its own backups.
+ */
+export const adapterBackups = (ctx: Context): string => path.join(ctx.home, 'backups', 'adapters');
+
+registerIntegration({
+  id: 'codex',
+  name: 'Codex CLI',
+  detect: (ctx) => fs.existsSync(ctx.codexDir),
+  configFiles: (ctx) => [path.join(ctx.codexDir, 'hooks.json'), path.join(ctx.codexDir, 'config.toml')],
+  install: async (ctx) => {
+    const m = await loadCodex();
+    if (!m?.installCodex) return false;
+    await m.installCodex({ codexDir: ctx.codexDir, backupDir: adapterBackups(ctx) });
+    return true;
+  },
+  verify: async (ctx) => {
+    const m = await loadCodex();
+    if (!m?.verifyCodex) return true;
+    return Boolean(await m.verifyCodex({ codexDir: ctx.codexDir }));
+  },
+  uninstall: async (ctx) => {
+    const m = await loadCodex();
+    await m?.uninstallCodex?.({ codexDir: ctx.codexDir, backupDir: adapterBackups(ctx) });
+  },
+});
+
+type GeminiAdapter = {
+  installGemini?: (opts: { geminiDir: string; backupDir: string }) => unknown;
+  uninstallGemini?: (opts: { geminiDir: string; backupDir: string }) => unknown;
+  verifyGemini?: (opts: { geminiDir: string }) => unknown;
+};
+
+async function loadGemini(): Promise<GeminiAdapter | undefined> {
+  const spec = '@agentcity/adapter-gemini';
+  try {
+    return (await import(spec)) as GeminiAdapter;
+  } catch {
+    return undefined;
+  }
+}
+
+registerIntegration({
+  id: 'gemini',
+  name: 'Gemini CLI',
+  detect: (ctx) => fs.existsSync(ctx.geminiDir),
+  configFiles: (ctx) => [path.join(ctx.geminiDir, 'settings.json')],
+  install: async (ctx) => {
+    const m = await loadGemini();
+    if (!m?.installGemini) return false;
+    await m.installGemini({ geminiDir: ctx.geminiDir, backupDir: adapterBackups(ctx) });
+    return true;
+  },
+  verify: async (ctx) => {
+    const m = await loadGemini();
+    if (!m?.verifyGemini) return true;
+    return Boolean(await m.verifyGemini({ geminiDir: ctx.geminiDir }));
+  },
+  uninstall: async (ctx) => {
+    const m = await loadGemini();
+    await m?.uninstallGemini?.({ geminiDir: ctx.geminiDir, backupDir: adapterBackups(ctx) });
   },
 });

@@ -4,9 +4,9 @@ import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
 import { engineUrl } from '@agentcity/spec';
 import type { HealthResponse, Lesson, PendingApproval, Policy, PolicyAction, SessionSummary } from '@agentcity/spec';
-import { coveredFiles, createBackup, pendingBackups, restoreBackup } from './backup.js';
+import { coveredFiles, createBackup, pendingBackups, recordWritten, restoreBackup } from './backup.js';
 import type { Context } from './context.js';
-import { integrations } from './integrations.js';
+import { adapterBackups, integrations } from './integrations.js';
 
 export type Flags = Record<string, string | boolean | string[]>;
 
@@ -35,6 +35,7 @@ export async function init(ctx: Context): Promise<number> {
     else ctx.log(ctx.t('integrationInstalled', i.name));
     if (!(await i.verify(ctx))) failed.push(i.name);
   }
+  recordWritten(ctx.home, found.flatMap((i) => i.configFiles(ctx)));
   const cfgPath = path.join(ctx.home, 'config.json');
   let cfg: Record<string, unknown> = {};
   try { cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8')) as Record<string, unknown>; } catch { /* new */ }
@@ -54,11 +55,24 @@ export async function uninstall(ctx: Context): Promise<number> {
     for (const i of integrations()) if (i.detect(ctx)) await i.uninstall?.(ctx);
     return 0;
   }
+  const edited = new Set<string>();
   for (const d of dirs) {
     const r = restoreBackup(d);
     r.restored.forEach((f) => ctx.log(ctx.t('restored', f)));
     r.removed.forEach((f) => ctx.log(ctx.t('removed', f)));
+    r.edited.forEach((f) => edited.add(f));
   }
+  // Files edited after init are not restored: the owning adapter removes only AgentCity entries.
+  // Files the CLI already restored now match the adapter backup, so the adapter leaves them alone.
+  for (const i of integrations()) {
+    const mine = i.configFiles(ctx).filter((f) => edited.has(f));
+    if (mine.length === 0) continue;
+    await i.uninstall?.(ctx);
+    mine.forEach((f) => { ctx.log(ctx.t('editedKept', f)); edited.delete(f); });
+  }
+  edited.forEach((f) => ctx.log(ctx.t('editedKept', f)));
+  // Drop adapter-level backups so a later init starts fresh (the CLI's own backups stay, marked as restored).
+  fs.rmSync(adapterBackups(ctx), { recursive: true, force: true });
   ctx.log(ctx.t('uninstallDone'));
   return 0;
 }

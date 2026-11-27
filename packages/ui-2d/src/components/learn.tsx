@@ -1,0 +1,313 @@
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { STEP_CATEGORIES, redactSecrets } from '@agentcity/spec';
+import {
+  PLAYBACK_SPEEDS, createReplayPlayer, formatDuration, formatUsd, getCurrentClient, lessonDraftProblems, memoryMetrics,
+  openReplay, refreshLessons, refreshSessions, selectAllSelectedEvents, selectReplay, selectSelectedSession,
+  sendLessonFeedback, sessionCardMarkdown, sessionsOf, submitLesson, summarizeSession, type LessonDraft,
+} from '@agentcity/ui-core';
+import { useCtx, useSel, useT } from '../context.js';
+import { sessionCardPng } from '../card-image.js';
+import { AgentList, IntentMap, Timeline } from './parts.js';
+
+/** How many past sessions the memory panel loads to estimate "repeated errors avoided". */
+const METRIC_SESSIONS = 20;
+
+function useDeps() {
+  const { store, client } = useCtx();
+  return { store, client: client ?? getCurrentClient() };
+}
+
+export function MemoryMetricsPanel() {
+  const tr = useT();
+  const lessons = useSel((s) => s.lessons);
+  const events = useSel((s) => s.events);
+  const m = useMemo(() => memoryMetrics(lessons, events), [lessons, events]);
+  const items: [string, string, string?][] = [
+    [tr('memory.count'), String(m.lessonCount)],
+    [tr('memory.avgScore'), m.avgScore.toFixed(1)],
+    [tr('memory.totalUses'), String(m.totalUses)],
+    [tr('memory.avoided'), String(m.repeatedErrorsAvoided), tr('memory.avoidedHelp')],
+  ];
+  return (
+    <section className="ac-panel" aria-labelledby="ac-metrics-h">
+      <h2 id="ac-metrics-h">{tr('memory.metrics')}</h2>
+      <dl className="ac-stats">
+        {items.map(([k, v, help]) => (
+          <div key={k} className="ac-stat" data-testid={`metric-${k}`}>
+            <dt>{k}</dt>
+            <dd>{v}</dd>
+            {help ? <p className="ac-muted ac-help">{help}</p> : null}
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+export function LessonList() {
+  const tr = useT();
+  const deps = useDeps();
+  const lessons = useSel((s) => s.lessons);
+  const status = useSel((s) => s.lessonsStatus);
+  const [q, setQ] = useState('');
+  const search = (e?: FormEvent) => { e?.preventDefault(); void refreshLessons(q.trim() || undefined, undefined, deps); };
+  return (
+    <section className="ac-panel" aria-labelledby="ac-lessons-h">
+      <h2 id="ac-lessons-h">{tr('memory.title')}</h2>
+      <form role="search" className="ac-row" onSubmit={search}>
+        <label className="ac-grow">
+          <span className="ac-sr">{tr('memory.search')}</span>
+          <input type="search" className="ac-input" value={q} placeholder={tr('memory.search')} aria-label={tr('memory.search')}
+            onChange={(e) => setQ(e.target.value)} />
+        </label>
+        <button type="submit" className="ac-btn">{tr('memory.searchBtn')}</button>
+      </form>
+      <p className="ac-muted ac-help">{tr('memory.noDelete')}</p>
+      <div aria-live="polite">
+        {status === 'loading' ? <p className="ac-muted">{tr('memory.loading')}</p> : null}
+        {status === 'error' ? <p className="ac-err">{tr('memory.error')}</p> : null}
+        {status !== 'loading' && lessons.length === 0 ? <p className="ac-muted">{tr('memory.empty')}</p> : null}
+      </div>
+      <ul className="ac-list ac-lessons">
+        {lessons.map((l) => {
+          // Defence in depth: the engine already filters, but never render a raw secret.
+          const text = redactSecrets(l.text);
+          return (
+          <li key={l.id} className="ac-item ac-lesson" data-testid={`lesson-${l.id}`}>
+            <p className="ac-lesson-text">{text}</p>
+            <dl className="ac-dl">
+              <dt>{tr('memory.source')}</dt>
+              <dd>{l.source.tool}{l.source.sessionId ? ` · ${tr('memory.session', { id: l.source.sessionId })}` : ''}{l.source.agentId ? ` · ${l.source.agentId}` : ''}</dd>
+              <dt>{tr('memory.evidence')}</dt>
+              <dd><code>{redactSecrets(l.evidence)}</code></dd>
+              <dt>{tr('memory.score')}</dt>
+              <dd>{l.score}</dd>
+              <dt>{tr('memory.uses')}</dt>
+              <dd>{l.uses}</dd>
+            </dl>
+            <div className="ac-row">
+              {l.tags.map((tag) => <span key={tag} className="ac-badge">{tag}</span>)}
+              <span className="ac-grow" />
+              <button type="button" className="ac-btn ac-btn-small" aria-label={tr('memory.helpedLabel', { text })}
+                onClick={() => void sendLessonFeedback(l.id, true, deps)}>{tr('memory.helped')}</button>
+              <button type="button" className="ac-btn ac-btn-small" aria-label={tr('memory.notHelpedLabel', { text })}
+                onClick={() => void sendLessonFeedback(l.id, false, deps)}>{tr('memory.notHelped')}</button>
+            </div>
+          </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+const EMPTY_DRAFT: LessonDraft = { text: '', evidence: '', verified: false, project: '', tags: '' };
+
+export function AddLessonForm() {
+  const tr = useT();
+  const deps = useDeps();
+  const [d, setD] = useState<LessonDraft>(EMPTY_DRAFT);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | undefined>();
+  const problems = lessonDraftProblems(d);
+  const set = (patch: Partial<LessonDraft>) => { setD((x) => ({ ...x, ...patch })); setMsg(undefined); };
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (problems.length) return;
+    try {
+      await submitLesson(d, deps);
+      setD(EMPTY_DRAFT);
+      setMsg({ ok: true, text: tr('memory.saved') });
+    } catch (err) {
+      setMsg({ ok: false, text: tr('memory.rejected', { error: err instanceof Error ? err.message : String(err) }) });
+    }
+  };
+  return (
+    <section className="ac-panel" aria-labelledby="ac-add-h">
+      <h2 id="ac-add-h">{tr('memory.add')}</h2>
+      <form className="ac-form" onSubmit={(e) => void submit(e)}>
+        <label>{tr('memory.text')}
+          <textarea className="ac-input" required rows={2} value={d.text} onChange={(e) => set({ text: e.target.value })} />
+        </label>
+        <label>{tr('memory.evidenceField')}
+          <input className="ac-input" required value={d.evidence} placeholder={tr('memory.evidencePh')} onChange={(e) => set({ evidence: e.target.value })} />
+        </label>
+        <label>{tr('memory.project')}
+          <input className="ac-input" value={d.project} onChange={(e) => set({ project: e.target.value })} />
+        </label>
+        <label>{tr('memory.tags')}
+          <input className="ac-input" value={d.tags} onChange={(e) => set({ tags: e.target.value })} />
+        </label>
+        <label className="ac-check">
+          <input type="checkbox" checked={d.verified} onChange={(e) => set({ verified: e.target.checked })} />
+          {tr('memory.verified')}
+        </label>
+        {problems.length ? (
+          <ul id="ac-add-why" className="ac-why">
+            {problems.map((p) => <li key={p}>{tr(`memory.why.${p}`)}</li>)}
+          </ul>
+        ) : null}
+        <button type="submit" className="ac-btn ac-allow" disabled={problems.length > 0}
+          aria-describedby={problems.length ? 'ac-add-why' : undefined}>{tr('memory.save')}</button>
+        <p role="status" className={msg?.ok === false ? 'ac-err' : 'ac-muted'}>{msg?.text ?? ''}</p>
+      </form>
+    </section>
+  );
+}
+
+/** Lessons + metrics + form. Loads lessons and recent sessions (for metrics) on mount. */
+export function MemoryPanel() {
+  const deps = useDeps();
+  useEffect(() => {
+    let alive = true;
+    void refreshLessons(undefined, undefined, deps);
+    void refreshSessions(deps).then(async () => {
+      const s = deps.store.getState();
+      const missing = sessionsOf(s).filter((x) => !s.events[x.id]?.length).slice(0, METRIC_SESSIONS);
+      for (const x of missing) {
+        if (!alive) return;
+        try { await deps.client?.loadSession(x.id); } catch { /* ignore */ }
+      }
+    });
+    return () => { alive = false; };
+  }, []);
+  return (
+    <main className="ac-grid ac-grid-2">
+      <div className="ac-col"><LessonList /></div>
+      <div className="ac-col"><MemoryMetricsPanel /><AddLessonForm /></div>
+    </main>
+  );
+}
+
+export function SessionCardPanel() {
+  const tr = useT();
+  const lang = useSel((s) => s.lang);
+  const events = useSel(selectAllSelectedEvents);
+  const session = useSel(selectSelectedSession);
+  const card = useMemo(() => (events.length ? summarizeSession(events, session) : undefined), [events, session]);
+  const md = useMemo(() => (card ? sessionCardMarkdown(card, lang) : ''), [card, lang]);
+  const [msg, setMsg] = useState('');
+  if (!card) return <section className="ac-panel"><h2>{tr('card.title')}</h2><p className="ac-muted">{tr('card.empty')}</p></section>;
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(md);
+      setMsg(tr('card.copied'));
+    } catch {
+      setMsg(tr('card.copyFail'));
+    }
+  };
+  const png = async () => {
+    const blob = await sessionCardPng(card, lang).catch(() => null);
+    if (!blob) { setMsg(tr('card.pngFail')); return; }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `agentcity-${card.sessionId.replace(/[^\w.-]/g, '_')}.png`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  const cats = STEP_CATEGORIES.filter((c) => card.steps[c] > 0).map((c) => `${tr(`cat.${c}`)} ${card.steps[c]}`).join(' · ');
+  return (
+    <section className="ac-panel ac-card" aria-labelledby="ac-card-h" data-testid="session-card">
+      <h2 id="ac-card-h">{tr('card.title')}: {card.project ?? card.sessionId}</h2>
+      <dl className="ac-dl">
+        <dt>{tr('card.tool')}</dt><dd>{card.tool}</dd>
+        <dt>{tr('card.duration')}</dt><dd>{formatDuration(card.durationMs)}</dd>
+        <dt>{tr('card.steps')}</dt><dd>{card.totalSteps}{cats ? ` (${cats})` : ''}</dd>
+        <dt>{tr('card.errors')}</dt><dd>{card.errors}</dd>
+        <dt>{tr('card.cost')}</dt><dd>{card.costUsd === undefined ? tr('card.noCost') : formatUsd(card.costUsd)}</dd>
+        <dt>{tr('card.approvals')}</dt><dd>{tr('card.approvalsValue', { a: card.approvals.allow, d: card.approvals.deny })}</dd>
+        <dt>{tr('card.lessons')}</dt><dd>{tr('card.lessonsValue', { w: card.lessonsWritten.length, r: card.lessonsRecalled.length })}</dd>
+        <dt>{tr('card.files')}</dt><dd>{card.files.length ? card.files.join(', ') : tr('card.noFiles')}</dd>
+      </dl>
+      <div className="ac-row">
+        <button type="button" className="ac-btn" onClick={() => void copy()}>{tr('card.copy')}</button>
+        <button type="button" className="ac-btn" onClick={() => void png()}>{tr('card.png')}</button>
+        <span role="status" className="ac-muted">{msg}</span>
+      </div>
+      <details>
+        <summary>{tr('card.markdown')}</summary>
+        <pre className="ac-pre" data-testid="card-md">{md}</pre>
+      </details>
+    </section>
+  );
+}
+
+export function ReplaySessionPicker() {
+  const tr = useT();
+  const deps = useDeps();
+  const sessions = useSel(sessionsOf);
+  const selected = useSel((s) => s.selectedSessionId);
+  useEffect(() => { void refreshSessions(deps); }, []);
+  return (
+    <section className="ac-panel" aria-labelledby="ac-rs-h">
+      <div className="ac-row">
+        <h2 id="ac-rs-h">{tr('replay.sessions')}</h2>
+        <button type="button" className="ac-btn ac-btn-small" onClick={() => void refreshSessions(deps)}>{tr('replay.refresh')}</button>
+      </div>
+      {sessions.length === 0 ? <p className="ac-muted">{tr('sessions.empty')}</p> : (
+        <ul className="ac-list" role="listbox" aria-labelledby="ac-rs-h">
+          {sessions.map((s) => (
+            <li key={s.id} role="option" aria-selected={s.id === selected} tabIndex={0}
+              className={s.id === selected ? 'ac-item ac-sel' : 'ac-item'}
+              onClick={() => void openReplay(s.id, deps)}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); void openReplay(s.id, deps); } }}>
+              <strong>{s.project ?? s.id}</strong>
+              <span className="ac-muted"> · {s.tool} · {new Date(s.startedAt).toLocaleString()} · {tr('sessions.events', { n: s.eventCount })}</span>
+              {s.endedAt ? <span className="ac-badge">{tr('sessions.ended')}</span> : null}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/** Video-like controls over the shared replay cursor (the 2D panels and the 3D city follow it). */
+export function ReplayPlayerControls() {
+  const tr = useT();
+  const { store } = useCtx();
+  const r = useSel(selectReplay);
+  const playback = useSel((s) => s.playback);
+  const hasSession = useSel((s) => !!s.selectedSessionId);
+  const player = useMemo(() => createReplayPlayer({ store }), [store]);
+  useEffect(() => () => { player.pause(); player.dispose(); }, [player]);
+  if (!hasSession) return <section className="ac-panel"><p className="ac-muted">{tr('replay.pick')}</p></section>;
+  const pos = r.live ? tr('replay.live') : tr('replay.position', { i: r.index + 1, n: r.max + 1 });
+  return (
+    <section className="ac-panel ac-replay" aria-labelledby="ac-player-h">
+      <div className="ac-row">
+        <h2 id="ac-player-h">{tr('replay.title')}</h2>
+        <span className={r.live ? 'ac-badge ac-live' : 'ac-badge'} aria-live="off">{pos}</span>
+        {r.ts ? <span className="ac-muted">{new Date(r.ts).toLocaleTimeString()}</span> : null}
+      </div>
+      <div className="ac-row">
+        <button type="button" className="ac-btn" onClick={() => player.seek(0)} disabled={r.max === 0}>⏮ {tr('replay.restart')}</button>
+        <button type="button" className="ac-btn ac-allow" onClick={() => player.toggle()} disabled={r.max === 0} aria-pressed={playback.playing}>
+          {playback.playing ? `⏸ ${tr('replay.pause')}` : `▶ ${tr('replay.play')}`}
+        </button>
+        <div role="radiogroup" aria-label={tr('replay.speed')} className="ac-row">
+          <span className="ac-muted">{tr('replay.speed')}</span>
+          {PLAYBACK_SPEEDS.map((sp) => (
+            <button key={sp} type="button" role="radio" aria-checked={playback.speed === sp}
+              className={playback.speed === sp ? 'ac-btn ac-btn-small ac-sel' : 'ac-btn ac-btn-small'}
+              onClick={() => player.setSpeed(sp)}>{sp}x</button>
+          ))}
+        </div>
+        {!r.live ? <button type="button" className="ac-btn ac-btn-small" onClick={() => { player.pause(); store.getState().setCursor(null); }}>{tr('replay.goLive')}</button> : null}
+      </div>
+      <input type="range" min={0} max={r.max} value={r.index} aria-label={tr('replay.scrub')} aria-valuetext={pos}
+        onChange={(e) => player.seek(Number(e.target.value))} />
+    </section>
+  );
+}
+
+/** Replay tab: pick a past session, play it like a video, share its card. `stage` defaults to the 2D timeline. */
+export function ReplayView({ stage }: { stage?: ReactNode }) {
+  return (
+    <main className="ac-grid">
+      <div className="ac-col"><ReplaySessionPicker /><AgentList /></div>
+      <div className="ac-col"><ReplayPlayerControls />{stage ?? null}<Timeline /></div>
+      <div className="ac-col"><SessionCardPanel /><IntentMap /></div>
+    </main>
+  );
+}

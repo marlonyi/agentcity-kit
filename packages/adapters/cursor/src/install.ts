@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -46,12 +47,68 @@ export type InstallResult = {
 };
 export type UninstallResult = { ok: boolean; restored: string[]; removed: string[]; messages: string[] };
 
-type Manifest = { version: 1; createdAt: string; cursorDirExisted: boolean; files: Record<string, { existed: boolean }> };
+type Manifest = {
+  version: 1;
+  createdAt: string;
+  cursorDirExisted: boolean;
+  /** false when the user already had a foreign `mcpServers.agentcity`; uninstall must leave it alone. */
+  ownsMcpServer?: boolean;
+  files: Record<string, ManifestFile>;
+};
+/** `sha256` is the hash of the content AgentCity wrote; a mismatch at uninstall means the user edited the file. */
+type ManifestFile = { existed: boolean; sha256?: string };
 type HookDef = { command: string; timeout?: number; [k: string]: unknown };
 type HooksFile = { version?: number; hooks?: Record<string, HookDef[]>; [k: string]: unknown };
 type McpFile = { mcpServers?: Record<string, unknown>; [k: string]: unknown };
 
 const FILES = ['hooks.json', 'mcp.json'] as const;
+
+const sha256 = (file: string): string | undefined =>
+  fs.existsSync(file) ? createHash('sha256').update(fs.readFileSync(file)).digest('hex') : undefined;
+
+/** Records in the manifest the hash of what AgentCity just wrote to each file. */
+function recordWritten(manifestFile: string, dir: string): void {
+  const m = JSON.parse(fs.readFileSync(manifestFile, 'utf8')) as Manifest;
+  for (const f of FILES) {
+    const h = sha256(path.join(dir, f));
+    m.files[f] = { existed: m.files[f]?.existed ?? false, ...(h ? { sha256: h } : {}) };
+  }
+  fs.writeFileSync(manifestFile, JSON.stringify(m, null, 2));
+}
+
+/**
+ * Per file: untouched since install => restore the backup byte for byte (or delete if it did not exist);
+ * edited by the user => surgically remove only AgentCity entries. Returns the edited files.
+ */
+function restoreOrStrip(
+  manifest: Manifest, dir: string, backupPath: string, strip: (file: string, name: string) => void,
+  restored: string[], removed: string[],
+): string[] {
+  const edited: string[] = [];
+  for (const f of FILES) {
+    const dst = path.join(dir, f);
+    const entry = manifest.files[f];
+    const cur = sha256(dst);
+    const bak = path.join(backupPath, f);
+    const pristine = entry?.sha256 !== undefined && cur === entry.sha256;
+    const sameAsBackup = entry?.existed ? cur !== undefined && cur === sha256(bak) : cur === undefined;
+    if (sameAsBackup) continue;
+    if (pristine) {
+      if (entry?.existed) {
+        fs.mkdirSync(dir, { recursive: true });
+        fs.copyFileSync(bak, dst);
+        restored.push(dst);
+      } else {
+        fs.rmSync(dst);
+        removed.push(dst);
+      }
+    } else if (cur !== undefined) {
+      strip(dst, f);
+      edited.push(dst);
+    }
+  }
+  return edited;
+}
 
 function agentcityHome(): string {
   return process.env.AGENTCITY_HOME || path.join(os.homedir(), '.agentcity');
@@ -85,6 +142,10 @@ function writeIfChanged(file: string, value: unknown): boolean {
   fs.writeFileSync(file, next);
   return true;
 }
+
+const DEFAULT_MCP_COMMAND = 'agentcity-mcp';
+const isOurServer = (s: unknown, command = DEFAULT_MCP_COMMAND): boolean =>
+  !!s && typeof s === 'object' && (s as { command?: unknown }).command === command;
 
 const isOurs = (h: unknown): boolean =>
   !!h && typeof h === 'object' && typeof (h as HookDef).command === 'string' && (h as HookDef).command.includes(HOOK_MARKER);
@@ -141,8 +202,17 @@ export function installCursor(opts: InstallCursorOptions = {}): InstallResult {
   fs.mkdirSync(cursorDir, { recursive: true });
   const hookCommand = opts.hookCommand ?? defaultHookCommand();
   const hooksChanged = writeIfChanged(hooksFile, mergeHooks(hooks, hookCommand));
-  const server = { type: 'stdio', command: opts.mcpCommand ?? 'agentcity-mcp', args: opts.mcpArgs ?? [] };
-  const mcpChanged = writeIfChanged(mcpFile, { ...(mcp ?? {}), mcpServers: { ...(mcp?.mcpServers ?? {}), [MCP_SERVER_NAME]: server } });
+  const server = { type: 'stdio', command: opts.mcpCommand ?? DEFAULT_MCP_COMMAND, args: opts.mcpArgs ?? [] };
+  const existing = mcp?.mcpServers?.[MCP_SERVER_NAME];
+  const manifest = JSON.parse(fs.readFileSync(manifestFile, 'utf8')) as Manifest;
+  // A server named "agentcity" that we did not install belongs to the user: never overwrite it.
+  const foreign = manifest.ownsMcpServer === false || (existing !== undefined && !isOurServer(existing, server.command));
+  if (foreign) messages.push(`mcp.json already defines mcpServers.${MCP_SERVER_NAME}; left untouched`);
+  const mcpChanged = foreign
+    ? false
+    : writeIfChanged(mcpFile, { ...(mcp ?? {}), mcpServers: { ...(mcp?.mcpServers ?? {}), [MCP_SERVER_NAME]: server } });
+  fs.writeFileSync(manifestFile, JSON.stringify({ ...manifest, ownsMcpServer: !foreign }, null, 2));
+  recordWritten(manifestFile, cursorDir);
 
   // Verify
   const vh = readJson<HooksFile>(hooksFile);
@@ -161,7 +231,26 @@ export function installCursor(opts: InstallCursorOptions = {}): InstallResult {
   };
 }
 
-/** Restores the backup byte for byte. Without backup, surgically removes only AgentCity entries. */
+/** Removes only AgentCity entries from one Cursor config file. */
+function stripFile(file: string, name: string, ownsMcpServer?: boolean): void {
+  if (name === 'hooks.json') {
+    const hooks = readJson<HooksFile>(file);
+    if (hooks) writeIfChanged(file, removeHooks(hooks));
+    return;
+  }
+  const mcp = readJson<McpFile>(file);
+  const srv = mcp?.mcpServers?.[MCP_SERVER_NAME];
+  // Without ownership info (no manifest), only drop a server that runs our default command.
+  if (mcp?.mcpServers && srv !== undefined && (ownsMcpServer ?? isOurServer(srv))) {
+    const { [MCP_SERVER_NAME]: _drop, ...rest } = mcp.mcpServers;
+    writeIfChanged(file, { ...mcp, mcpServers: rest });
+  }
+}
+
+/**
+ * Per file: if unchanged since install, restores the backup byte for byte; if the user edited it afterwards,
+ * surgically removes only AgentCity entries. Without backup, removes AgentCity entries only.
+ */
 export function uninstallCursor(opts: Pick<InstallCursorOptions, 'cursorDir' | 'backupDir'> = {}): UninstallResult {
   const { cursorDir, backupPath } = resolveDirs(opts);
   const manifestFile = path.join(backupPath, 'manifest.json');
@@ -170,31 +259,14 @@ export function uninstallCursor(opts: Pick<InstallCursorOptions, 'cursorDir' | '
   const messages: string[] = [];
   if (fs.existsSync(manifestFile)) {
     const manifest = JSON.parse(fs.readFileSync(manifestFile, 'utf8')) as Manifest;
-    for (const f of FILES) {
-      const dst = path.join(cursorDir, f);
-      if (manifest.files[f]?.existed) {
-        fs.mkdirSync(cursorDir, { recursive: true });
-        fs.copyFileSync(path.join(backupPath, f), dst);
-        restored.push(dst);
-      } else if (fs.existsSync(dst)) {
-        fs.rmSync(dst);
-        removed.push(dst);
-      }
-    }
+    const edited = restoreOrStrip(manifest, cursorDir, backupPath, (f, n) => stripFile(f, n, manifest.ownsMcpServer), restored, removed);
+    for (const f of edited) messages.push(`${f} was edited after install; removed AgentCity entries only`);
     if (!manifest.cursorDirExisted && fs.existsSync(cursorDir) && fs.readdirSync(cursorDir).length === 0) fs.rmdirSync(cursorDir);
     fs.rmSync(backupPath, { recursive: true, force: true });
     messages.push('Cursor configuration restored from backup');
     return { ok: true, restored, removed, messages };
   }
-  const hooksFile = path.join(cursorDir, 'hooks.json');
-  const mcpFile = path.join(cursorDir, 'mcp.json');
-  const hooks = readJson<HooksFile>(hooksFile);
-  if (hooks) writeIfChanged(hooksFile, removeHooks(hooks));
-  const mcp = readJson<McpFile>(mcpFile);
-  if (mcp?.mcpServers?.[MCP_SERVER_NAME]) {
-    const { [MCP_SERVER_NAME]: _drop, ...rest } = mcp.mcpServers;
-    writeIfChanged(mcpFile, { ...mcp, mcpServers: rest });
-  }
+  for (const f of FILES) stripFile(path.join(cursorDir, f), f);
   messages.push('No backup found; removed AgentCity entries only');
   return { ok: true, restored, removed, messages };
 }

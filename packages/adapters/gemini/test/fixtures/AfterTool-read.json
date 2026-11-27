@@ -1,0 +1,1 @@
+{"session_id":"g-123","transcript_path":"/home/u/.gemini/tmp/chats/g-123.json","cwd":"/home/u/demo","timestamp":"2026-11-27T10:00:00.000Z","hook_event_name":"AfterTool","tool_name":"read_file","tool_input":{"file_path":"/home/u/demo/src/a.ts"},"tool_response":{"llmContent":"const s = 'supersecretvalue'","returnDisplay":"Read 1 line"}}

@@ -12,17 +12,20 @@ export type ControlRoomProps = {
   header?: ReactNode;
   /** Replaces the centre column (e.g. the 3D city); the 2D panels stay available around it. */
   main?: ReactNode;
+  /** Replaces the whole control grid (e.g. the Memory or Replay views). */
+  content?: ReactNode;
   /** Set false if the host already injects controlRoomCss. */
   injectStyles?: boolean;
 };
 
-export function ControlRoom({ store, client, header, main, injectStyles = true }: ControlRoomProps) {
+export function ControlRoom({ store, client, header, main, content, injectStyles = true }: ControlRoomProps) {
   return (
     <AgentCityProvider store={store} client={client}>
       <div className="ac-root">
         {injectStyles ? <style>{controlRoomCss}</style> : null}
         <ConnectionBar />
         {header}
+        {content ?? (
         <main className="ac-grid">
           <div className="ac-col">
             <SessionList />
@@ -38,6 +41,7 @@ export function ControlRoom({ store, client, header, main, injectStyles = true }
             <IntentMap />
           </div>
         </main>
+        )}
       </div>
     </AgentCityProvider>
   );

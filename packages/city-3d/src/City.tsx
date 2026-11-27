@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode, type CSSProperties } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode, type CSSProperties, type RefObject } from 'react';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
-import { Html, OrbitControls } from '@react-three/drei';
+import { Html as DreiHtml, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import type { StepCategory } from '@agentcity/spec';
 import type { CityAgent, CityProps } from './types.js';
@@ -8,6 +8,17 @@ import { messages, type CityMessages } from './i18n.js';
 import {
   RING_CATEGORIES, STATIONS, STATION_COLORS, colorForTool, layoutAgents, shortTarget, type Vec3,
 } from './stations.js';
+
+/**
+ * Labels are portalled into an overlay div we own instead of the canvas' parent. With drei's default target,
+ * unmounting the city (e.g. switching tabs) makes each label's cleanup call removeChild on a node React already
+ * detached, which throws NotFoundError.
+ */
+const LabelLayer = createContext<RefObject<HTMLDivElement | null> | null>(null);
+function Html(props: ComponentProps<typeof DreiHtml>): ReactNode {
+  const layer = useContext(LabelLayer);
+  return <DreiHtml {...props} {...(layer ? { portal: layer as RefObject<HTMLElement> } : {})} />;
+}
 
 /* ------------------------------------------------------------------ shared resources */
 // One geometry per primitive and one material per colour, shared by the whole scene.
@@ -294,10 +305,12 @@ const srOnly: CSSProperties = {
 export function City({ agents, pendingApprovals = 0, lang = 'es', onSelectAgent, selectedAgentId }: CityProps): ReactNode {
   const m = messages(lang);
   const reduced = usePrefersReducedMotion();
+  const labels = useRef<HTMLDivElement>(null);
   return (
     <div style={{ position: 'relative', width: '100%', height: '100%' }} role="region" aria-label={m.ariaLabel}>
       <Canvas frameloop="demand" dpr={[1, 1.5]} gl={{ antialias: true, powerPreference: 'low-power' }}
         camera={{ position: [0, 16, 18], fov: 45 }} flat>
+        <LabelLayer.Provider value={labels}>
         <color attach="background" args={['#cfe3ee']} />
         <hemisphereLight args={['#ffffff', '#8aa07a', 1.6]} />
         <directionalLight position={[8, 14, 6]} intensity={1.4} />
@@ -315,7 +328,9 @@ export function City({ agents, pendingApprovals = 0, lang = 'es', onSelectAgent,
         <Agents agents={agents} selectedAgentId={selectedAgentId} onSelectAgent={onSelectAgent} reduced={reduced} m={m} />
         <OrbitControls enablePan={false} minDistance={10} maxDistance={40} minPolarAngle={0.3}
           maxPolarAngle={Math.PI / 2.3} enableDamping={!reduced} target={[0, 0, 0]} />
+        </LabelLayer.Provider>
       </Canvas>
+      <div ref={labels} style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden' }} />
       <ul style={srOnly} aria-live="polite">
         {pendingApprovals > 0 && <li>{m.tower}: {m.pending(pendingApprovals)}</li>}
         {agents.map((a) => (

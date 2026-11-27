@@ -1,0 +1,18 @@
+{
+  "name": "@agentcity/adapter-gemini",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
+  "bin": { "agentcity-gemini-hook": "dist/agentcity-gemini-hook.js" },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json && esbuild dist/agentcity-gemini-hook.js --bundle --platform=node --format=esm --target=node20 --minify --banner:js=\"import{createRequire as __cr}from'node:module';const require=__cr(import.meta.url);\" --allow-overwrite --outfile=dist/agentcity-gemini-hook.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:contract": "vitest run test/contract.test.ts"
+  },
+  "dependencies": { "@agentcity/spec": "workspace:*" },
+  "devDependencies": { "esbuild": "^0.25.0" }
+}

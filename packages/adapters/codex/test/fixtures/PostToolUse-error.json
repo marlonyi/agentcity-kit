@@ -1,0 +1,1 @@
+{"session_id":"x-123","transcript_path":"/home/u/.codex/sessions/x-123.jsonl","cwd":"/home/u/demo","model":"gpt-5.5","hook_event_name":"PostToolUse","turn_id":"t1","tool_name":"Bash","tool_use_id":"call_1","tool_input":{"command":"npm test"},"tool_response":{"exit_code":1,"output":"supersecretvalue FAIL"}}

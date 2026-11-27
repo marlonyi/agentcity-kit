@@ -1,10 +1,16 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import dynamic from 'next/dynamic';
 import { agentCityStore, connectEngine, detectLang, runDemo, t } from '@agentcity/ui-core';
 import { useAgentCity } from '@agentcity/ui-core/react';
-import { ControlRoom } from '@agentcity/ui-2d';
+import { ControlRoom, MemoryPanel, ReplayView } from '@agentcity/ui-2d';
+
+type Tab = 'control' | '3d' | 'memory' | 'replay';
+const TABS: { id: Tab; key: 'tabs.control' | 'tabs.3d' | 'tabs.memory' | 'tabs.replay' }[] = [
+  { id: 'control', key: 'tabs.control' }, { id: '3d', key: 'tabs.3d' }, { id: 'memory', key: 'tabs.memory' }, { id: 'replay', key: 'tabs.replay' },
+];
+const isTab = (v: string | null): v is Tab => TABS.some((x) => x.id === v);
 
 const CityView = dynamic(() => import('./CityView').then((m) => m.CityView), {
   ssr: false,
@@ -21,34 +27,53 @@ function engineBase(): string | undefined {
 
 export function App() {
   const lang = useAgentCity((s) => s.lang);
-  const [tab, setTab] = useState<'2d' | '3d'>('2d');
+  const [tab, setTab] = useState<Tab>('control');
+  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const l = params.get('lang');
     agentCityStore.getState().setLang(detectLang(l ?? undefined));
-    if (params.get('view') === '3d') setTab('3d');
+    const v = params.get('view');
+    if (isTab(v)) setTab(v);
     const client = params.get('demo') === '1' ? runDemo({ loop: true }) : connectEngine(engineBase());
     return () => client.close();
   }, []);
 
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
 
+  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    const i = TABS.findIndex((x) => x.id === tab);
+    let next = -1;
+    if (e.key === 'ArrowRight') next = (i + 1) % TABS.length;
+    else if (e.key === 'ArrowLeft') next = (i - 1 + TABS.length) % TABS.length;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = TABS.length - 1;
+    if (next < 0) return;
+    e.preventDefault();
+    const id = TABS[next]!.id;
+    setTab(id);
+    tabRefs.current[id]?.focus();
+  };
+
   const tabs = (
-    <div className="ac-tabs" role="tablist" aria-label="views">
-      {(['2d', '3d'] as const).map((id) => (
-        <button key={id} type="button" role="tab" id={`tab-${id}`} aria-selected={tab === id} aria-controls="ac-view"
+    <div className="ac-tabs" role="tablist" aria-label={t('tabs.label', lang)} onKeyDown={onKey}>
+      {TABS.map(({ id, key }) => (
+        <button key={id} type="button" role="tab" id={`tab-${id}`} aria-selected={tab === id} aria-controls={`panel-${id}`}
+          tabIndex={tab === id ? 0 : -1} ref={(el) => { tabRefs.current[id] = el; }}
           className="ac-tab" onClick={() => setTab(id)}>
-          {t(id === '2d' ? 'tabs.2d' : 'tabs.3d', lang)}
+          {t(key, lang)}
         </button>
       ))}
     </div>
   );
+  const panel = (node: ReactNode) => <div id={`panel-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`}>{node}</div>;
 
   return (
     <ControlRoom
       header={tabs}
-      main={tab === '3d' ? <div id="ac-view" role="tabpanel" aria-labelledby="tab-3d"><CityView /></div> : undefined}
+      main={tab === '3d' ? panel(<CityView />) : undefined}
+      content={tab === 'memory' ? panel(<MemoryPanel />) : tab === 'replay' ? panel(<ReplayView stage={<CityView />} />) : undefined}
     />
   );
 }

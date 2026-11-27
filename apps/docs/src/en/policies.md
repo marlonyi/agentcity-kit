@@ -1,0 +1,40 @@
+# Policies and approvals
+
+Every `PreToolUse` (or equivalent) reaches `POST /hooks/pre-tool`. The engine evaluates policies in order: **the first enabled policy** whose `action`, `category` and `target` patterns all match wins. No match means `allow`.
+
+- `allow`: the action proceeds.
+- `deny`: the agent is really blocked.
+- `ask`: a pending approval is created, resolved from the UI, with `agentcity approve|deny <id>` or over WebSocket. If nobody decides within 5 minutes (`APPROVAL_TIMEOUT_MS`), the default action applies.
+
+## `Policy` format
+
+```ts
+type Policy = {
+  id: string;
+  description?: string;
+  action?: string;    // regex on the tool name (case-insensitive). Omitted = any
+  category?: string;  // regex on step.category
+  target?: string;    // regex on the target (file, command, URL); falls back to step.summary
+  decision: 'allow' | 'deny' | 'ask';
+  enabled?: boolean;
+};
+```
+
+Safeguards: a pattern longer than 500 characters or an invalid regex never matches, and values are truncated to 4096 characters before matching. Policies are stored in `~/.agentcity/config.json` (key `policies`).
+
+## Default policies
+
+| id | Decision | Covers |
+|---|---|---|
+| `ask-secret-paths` | `ask` | Writing, executing or testing on secret files: `.env` (except `.example`, `.sample`, `.template`), `*.pem`, `*.key`, `*.p12`, `*.pfx`, `id_rsa`/`id_ed25519`/`id_ecdsa`/`id_dsa`, `credentials(.json)` |
+| `ask-dangerous-commands` | `ask` | Destructive commands: `rm -rf`, `git push --force`, `git reset --hard`, `git clean -f`, `drop table/database/schema`, `truncate table`, `mkfs`, `dd if=`, fork bomb, `chmod -R 777`, `Remove-Item -Recurse -Force`, `rd /s`, `format C:` |
+| `default-allow` | `allow` | Everything else |
+
+## CLI examples
+
+```bash
+agentcity policy list
+agentcity policy add --decision deny --action "^Bash$" --target "curl .*[|] *sh" --description "No curl | sh"
+agentcity policy add --decision ask --category "^write$" --target "package[.]json$"
+agentcity policy rm <id>
+```

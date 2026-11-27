@@ -1,4 +1,4 @@
-import type { ApprovalDecision, ClientMessage, ControlCommand, ServerMessage } from '@agentcity/spec';
+import type { ApprovalDecision, ClientMessage, ControlCommand, Lesson, LessonInput, ServerMessage, SessionSummary } from '@agentcity/spec';
 import { DEFAULT_HOST, DEFAULT_PORT } from '@agentcity/spec';
 import { agentCityStore, type AgentCityStore } from './store.js';
 
@@ -20,6 +20,14 @@ export interface EngineClient {
   sendControl(sessionId: string, command: ControlCommand): Promise<void>;
   /** Loads a full session replay into the store. */
   loadSession(sessionId: string): Promise<void>;
+  /** GET /sessions (optional so older/fake clients keep working). */
+  listSessions?(): Promise<SessionSummary[]>;
+  /** GET /lessons?q=&project= */
+  listLessons?(q?: string, project?: string): Promise<Lesson[]>;
+  /** POST /lessons (the engine rejects unverified lessons). Throws with the engine error message. */
+  addLesson?(input: LessonInput): Promise<Lesson>;
+  /** POST /lessons/:id/feedback */
+  lessonFeedback?(id: string, helped: boolean): Promise<Lesson>;
   close(): void;
 }
 
@@ -119,8 +127,27 @@ export function connectEngine(url?: string, opts: ConnectOptions = {}): EngineCl
     await doFetch(`${base}${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
   };
 
+  const json = async <T>(path: string, init?: RequestInit): Promise<T> => {
+    const res = await doFetch(`${base}${path}`, init);
+    const body = (await res.json().catch(() => ({}))) as T & { error?: string };
+    if (!res.ok) throw new Error(body?.error ?? `HTTP ${res.status}`);
+    return body;
+  };
+  const postJson = <T>(path: string, body: unknown) =>
+    json<T>(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+
   const client: EngineClient = {
     url: base,
+    listSessions: () => json<SessionSummary[]>('/sessions'),
+    listLessons(q, project) {
+      const qs = new URLSearchParams();
+      if (q) qs.set('q', q);
+      if (project) qs.set('project', project);
+      const s = qs.toString();
+      return json<Lesson[]>(`/lessons${s ? `?${s}` : ''}`);
+    },
+    addLesson: (input) => postJson<Lesson>('/lessons', input),
+    lessonFeedback: (id, helped) => postJson<Lesson>(`/lessons/${encodeURIComponent(id)}/feedback`, { helped }),
     async decideApproval(requestId, decision) {
       if (!send({ type: 'approval.decide', requestId, decision })) await post(`/approvals/${encodeURIComponent(requestId)}`, decision);
     },

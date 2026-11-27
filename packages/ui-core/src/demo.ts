@@ -1,4 +1,4 @@
-import type { AgentEvent, PendingApproval, PlanNode, StepCategory } from '@agentcity/spec';
+import type { AgentEvent, Lesson, PendingApproval, PlanNode, SessionSummary, StepCategory } from '@agentcity/spec';
 import { SPEC_VERSION } from '@agentcity/spec';
 import { agentCityStore, type AgentCityStore } from './store.js';
 import { setCurrentClient, type EngineClient } from './connection.js';
@@ -74,6 +74,44 @@ export function demoEvents(): AgentEvent[] {
   return out;
 }
 
+export const DEMO_PAST_SESSION = 'demo-yesterday';
+
+/** A finished session from "yesterday": same task, without memory, where cart.ts and the tests failed first. */
+export function demoPastEvents(): AgentEvent[] {
+  let firstEdit = true;
+  return demoEvents()
+    .filter((e) => e.kind !== 'lesson.recall' && e.kind !== 'lesson.write')
+    .map((e) => {
+      const out = { ...e, id: `past-${e.id}`, ts: new Date(Date.parse(e.ts) - 86_400_000).toISOString(), session: { ...e.session, id: DEMO_PAST_SESSION } } as AgentEvent;
+      if (e.kind === 'step.end' && e.step?.action === 'Edit' && firstEdit) {
+        firstEdit = false;
+        out.step = { ...e.step, status: 'error', summary: 'Type error: float in cents', costUsd: 0.012 };
+      } else if (e.kind === 'step.end' && e.step) out.step = { ...e.step, costUsd: 0.004 };
+      return out;
+    });
+}
+
+export function demoPastSummary(): SessionSummary {
+  const evs = demoPastEvents();
+  return {
+    id: DEMO_PAST_SESSION, tool: 'claude-code', project: 'shop-api', cwd: '~/code/shop-api',
+    startedAt: evs[0]!.ts, lastEventAt: evs.at(-1)!.ts, endedAt: evs.at(-1)!.ts, eventCount: evs.length,
+    agents: [...new Set(evs.map((e) => e.agent.id))],
+  };
+}
+
+export function demoLessons(): Lesson[] {
+  const at = '2026-01-01T09:00:00.000Z';
+  return [
+    { id: 'l1', text: 'Use integer cents for money', project: 'shop-api', tags: ['money'], source: { tool: 'claude-code', sessionId: DEMO_PAST_SESSION, agentId: 'tester-1' },
+      evidence: 'pnpm test -- cart: 42 passed, 0 failed', verified: true, score: 4, uses: 6, createdAt: at, updatedAt: at },
+    { id: 'l3', text: 'Run pnpm install --frozen-lockfile instead of deleting node_modules', project: 'shop-api', tags: ['deps'], source: { tool: 'cursor', sessionId: 'cursor-42' },
+      evidence: 'CI job install+test green (run #318)', verified: true, score: 2, uses: 3, createdAt: at, updatedAt: at },
+    { id: 'l4', text: 'Mock the clock in checkout tests (vi.useFakeTimers)', tags: ['tests'], source: { tool: 'codex' },
+      evidence: 'vitest run checkout.test.ts: 12 passed', verified: true, score: 1, uses: 1, createdAt: at, updatedAt: at },
+  ];
+}
+
 export type DemoOptions = { store?: AgentCityStore; speed?: number; loop?: boolean; autoDecideMs?: number };
 
 /** Plays DEMO_SCRIPT into the store without an engine. Returns an EngineClient so the UI works unchanged. */
@@ -115,7 +153,7 @@ export function runDemo(opts: DemoOptions = {}): EngineClient {
     if (i >= DEMO_SCRIPT.length) {
       if (!opts.loop) return;
       i = 0;
-      store.getState().reset();
+      store.getState().dropSession(SESSION);
       store.getState().setConnection({ status: 'open', demo: true, url: 'demo' });
     }
     const s = DEMO_SCRIPT[i]!;
@@ -134,8 +172,36 @@ export function runDemo(opts: DemoOptions = {}): EngineClient {
       next();
     }, s.delayMs / speed);
   };
+  let lessons = demoLessons();
+  let lessonSeq = 0;
+  const preloadPast = () => {
+    store.getState().loadEvents(DEMO_PAST_SESSION, demoPastEvents());
+    store.getState().mergeSessions([demoPastSummary()]);
+  };
   store.getState().setConnection({ status: 'open', demo: true, url: 'demo', attempts: 0 });
+  preloadPast();
   const client: EngineClient = {
+    async listSessions() { return Object.values(store.getState().sessions); },
+    async listLessons(q, project) {
+      const needle = q?.trim().toLowerCase();
+      return lessons.filter((l) => (!needle || `${l.text} ${l.evidence} ${l.tags.join(' ')}`.toLowerCase().includes(needle)) && (!project || !l.project || l.project === project));
+    },
+    async addLesson(input) {
+      if (input.verified !== true) throw new Error('lesson must be verified (principle 5)');
+      if (!input.evidence?.trim()) throw new Error('evidence required');
+      const now = new Date().toISOString();
+      const l: Lesson = { id: `demo-l${++lessonSeq}`, text: input.text, ...(input.project ? { project: input.project } : {}), tags: input.tags ?? [],
+        source: input.source, evidence: input.evidence, verified: true, score: 1, uses: 0, createdAt: now, updatedAt: now };
+      lessons = [l, ...lessons];
+      return l;
+    },
+    async lessonFeedback(id, helped) {
+      const l = lessons.find((x) => x.id === id);
+      if (!l) throw new Error('lesson not found');
+      const next = { ...l, uses: l.uses + 1, score: Math.max(0, l.score + (helped ? 1 : -1)), updatedAt: new Date().toISOString() };
+      lessons = lessons.map((x) => (x.id === id ? next : x));
+      return next;
+    },
     url: 'demo',
     async decideApproval(requestId, d) { resolveGate(requestId, d.decision, d.by ?? 'ui'); },
     async sendControl(_sid, cmd) {

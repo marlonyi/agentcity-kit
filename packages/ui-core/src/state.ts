@@ -1,4 +1,4 @@
-import type { AgentEvent, HealthResponse, PendingApproval, SessionSummary } from '@agentcity/spec';
+import type { AgentEvent, HealthResponse, Lesson, PendingApproval, SessionSummary } from '@agentcity/spec';
 
 export type ConnectionStatus = 'connecting' | 'open' | 'closed';
 export type Lang = 'es' | 'en';
@@ -24,10 +24,19 @@ export type AgentCityState = {
   /** Replay cursor: index (inclusive) into the selected session events; null = live. */
   cursor: number | null;
   lang: Lang;
+  /** Lessons as returned by GET /lessons (last query). */
+  lessons: Lesson[];
+  lessonsStatus: 'idle' | 'loading' | 'ready' | 'error';
+  /** Replay playback (drives `cursor` through createReplayPlayer). */
+  playback: PlaybackState;
 };
+
+export type PlaybackSpeed = 1 | 2 | 4;
+export const PLAYBACK_SPEEDS: PlaybackSpeed[] = [1, 2, 4];
+export type PlaybackState = { playing: boolean; speed: PlaybackSpeed };
 
 export const MAX_EVENTS_PER_SESSION = 5000;
 
 export function initialState(lang: Lang = 'es'): AgentCityState {
-  return { connection: { status: 'closed', attempts: 0 }, sessions: {}, events: {}, approvals: {}, cursor: null, lang };
+  return { connection: { status: 'closed', attempts: 0 }, sessions: {}, events: {}, approvals: {}, cursor: null, lang, lessons: [], lessonsStatus: 'idle', playback: { playing: false, speed: 1 } };
 }

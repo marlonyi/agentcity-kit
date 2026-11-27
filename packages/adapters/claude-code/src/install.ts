@@ -58,10 +58,17 @@ export function installHooks(settingsPath: string, bin = hookBinPath()): void {
   fs.writeFileSync(settingsPath, JSON.stringify(s, null, 2) + '\n');
 }
 
-/** Removes only AgentCity entries. */
-export function uninstallHooks(settingsPath: string): void {
-  if (!fs.existsSync(settingsPath)) return;
-  fs.writeFileSync(settingsPath, JSON.stringify(strip(readSettings(settingsPath)), null, 2) + '\n');
+/**
+ * Removes only AgentCity entries, preserving everything else (including later user edits).
+ * The file is left byte-for-byte untouched when it holds no AgentCity entry. Returns true if it was rewritten.
+ */
+export function uninstallHooks(settingsPath: string): boolean {
+  if (!fs.existsSync(settingsPath)) return false;
+  const s = readSettings(settingsPath);
+  const ours = Object.values(s.hooks ?? {}).some((list) => (list ?? []).some((m) => (m.hooks ?? []).some(isOurs)));
+  if (!ours) return false;
+  fs.writeFileSync(settingsPath, JSON.stringify(strip(s), null, 2) + '\n');
+  return true;
 }
 
 /** True if every AgentCity hook is present. */

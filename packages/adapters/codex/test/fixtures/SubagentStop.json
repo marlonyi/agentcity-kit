@@ -1,0 +1,1 @@
+{"session_id":"x-123","transcript_path":"/home/u/.codex/sessions/x-123.jsonl","cwd":"/home/u/demo","model":"gpt-5.5","hook_event_name":"SubagentStop","turn_id":"t2","agent_id":"a-7","agent_type":"explorer","agent_transcript_path":"/tmp/a.jsonl","stop_hook_active":false,"last_assistant_message":"Found 3 call sites"}

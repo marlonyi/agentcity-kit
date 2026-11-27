@@ -1,0 +1,1 @@
+{"session_id":"g-123","transcript_path":"/home/u/.gemini/tmp/chats/g-123.json","cwd":"/home/u/demo","timestamp":"2026-11-27T10:00:00.000Z","hook_event_name":"AfterTool","tool_name":"replace","tool_input":{"file_path":"/home/u/demo/src/a.ts","old_string":"a","new_string":"b"},"tool_response":{"llmContent":"","returnDisplay":"","error":"old_string not found"}}

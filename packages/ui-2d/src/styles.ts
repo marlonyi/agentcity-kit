@@ -59,5 +59,23 @@ export const controlRoomCss = `
 .ac-tabs{display:flex;gap:4px;padding:8px 12px 0}
 .ac-tab{background:transparent;color:var(--muted);border:1px solid var(--line);border-bottom:0;border-radius:6px 6px 0 0;padding:6px 14px;font:inherit;cursor:pointer}
 .ac-tab[aria-selected=true]{background:var(--panel);color:var(--fg)}
+.ac-grid-2{grid-template-columns:1fr 380px}
+@media (max-width:1000px){.ac-grid-2{grid-template-columns:1fr}}
+.ac-grow{flex:1}
+.ac-input{width:100%;background:#0d1117;color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:inherit}
+.ac-form{display:flex;flex-direction:column;gap:8px}
+.ac-form label{display:flex;flex-direction:column;gap:4px;color:var(--muted)}
+.ac-form label.ac-check{flex-direction:row;align-items:center;gap:8px;color:var(--fg)}
+.ac-why{margin:0;padding-left:18px;color:var(--warn);font-size:13px}
+.ac-err{color:var(--err)}
+.ac-help{font-size:12px;margin:4px 0}
+.ac-lesson{border-color:var(--line);margin-bottom:8px}
+.ac-lesson-text{margin:0 0 6px;font-weight:600}
+.ac-lesson code,.ac-pre{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;color:#a5d6ff}
+.ac-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0}
+.ac-stat{background:#0d1117;border:1px solid var(--line);border-radius:6px;padding:8px}
+.ac-stat dt{color:var(--muted);font-size:12px}
+.ac-stat dd{margin:0;font-size:24px;font-weight:700}
+.ac-pre{white-space:pre-wrap;word-break:break-word;background:#0d1117;border:1px solid var(--line);border-radius:6px;padding:8px;max-height:260px;overflow:auto}
 .ac-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 `;

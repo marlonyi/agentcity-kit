@@ -11,6 +11,8 @@ export type Context = {
   claudeDir: string;
   claudeSettingsPath: string;
   cursorDir: string;
+  codexDir: string;
+  geminiDir: string;
   port: number;
   log: (s: string) => void;
   error: (s: string) => void;
@@ -27,6 +29,8 @@ export function createContext(over: Partial<Context> = {}, env: NodeJS.ProcessEn
     claudeDir,
     claudeSettingsPath: env.AGENTCITY_CLAUDE_SETTINGS ?? path.join(claudeDir, 'settings.json'),
     cursorDir: env.AGENTCITY_CURSOR_DIR ?? path.join(userHome, '.cursor'),
+    codexDir: env.AGENTCITY_CODEX_DIR ?? env.CODEX_HOME ?? path.join(userHome, '.codex'),
+    geminiDir: env.AGENTCITY_GEMINI_DIR ?? path.join(userHome, '.gemini'),
     port: Number(env.AGENTCITY_PORT) || DEFAULT_PORT,
     log: (s) => console.log(s),
     error: (s) => console.error(s),

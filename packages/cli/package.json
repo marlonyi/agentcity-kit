@@ -29,6 +29,8 @@
     "@agentcity/adapter-claude-code": "workspace:*",
     "@agentcity/engine": "workspace:*",
     "@agentcity/adapter-cursor": "workspace:*",
+    "@agentcity/adapter-codex": "workspace:*",
+    "@agentcity/adapter-gemini": "workspace:*",
     "@agentcity/mcp-server": "workspace:*"
   },
   "devDependencies": {
