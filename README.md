@@ -10,6 +10,7 @@
 ![Licencia](https://img.shields.io/badge/licencia-MIT-c084fc)
 ![Local](https://img.shields.io/badge/datos-100%25%20locales-22c55e)
 ![Spec](https://img.shields.io/badge/spec%20de%20eventos-v0.1-f472b6)
+![Protocolo](https://img.shields.io/badge/protocolo%20engine-v0.2-7dd3fc)
 
 </div>
 
@@ -26,13 +27,13 @@ AgentCity es una **sala de control local** que se conecta a cualquiera de ellos 
 <td width="33%" align="center">
 
 ### 👀 Ver
-Cada acción del agente aparece **en vivo** como un edificio que se ilumina en una **ciudad 3D**, en una **vista 2D** con línea de tiempo o en la **terminal (TUI)**.
+Cada agente es un **avatar** que camina por una **ciudad 3D viva** (día/noche, bocadillos, estaciones por tarea), o por un **mapa 2D** con línea de tiempo narrativa, o en la **terminal (TUI)**.
 
 </td>
 <td width="33%" align="center">
 
 ### 🕹️ Controlar
-**Aprueba, pausa, poda o rebobina.** Las políticas bloquean *de verdad* (no es decorativo): un `rm -rf` espera tu permiso.
+**Aprueba, pausa, poda, rebobina o bifurca.** Las políticas bloquean *de verdad*: un `rm -rf` espera tu permiso. Y con la **máquina del tiempo** vuelves a cualquier punto.
 
 </td>
 <td width="33%" align="center">
@@ -94,6 +95,48 @@ flowchart LR
 
 ---
 
+## ⏪ Máquina del tiempo: diferencias, rebobinar y bifurcar
+
+Antes de cada escritura, el engine toma una **instantánea** del archivo y otra al terminar. Así cada paso se vuelve un **checkpoint**.
+
+```mermaid
+gitGraph
+    commit id: "Read src/cart.ts"
+    commit id: "📸 antes de Edit cart.ts"
+    commit id: "Edit cart.ts"
+    commit id: "❌ pnpm test falla"
+    branch agentcity/fork-a1b2
+    checkout agentcity/fork-a1b2
+    commit id: "🔀 fork: probar otra idea"
+    checkout main
+    commit id: "⏪ rewind al checkpoint"
+```
+
+| Acción | Qué pasa |
+|---|---|
+| 🔍 **Diferencias** | Ves el *antes / después* de cada archivo que tocó el agente |
+| ⏪ **Rebobinar** | Con la sesión en pausa, los archivos vuelven exactamente al checkpoint elegido |
+| 🔀 **Bifurcar** | Crea un `git worktree` en la rama `agentcity/fork-*` desde ese punto; tu árbol original no se toca |
+
+🔐 Nunca se capturan `.env`, claves, binarios, archivos grandes ni rutas fuera del proyecto (los symlinks no se siguen).
+
+---
+
+## 🎼 Orquestar: un equipo de agentes con presupuesto
+
+El SDK incluye un **Director** que reparte tareas entre especialistas (`researcher`, `coder`, `tester`…) eligiendo por **costo y calidad**, respeta un **presupuesto**, pide **aprobaciones** y usa la **memoria verificada**. No llama a ningún proveedor: cada especialista trae su propio modelo. Ver [`packages/adapters/sdk`](packages/adapters/sdk/README.md).
+
+```mermaid
+flowchart LR
+    D((🎩 Director)) -- barato y rápido --> R[🔎 researcher]
+    D -- alta calidad --> C[💻 coder]
+    D -- verifica --> T[🧪 tester]
+    T -- lección verificada --> M[(🧠 memoria)]
+    D -. presupuesto · aprobaciones .-> E[⚙️ engine]
+```
+
+---
+
 ## 🚀 Inicio rápido
 
 ```bash
@@ -107,7 +150,11 @@ npx agentcity start    # engine local en http://127.0.0.1:4317 + interfaz web
 | `agentcity start` | Arranca el engine y la interfaz web |
 | `agentcity status` | Muestra qué está conectado |
 | `agentcity memory` | Consulta las lecciones aprendidas |
-| `agentcity policy` | Gestiona políticas (qué se bloquea o pide aprobación) |
+| `agentcity policy` | Gestiona políticas: `allow`, `deny` o `ask` por acción, categoría o destino |
+| `agentcity approve <id>` · `deny <id>` | Decide una aprobación pendiente desde la terminal |
+| `agentcity integrations` | Activa o desactiva GitHub, Slack u OTel (**desactivadas por defecto**) |
+| `agentcity share github <sesión> --pr <n>` | Publica la tarjeta de sesión como comentario en el PR |
+| `agentcity export otel <sesión>` | Envía la sesión como trazas OTLP |
 | `agentcity uninstall` | **Restaura** tu configuración original |
 
 🎮 **Demo sin instalar nada:** abre la web con `?demo=1`.
@@ -131,6 +178,9 @@ npx agentcity start    # engine local en http://127.0.0.1:4317 + interfaz web
 </div>
 
 Herramientas MCP incluidas: `consultar_memoria`, `recordar`, `pedir_aprobacion`, `reportar_paso`.
+
+**Integraciones opcionales** (solo si las activas; nunca se guarda el token):
+💬 comentario en PR de GitHub · 🔔 avisos de Slack · 📈 exportación OpenTelemetry.
 
 ---
 
@@ -173,12 +223,14 @@ flowchart TB
 ```
 packages/
   spec/          tipos y validación (zod) de la especificación de eventos — fuente de verdad
-  engine/        hub WebSocket, políticas, memoria (SQLite), almacén de repeticiones
+  engine/        hub WebSocket, políticas, memoria (SQLite), repeticiones, instantáneas,
+                 máquina del tiempo (rewind/fork) e integraciones opt-in
   adapters/      claude-code · cursor · codex · gemini · proxy · sdk
   mcp-server/    herramientas MCP para memoria, aprobación y pasos
   cli/           init | start | status | memory | policy | uninstall
   ui-core/       estado compartido de la UI (store, suscripción, línea de tiempo)
-  city-3d/       ciudad low-poly en React Three Fiber, render bajo demanda
+  city-3d/       ciudad low-poly en React Three Fiber: avatares por rol, día/noche,
+                 bocadillos es/en, modo enfoque (~123 draw calls con 10 agentes)
   ui-2d/         vista 2D web y TUI (Ink)
 apps/
   web/           Next.js (export estático) que sirve city-3d y ui-2d
@@ -222,8 +274,9 @@ Tipos de evento: `session.*` · `plan.update` · `step.*` · `approval.*` · `le
 timeline
     title Fases de AgentCity
     Fase 0 · Validar : Spec de eventos v0.1 : Engine mínimo : Adaptador Claude Code : Vista 2D + puerta de aprobación
-    Fase 1 · Ver : Ciudad 3D : Repeticiones : Tarjetas de sesión
+    Fase 1 · Ver : Ciudad 3D con avatares : Repeticiones : Tarjetas de sesión
     Fase 2 · Expandir : Codex y Gemini CLI : Memoria verificada compartida : Proxy y SDK
+    Ya disponible : Máquina del tiempo (protocolo 0.2) : Orquestar (Director) : GitHub · Slack · OTel
 ```
 
 ---
