@@ -7,12 +7,16 @@ import {
   LOGIN_COOKIE, LOGIN_MS, SESSION_COOKIE, cookie, csrfFor, csrfOk, newSession, readCookies, same, signLogin, verifyLogin, verifySession,
 } from './session.js';
 import { createServerStore, type ServerStore, type User } from './store.js';
+import { createHub } from './hub.js';
 
 /**
  * AgentCity team server (self-hosted, opt-in). People sign in with the company's OIDC provider; each PC
  * gets its own device token. Runs behind a TLS proxy: the public URL must be https except on localhost.
  */
 export const SERVER_PROTOCOL = '0.1';
+const MAX_EVENTS_PER_POST = 200;
+const MAX_EVENTS_BODY = 512 * 1024;
+const MAX_EVENTS_PER_SECOND = 100;
 export type ServerOptions = {
   /** Where people reach the server, e.g. https://agentcity.example.com (no trailing slash). */
   publicUrl: string;
@@ -68,6 +72,21 @@ export async function startTeamServer(opts: ServerOptions): Promise<ServerHandle
     return user?.active && raw && s && s.version === user.sessionVersion ? { user, raw } : undefined;
   };
   const clearLogin = cookie(LOGIN_COOKIE, '', { secure, maxAgeS: 0, path: '/auth/callback' });
+  const hub = createHub();
+  // Per PERSON (not per token, so extra tokens do not multiply it): a fixed one-second window of events.
+  const rate = new Map<string, { start: number; n: number }>();
+  const allow = (userId: string, n: number): boolean => {
+    const now = Date.now();
+    if (rate.size > 10_000) rate.clear(); // bounded: only signed-in people ever get an entry
+    const r = rate.get(userId);
+    if (!r || now - r.start >= 1000) { rate.set(userId, { start: now, n }); return n <= MAX_EVENTS_PER_SECOND; }
+    r.n += n;
+    return r.n <= MAX_EVENTS_PER_SECOND;
+  };
+  const bearer = (req: http.IncomingMessage) => {
+    const h = String(req.headers.authorization ?? '');
+    return h.startsWith('Bearer ') ? store.userForToken(h.slice(7).trim()) : undefined;
+  };
 
   const route = async (req: http.IncomingMessage, res: http.ServerResponse): Promise<void> => {
     setSafeHeaders(res);
@@ -122,6 +141,28 @@ export async function startTeamServer(opts: ServerOptions): Promise<ServerHandle
       return void res.end(ACCOUNT_PAGE.replaceAll('__NONCE__', nonce).replace('__CSRF__', s ? csrfFor(secret, s.raw) : ''));
     }
 
+    // Engines: device token (Bearer), never a browser session. The handle is always the server's.
+    if (p === '/api/events' || p === '/api/stream') {
+      const dev = bearer(req);
+      if (!dev) return sendJson(res, 401, { error: 'invalid or revoked device token' });
+      if (m === 'POST' && p === '/api/events') {
+        const body = await readSmallJson(req, MAX_EVENTS_BODY);
+        // the token may have been revoked (or its owner deactivated) while the body was arriving
+        const still = bearer(req);
+        if (!still || still.tokenId !== dev.tokenId) return sendJson(res, 401, { error: 'invalid or revoked device token' });
+        const list = Array.isArray(body) ? body : body ? [body] : [];
+        if (!list.length || list.length > MAX_EVENTS_PER_POST) return sendJson(res, 400, { error: `send 1-${MAX_EVENTS_PER_POST} events (max ${MAX_EVENTS_BODY} bytes)` });
+        if (!allow(dev.id, list.length)) return sendJson(res, 429, { error: 'too many events' });
+        const accepted = hub.publish({ userId: dev.id, handle: dev.handle }, list);
+        return sendJson(res, 200, { accepted, rejected: list.length - accepted });
+      }
+      if (m === 'GET' && p === '/api/stream') {
+        if (!hub.subscribe(res, { userId: dev.id, tokenId: dev.tokenId, handle: dev.handle })) return sendJson(res, 429, { error: 'too many streams' });
+        return;
+      }
+      return sendJson(res, 405, { error: 'method not allowed' });
+    }
+
     // Everything below needs a signed-in, active person; mutations also need the CSRF header.
     if (!p.startsWith('/api/') && p !== '/auth/logout') return sendJson(res, 404, { error: 'not found' });
     const s = sessionUser(req);
@@ -145,7 +186,11 @@ export async function startTeamServer(opts: ServerOptions): Promise<ServerHandle
       return sendJson(res, 200, store.createToken(me, name));
     }
     let mm = p.match(/^\/api\/tokens\/([A-Za-z0-9_-]{1,40})$/);
-    if (m === 'DELETE' && mm) return store.revokeToken(me, mm[1]!) ? sendJson(res, 200, { ok: true }) : sendJson(res, 404, { error: 'not found' });
+    if (m === 'DELETE' && mm) {
+      if (!store.revokeToken(me, mm[1]!)) return sendJson(res, 404, { error: 'not found' });
+      hub.kickToken(mm[1]!); // the device's live stream ends now, not at its next reconnect
+      return sendJson(res, 200, { ok: true });
+    }
 
     if (me.role !== 'admin') return sendJson(res, 403, { error: 'admins only' });
     if (m === 'GET' && p === '/api/users') return sendJson(res, 200, store.users());
@@ -155,6 +200,7 @@ export async function startTeamServer(opts: ServerOptions): Promise<ServerHandle
       const body = (await readSmallJson(req)) as { active?: unknown } | undefined;
       if (typeof body?.active !== 'boolean') return sendJson(res, 400, { error: 'active must be true or false' });
       const u = store.setActive(me, mm[1]!, body.active);
+      if (u && !u.active) { hub.kickUser(u.id); hub.forget(u.handle); }
       return u ? sendJson(res, 200, u) : sendJson(res, 404, { error: 'not found (or yourself)' });
     }
     return sendJson(res, 404, { error: 'not found' });
@@ -175,6 +221,7 @@ export async function startTeamServer(opts: ServerOptions): Promise<ServerHandle
   return {
     port, url: publicUrl, store,
     async close() {
+      hub.close();
       await closeServer(server);
       store.close();
     },
