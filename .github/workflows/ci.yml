@@ -10,6 +10,8 @@ jobs:
         os: [ubuntu-latest, macos-latest, windows-latest]
         node: [22, 24]
     runs-on: ${{ matrix.os }}
+    env:
+      AGENTCITY_SKIP_CARGO: "1" # Rust is built in desktop.yml, which installs the WebKit deps
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4

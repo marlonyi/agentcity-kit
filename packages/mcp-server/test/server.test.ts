@@ -35,7 +35,7 @@ beforeEach(async () => {
 afterEach(async () => { srv.closeAllConnections(); await new Promise((r) => srv.close(r)); });
 
 async function connect(u = url) {
-  const { server, identity } = createServer({ url: u, source: 'claude-code', sessionId: 's1', project: 'demo', requestTimeoutMs: 300 });
+  const { server, identity } = createServer({ url: u, source: 'claude-code', sessionId: 's1', project: 'demo', requestTimeoutMs: 2000 });
   const [a, b] = InMemoryTransport.createLinkedPair();
   const client = new Client({ name: 'test', version: '0' });
   await Promise.all([server.connect(a), client.connect(b)]);

@@ -7,6 +7,10 @@ import { fileURLToPath } from 'node:url';
 
 const cmd = process.argv[2] ?? 'check';
 const shell = process.platform === 'win32';
+if (process.env.AGENTCITY_SKIP_CARGO === '1') {
+  console.warn(`[desktop] AGENTCITY_SKIP_CARGO=1: skipping "cargo ${cmd}" (the desktop workflow builds Rust).`);
+  process.exit(0);
+}
 const probe = spawnSync('cargo', ['--version'], { stdio: 'ignore', shell });
 if (probe.status !== 0) {
   console.warn(`[desktop] cargo not found: skipping "cargo ${cmd}". Install Rust: https://v2.tauri.app/start/prerequisites/`);

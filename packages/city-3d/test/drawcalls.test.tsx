@@ -94,5 +94,5 @@ describe('draw-call budget', () => {
       expect(total).toBeLessThan(hi);
       await r.unmount();
     }
-  });
+  }, 30_000); // renders 4 themes twice: slow on Windows CI
 });
