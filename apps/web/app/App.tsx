@@ -61,7 +61,9 @@ export function App() {
     const stopPersist = persistAppearance(agentCityStore, {
       cityTheme: params.get('cityTheme') ?? undefined, cityQuality: params.get('cityQuality') ?? undefined, timeOfDay: params.get('timeOfDay') ?? undefined,
     });
-    const client = params.get('demo') === '1' ? runDemo({ loop: true }) : connectEngine(engineBase());
+    // NEXT_PUBLIC_AGENTCITY_DEMO=1 builds the public demo: no engine, simulated agents only.
+    const demo = process.env.NEXT_PUBLIC_AGENTCITY_DEMO === '1' || params.get('demo') === '1';
+    const client = demo ? runDemo({ loop: true }) : connectEngine(engineBase());
     // ?approval=<requestId> (desktop/VS Code notifications): open Control on the session that is waiting.
     const approvalId = params.get('approval');
     let stopApproval = (): void => {};
