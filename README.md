@@ -140,9 +140,11 @@ flowchart LR
 ## 🚀 Inicio rápido
 
 ```bash
-npx agentcity init     # detecta tus agentes, hace backup y conecta los hooks
-npx agentcity start    # engine local en http://127.0.0.1:4317 + interfaz web
+npx @agentcity/cli init     # detecta tus agentes, hace backup y conecta los hooks
+npx @agentcity/cli start    # engine local en http://127.0.0.1:4317 + interfaz web
 ```
+
+Con `npm install -g @agentcity/cli` el comando queda como `agentcity`.
 
 | Comando | Qué hace |
 |---|---|

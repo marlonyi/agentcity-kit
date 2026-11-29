@@ -10,7 +10,7 @@ Roadmap de AgentCity:
 - Fase 0, Validar (mes 1): especificación v0.1, engine mínimo, adaptador Claude Code,
   vista 2D con línea de tiempo y puerta de aprobación. Salida: 15 entrevistas confirman el dolor.
 - Fase 1, Lanzar (meses 2 a 4): ciudad 3D, adaptador Cursor, memoria local verificada,
-  `npx agentcity` en los 3 sistemas, demo web, Show HN. Salida: 2.000 usuarios activos semanales.
+  `npx @agentcity/cli` en los 3 sistemas, demo web, Show HN. Salida: 2.000 usuarios activos semanales.
 - Fase 2, Controlar (meses 4 a 7): podar y rebobinar, políticas, Codex y Gemini CLI,
   modo repetición, tarjetas de sesión, v1.0. Salida: retención a 4 semanas del 30 %.
 - Fase 3, Equipos (meses 7 a 12): nube opcional, memoria y ciudad de equipo, aprobaciones

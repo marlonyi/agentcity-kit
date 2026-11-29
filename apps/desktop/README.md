@@ -7,7 +7,7 @@ App de escritorio de AgentCity hecha con Tauri v2: ventana con la sala de contro
 | Función | Cómo |
 | --- | --- |
 | Ventana principal | Abre `ui/index.html`, una pantalla de carga local sin scripts (`frontendDist: ../ui`). Cuando `GET /health` responde, navega a `http://127.0.0.1:4317/?view=control`, que es la web exportada (`apps/web/out`) que sirve el engine/cli. Solo deja navegar a la pantalla de carga y al engine local (`on_navigation`). |
-| Engine | Si ya hay un engine AgentCity en `AGENTCITY_PORT` (4317 por defecto), lo reutiliza. Si no, ejecuta `agentcity start`. Al salir solo detiene el proceso que arrancó él (en Windows mata el árbol de procesos con `taskkill /T`). Si el CLI no está instalado, la pantalla de carga explica cómo instalarlo (`npm install -g agentcity`). |
+| Engine | Si ya hay un engine AgentCity en `AGENTCITY_PORT` (4317 por defecto), lo reutiliza. Si no, ejecuta `agentcity start`. Al salir solo detiene el proceso que arrancó él (en Windows mata el árbol de procesos con `taskkill /T`). Si el CLI no está instalado, la pantalla de carga explica cómo instalarlo (`npm install -g @agentcity/cli`). |
 | Bandeja | Menú con Abrir, Aprobaciones pendientes (n), Pausar todas las sesiones y Salir. El icono se vuelve ámbar mientras haya aprobaciones pendientes. Cerrar la ventana la oculta en la bandeja. |
 | Notificaciones | Avisa una vez por cada `requestId` nuevo de `GET /approvals`. **Nunca aprueba sola**: todos los caminos solo abren la puerta de aprobación (`?view=control&approval=<id>`). |
 | Atajo global | `CommandOrControl+Shift+A` por defecto. Se configura en `~/.agentcity/config.json` (se respeta `AGENTCITY_HOME`): `{ "desktop": { "shortcut": "Alt+Shift+K", "lang": "es" } }` |

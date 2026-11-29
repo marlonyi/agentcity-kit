@@ -1,5 +1,5 @@
 {
-  "name": "agentcity",
+  "name": "@agentcity/cli",
   "version": "0.1.0",
   "description": "AgentCity CLI: init, start, status, memory, policy, uninstall",
   "license": "MIT",
