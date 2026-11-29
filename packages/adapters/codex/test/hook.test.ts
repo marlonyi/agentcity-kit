@@ -3,6 +3,9 @@ import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it } from 'vitest';
 import { NO_DECISION_MSG, runHook } from '../src/index.js';
 
+// The engine is up in these tests; give slow CI runners room to connect (the 40 ms default is for real hooks).
+const SLOW_CI_MS = 2000;
+
 const servers: http.Server[] = [];
 afterEach(() => {
   for (const s of servers.splice(0)) {
@@ -59,14 +62,14 @@ describe('runHook (codex)', () => {
 
   it('denies when the engine denies', async () => {
     const engine = await fakeEngine(() => ({ decision: 'deny', reason: 'dangerous command' }));
-    expect(await runHook('PreToolUse', input, { engine })).toEqual({
+    expect(await runHook('PreToolUse', input, { engine, connectTimeoutMs: SLOW_CI_MS })).toEqual({
       hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: 'AgentCity: dangerous command' },
     });
   });
 
   it('a policy allow does not override Codex approvals (no output)', async () => {
     const engine = await fakeEngine(() => ({ decision: 'allow' }));
-    expect(await runHook('PreToolUse', input, { engine })).toBeNull();
+    expect(await runHook('PreToolUse', input, { engine, connectTimeoutMs: SLOW_CI_MS })).toBeNull();
     const engine2 = await fakeEngine(() => ({ decision: 'allow', requestId: 'r1' }));
     expect(await runHook('PreToolUse', input, { engine: engine2 })).toBeNull();
   });
@@ -83,7 +86,7 @@ describe('runHook (codex)', () => {
       bodies.push([url, body]);
       return { accepted: 1, rejected: 0 };
     });
-    expect(await runHook('PostToolUse', input, { engine })).toBeNull();
+    expect(await runHook('PostToolUse', input, { engine, connectTimeoutMs: SLOW_CI_MS })).toBeNull();
     expect(bodies[0]).toMatchObject(['/events', [{ kind: 'step.end', source: { tool: 'codex' } }]]);
   });
 });

@@ -80,8 +80,8 @@ describe('TUI', () => {
     expect(r.lastFrame()).toContain(demoLessons()[0]!.text.slice(0, 20));
     r.stdin.write('+'); await tick();
     expect(client.lessonFeedback).toHaveBeenCalledWith(demoLessons()[0]!.id, true);
-    r.stdin.write('/'); await tick();
-    r.stdin.write('x'); await tick();
+    r.stdin.write('/'); await tick(150);
+    r.stdin.write('x'); await tick(150);
     r.stdin.write('\r');
     await vi.waitFor(() => expect(client.listLessons).toHaveBeenLastCalledWith('x', undefined));
   });

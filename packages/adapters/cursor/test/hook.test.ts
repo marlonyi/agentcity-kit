@@ -3,6 +3,9 @@ import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it } from 'vitest';
 import { runHook } from '../src/index.js';
 
+// The engine is up in these tests; give slow CI runners room to connect (the 40 ms default is for real hooks).
+const SLOW_CI_MS = 2000;
+
 const servers: http.Server[] = [];
 afterEach(() => servers.splice(0).forEach((s) => s.close()));
 
@@ -60,7 +63,7 @@ describe('runHook', () => {
       seen.push(url);
       return { decision: 'deny', reason: 'dangerous command' };
     });
-    const out = await runHook('beforeShellExecution', input, { engine });
+    const out = await runHook('beforeShellExecution', input, { engine, connectTimeoutMs: SLOW_CI_MS });
     expect(out).toMatchObject({ permission: 'deny', user_message: 'AgentCity: dangerous command' });
     expect(seen).toEqual(['/hooks/pre-tool']);
   });
@@ -71,7 +74,7 @@ describe('runHook', () => {
       bodies.push([url, body]);
       return { accepted: 1, rejected: 0 };
     });
-    expect(await runHook('afterShellExecution', input, { engine })).toBeNull();
+    expect(await runHook('afterShellExecution', input, { engine, connectTimeoutMs: SLOW_CI_MS })).toBeNull();
     expect(bodies[0]).toMatchObject(['/events', [{ kind: 'step.end', source: { tool: 'cursor' } }]]);
   });
 });

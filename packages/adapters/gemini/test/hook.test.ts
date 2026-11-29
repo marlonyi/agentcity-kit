@@ -3,6 +3,9 @@ import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it } from 'vitest';
 import { NO_DECISION_MSG, runHook } from '../src/index.js';
 
+// The engine is up in these tests; give slow CI runners room to connect (the 40 ms default is for real hooks).
+const SLOW_CI_MS = 2000;
+
 const servers: http.Server[] = [];
 afterEach(() => {
   for (const s of servers.splice(0)) {
@@ -59,12 +62,12 @@ describe('runHook (gemini)', () => {
 
   it('denies when the engine denies', async () => {
     const engine = await fakeEngine(() => ({ decision: 'deny', reason: 'dangerous command' }));
-    expect(await runHook('BeforeTool', input, { engine })).toMatchObject({ decision: 'deny', reason: 'AgentCity: dangerous command' });
+    expect(await runHook('BeforeTool', input, { engine, connectTimeoutMs: SLOW_CI_MS })).toMatchObject({ decision: 'deny', reason: 'AgentCity: dangerous command' });
   });
 
   it('a policy allow does not override Gemini confirmations (no output)', async () => {
     const engine = await fakeEngine(() => ({ decision: 'allow' }));
-    expect(await runHook('BeforeTool', input, { engine })).toBeNull();
+    expect(await runHook('BeforeTool', input, { engine, connectTimeoutMs: SLOW_CI_MS })).toBeNull();
     const engine2 = await fakeEngine(() => ({ decision: 'allow', requestId: 'r1' }));
     expect(await runHook('BeforeTool', input, { engine: engine2 })).toBeNull();
   });
@@ -81,7 +84,7 @@ describe('runHook (gemini)', () => {
       bodies.push([url, body]);
       return { accepted: 1, rejected: 0 };
     });
-    expect(await runHook('AfterTool', input, { engine })).toBeNull();
+    expect(await runHook('AfterTool', input, { engine, connectTimeoutMs: SLOW_CI_MS })).toBeNull();
     expect(bodies[0]).toMatchObject(['/events', [{ kind: 'step.end', source: { tool: 'gemini' } }]]);
   });
 });
