@@ -2,7 +2,7 @@ import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['**/dist/**', '**/out/**', '**/.next/**', '**/node_modules/**', '**/*.config.*', '**/next-env.d.ts', 'packages/cli/web/**'] },
+  { ignores: ['**/dist/**', '**/out/**', '**/out-demo/**', '**/out-artifact/**', '**/.next/**', '**/node_modules/**', '**/*.config.*', '**/next-env.d.ts', 'packages/cli/web/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   // Node build/helper scripts (scripts/*.mjs) run under Node, not in the browser.
