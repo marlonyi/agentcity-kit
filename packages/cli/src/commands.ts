@@ -7,6 +7,7 @@ import type { HealthResponse, Lesson, PendingApproval, Policy, PolicyAction, Ses
 import { coveredFiles, createBackup, pendingBackups, recordWritten, restoreBackup } from './backup.js';
 import type { Context } from './context.js';
 import { adapterBackups, integrations } from './integrations.js';
+import { TEAM_FILE, TEAM_TAG, findRepoRoot, missingLocally, readTeamFile, toTeamLesson, writeTeamFile } from './team.js';
 
 export type Flags = Record<string, string | boolean | string[]>;
 
@@ -142,6 +143,42 @@ export const memory = (ctx: Context, args: string[], f: Flags): Promise<number> 
     if (!Object.keys(patch).length) throw new Error(ctx.t('missingArg', '--text | --tags | --project'));
     const l = await api<Lesson>(ctx, `/lessons/${encodeURIComponent(id)}`, { method: 'PATCH', body: patch });
     ctx.log(`${ctx.t('ok')} ${l.id}  ${l.text}${l.tags.length ? `  [${l.tags.join(', ')}]` : ''}`);
+    return;
+  }
+  if (sub === 'share') {
+    const [id] = rest;
+    if (!id) throw new Error(ctx.t('missingArg', 'id'));
+    const local = await api<Lesson[]>(ctx, '/lessons');
+    const lesson = local.find((l) => l.id === id);
+    if (!lesson) throw new Error(ctx.t('lessonNotFound', id));
+    const root = findRepoRoot(flag(f, 'dir'));
+    const team = readTeamFile(root).lessons.filter((l) => l.id !== id);
+    const file = writeTeamFile(root, [...team, toTeamLesson(lesson)]);
+    ctx.log(ctx.t('teamShared', id, file));
+    ctx.log(ctx.t('teamCommitHint', TEAM_FILE));
+    return;
+  }
+  if (sub === 'pull') {
+    const root = findRepoRoot(flag(f, 'dir'));
+    const { lessons, invalid } = readTeamFile(root);
+    if (invalid) ctx.log(ctx.t('teamInvalid', invalid));
+    const todo = missingLocally(lessons, await api<Lesson[]>(ctx, '/lessons'));
+    if (!todo.length) { ctx.log(ctx.t('teamUpToDate', lessons.length)); return; }
+    // Lessons reach the agents' context: show every one before importing (they come from the repository).
+    ctx.log(ctx.t('teamWillImport', todo.length, path.join(root, TEAM_FILE)));
+    for (const l of todo) ctx.log(`  - ${l.text}${l.project ? `  (${l.project})` : ''}
+    ${ctx.t('evidence')}: ${l.evidence}`);
+    if (f.yes !== true && f.y !== true && !(await ctx.confirm(ctx.t('teamConfirm', todo.length)))) { ctx.log(ctx.t('cancelled')); return; }
+    for (const l of todo) {
+      await api<Lesson>(ctx, '/lessons', {
+        method: 'POST',
+        body: {
+          text: l.text, evidence: l.evidence, verified: true, source: { tool: TEAM_TAG },
+          tags: [...new Set([...l.tags, TEAM_TAG])], ...(l.project ? { project: l.project } : {}),
+        },
+      });
+    }
+    ctx.log(ctx.t('teamImported', todo.length));
     return;
   }
   if (sub === 'rm') {

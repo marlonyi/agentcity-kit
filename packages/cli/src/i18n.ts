@@ -10,6 +10,7 @@ Commands:
                             --mobile adds a phone approval page on your local network
   status                    engine health, sessions and pending approvals
   memory list | search <q> | add <text> --evidence <e> [--project p] [--tag t]
+  memory share <id> [--dir repo] | pull [--dir repo] [--yes]   team memory through git (.agentcity/team-lessons.jsonl)
   memory edit <id> [--text t] [--tags a,b] [--project p] | rm <id> [--yes]   (evidence is never editable)
   audit export [--from d] [--to d] [--session id] [--format json|jsonl|csv] [--out file] | verify
   policy list | add --decision allow|deny|ask [--action re] [--category c] [--target re] [--description d] | rm <id>
@@ -38,6 +39,15 @@ Commands:
   uiAt: 'Control room: {0}',
   noUi: 'Web UI not found; engine only.',
   stopHint: 'Press Ctrl+C to stop.',
+  lessonNotFound: 'Lesson {0} not found.',
+  teamShared: 'Lesson {0} shared in {1}',
+  teamCommitHint: 'Commit {0} so your team gets it with git (review the diff first).',
+  teamInvalid: 'Skipped {0} malformed line(s) in the team file.',
+  teamUpToDate: 'Team memory up to date ({0} lesson(s) in the repository).',
+  teamWillImport: '{0} team lesson(s) to import from {1}:',
+  teamConfirm: 'Import these {0} lesson(s)? Agents will be able to read them.',
+  teamImported: 'Imported {0} team lesson(s) (tag "team").',
+  evidence: 'evidence',
   badMobilePort: 'Invalid --mobile-port "{0}": use a number from 1 to 65535.',
   mobileOn: 'Phone approvals ON (same Wi-Fi). Scan to open:',
   mobileUrl: '  {0}',
@@ -90,6 +100,7 @@ Comandos:
                             --mobile añade una página de aprobación para el móvil en tu red local
   status                    salud del motor, sesiones y aprobaciones pendientes
   memory list | search <q> | add <texto> --evidence <e> [--project p] [--tag t]
+  memory share <id> [--dir repo] | pull [--dir repo] [--yes]   memoria de equipo vía git (.agentcity/team-lessons.jsonl)
   memory edit <id> [--text t] [--tags a,b] [--project p] | rm <id> [--yes]   (la evidencia nunca se edita)
   audit export [--from d] [--to d] [--session id] [--format json|jsonl|csv] [--out archivo] | verify
   policy list | add --decision allow|deny|ask [--action re] [--category c] [--target re] [--description d] | rm <id>
@@ -118,6 +129,15 @@ Comandos:
   uiAt: 'Sala de control: {0}',
   noUi: 'UI web no encontrada; solo motor.',
   stopHint: 'Pulsa Ctrl+C para detener.',
+  lessonNotFound: 'No existe la lección {0}.',
+  teamShared: 'Lección {0} compartida en {1}',
+  teamCommitHint: 'Haz commit de {0} para que tu equipo la reciba con git (revisa el diff antes).',
+  teamInvalid: 'Se ignoraron {0} línea(s) mal formadas del archivo de equipo.',
+  teamUpToDate: 'Memoria de equipo al día ({0} lección(es) en el repositorio).',
+  teamWillImport: '{0} lección(es) de equipo para importar desde {1}:',
+  teamConfirm: '¿Importar estas {0} lección(es)? Los agentes podrán leerlas.',
+  teamImported: 'Importadas {0} lección(es) de equipo (etiqueta "team").',
+  evidence: 'evidencia',
   badMobilePort: '--mobile-port "{0}" no es válido: usa un número entre 1 y 65535.',
   mobileOn: 'Aprobación desde el móvil ACTIVA (misma red Wi-Fi). Escanea para abrir:',
   mobileUrl: '  {0}',

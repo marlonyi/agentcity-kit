@@ -33,13 +33,13 @@ Cada agente es un **avatar** que camina por una **ciudad 3D viva** (día/noche, 
 <td width="33%" align="center">
 
 ### 🕹️ Controlar
-**Aprueba, pausa, poda, rebobina o bifurca.** Las políticas bloquean *de verdad*: un `rm -rf` espera tu permiso. Y con la **máquina del tiempo** vuelves a cualquier punto.
+**Aprueba, pausa, poda, rebobina o bifurca.** Las políticas bloquean *de verdad*: un `rm -rf` espera tu permiso. Y con la **máquina del tiempo** vuelves a cualquier punto. También **desde el móvil**, escaneando un QR.
 
 </td>
 <td width="33%" align="center">
 
 ### 🧠 Aprender
-Solo se guardan lecciones **verificadas por pruebas**, con origen y evidencia, y se **comparten entre IAs** vía MCP.
+Solo se guardan lecciones **verificadas por pruebas**, con origen y evidencia, y se **comparten entre IAs** vía MCP y **con tu equipo** vía git, sin nube.
 
 </td>
 </tr>
@@ -93,6 +93,20 @@ flowchart LR
 
 > **Principio:** *solo se aprende lo verificado.* Nada de “memorias” inventadas.
 
+### 👥 Memoria de equipo, sin nube
+
+Comparte una lección verificada con tu equipo y viaja con el propio repositorio:
+
+```bash
+agentcity memory share <id>   # la escribe en .agentcity/team-lessons.jsonl (sin secretos ni ids personales)
+git add .agentcity/team-lessons.jsonl && git commit -m "docs: lección de equipo"
+agentcity memory pull         # tus compañeros la importan: se muestran todas y se pide confirmación
+```
+
+- Una lección por línea y ordenadas: en el PR se revisa **exactamente** qué se comparte.
+- Lo que llega del repositorio se trata como dato no confiable: se valida, se filtran secretos, se muestra antes de importar y queda marcado con origen `team`.
+- Sin servidores, cuentas ni costes: usa el git que tu equipo ya tiene.
+
 ---
 
 ## ⏪ Máquina del tiempo: diferencias, rebobinar y bifurcar
@@ -144,14 +158,15 @@ npx @agentcity/cli init     # detecta tus agentes, hace backup y conecta los hoo
 npx @agentcity/cli start    # engine local en http://127.0.0.1:4317 + interfaz web
 ```
 
-Con `npm install -g @agentcity/cli` el comando queda como `agentcity`.
+Requisito: Node 22.13 o superior. Con `npm install -g @agentcity/cli` el comando queda como `agentcity`.
 
 | Comando | Qué hace |
 |---|---|
 | `agentcity init` | Detecta agentes instalados, **respalda** sus configs y conecta los hooks |
 | `agentcity start` | Arranca el engine y la interfaz web |
 | `agentcity status` | Muestra qué está conectado |
-| `agentcity memory` | Consulta las lecciones aprendidas |
+| `agentcity memory` | Consulta, añade o edita las lecciones aprendidas |
+| `agentcity memory share <id>` · `pull` | Comparte lecciones con tu equipo a través del repositorio (git) |
 | `agentcity policy` | Gestiona políticas: `allow`, `deny` o `ask` por acción, categoría o destino |
 | `agentcity approve <id>` · `deny <id>` | Decide una aprobación pendiente desde la terminal |
 | `agentcity start --mobile` | Muestra un QR para aprobar o denegar desde el móvil en tu red local (desactivado por defecto) |
@@ -276,10 +291,11 @@ Tipos de evento: `session.*` · `plan.update` · `step.*` · `approval.*` · `le
 ```mermaid
 timeline
     title Fases de AgentCity
-    Fase 0 · Validar : Spec de eventos v0.1 : Engine mínimo : Adaptador Claude Code : Vista 2D + puerta de aprobación
-    Fase 1 · Ver : Ciudad 3D con avatares : Repeticiones : Tarjetas de sesión
-    Fase 2 · Expandir : Codex y Gemini CLI : Memoria verificada compartida : Proxy y SDK
-    Ya disponible : Máquina del tiempo (protocolo 0.2) : Orquestar (Director) : GitHub · Slack · OTel
+    Fase 0 · Validar ✅ : Spec de eventos v0.1 : Engine mínimo : Adaptador Claude Code : Vista 2D + puerta de aprobación
+    Fase 1 · Lanzar ✅ : Ciudad 3D con avatares : Cursor : Memoria verificada : Instalación probada en Windows, macOS y Linux : Demo web
+    Fase 2 · Controlar ✅ : Podar, rebobinar y bifurcar : Políticas : Codex y Gemini CLI : Repeticiones y tarjetas
+    Fase 3 · Equipos 🚧 : Aprobar desde el móvil ✅ : Memoria de equipo vía git ✅ : Ciudad de equipo : Aprobaciones por Slack
+    Fase 4 · Plataforma 🚧 : Auditoría encadenada ✅ : App de escritorio ✅ : VS Code ✅ : SSO y autohospedado
 ```
 
 ---

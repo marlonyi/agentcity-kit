@@ -20,3 +20,15 @@ agentcity memory add "Use path.join for paths" --evidence "pnpm test: 12 passed"
 ```
 
 With the SDK: `ac.lesson.recall(query, project?)` and `ac.lesson.write({ text, evidence, verified: true })`.
+
+## Team memory (through git)
+
+```bash
+agentcity memory share <id> [--dir repo]     # writes the lesson to <repo>/.agentcity/team-lessons.jsonl
+agentcity memory pull [--dir repo] [--yes]   # imports the team lessons you do not have yet
+```
+
+- Only verified lessons are shared. The file holds text, tags, project, evidence, source tool and date; **no** session or agent ids, no scores.
+- Secrets are redacted on write and on read.
+- `pull` treats the file as untrusted data: it skips malformed or oversized lines, shows every lesson and asks for confirmation (unless `--yes`). Imported lessons carry the `team` tag and `team` source.
+- There is no server: the file travels with the project's git history and is reviewed in pull requests like any other change.
