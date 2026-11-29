@@ -44,20 +44,28 @@ la regla de la sección 5.
 ### B. La última sesión larga (10 min)
 4. Cuéntame la última vez que dejaste a un agente trabajar solo un buen rato. ¿Qué pasó?
 5. ¿Cómo sabías lo que estaba haciendo mientras trabajaba? *(H1)*
-6. ¿Alguna vez descubriste tarde que había hecho algo que no querías? ¿Qué fue y cuánto te costó? *(H1)*
-7. ¿Cómo decides qué acciones aprobar? ¿Tienes las confirmaciones activadas? ¿Por qué? *(H2)*
+6. ¿Alguna vez descubriste tarde que había hecho algo que no querías? ¿Qué fue? *(H1)*
+   - ¿Cuánto tiempo te costó arreglarlo? ¿Ha vuelto a pasar desde entonces?
+7. ¿Cuándo fue la última vez que aprobaste una acción del agente sin leerla? *(H2)*
+8. ¿Qué confirmaciones has desactivado o saltas siempre? ¿Por qué? *(H2: distingue
+   «quiero más control» de «quiero menos fricción»)*
 
 ### C. Errores repetidos y memoria (10 min)
-8. ¿El agente repite errores que ya le corregiste? Dame el último ejemplo. *(H3)*
-9. ¿Qué haces hoy para evitarlo (reglas, CLAUDE.md, notas, prompts)? ¿Funciona? *(H3)*
-10. ¿Compartes ese conocimiento con tu equipo o entre agentes distintos? *(H3, H4)*
-11. ¿Hay algo que no le dejarías ver a una herramienta en la nube? *(H5)*
+9. ¿El agente repite errores que ya le corregiste? Dame el último ejemplo. *(H3)*
+10. ¿Qué haces hoy para evitarlo (reglas, CLAUDE.md, notas, prompts)? ¿Funciona? *(H3)*
+11. ¿Compartes ese conocimiento con tu equipo o entre agentes distintos? *(H3, H4)*
+12. ¿Hay algo que no le dejarías ver a una herramienta en la nube? *(H5)*
 
 ### D. Reacción a la demo (5 a 10 min, solo al final)
-12. Enseñar la demo web: la ciudad, la puerta de aprobación y la memoria verificada.
-13. ¿Qué es lo primero que harías con esto? ¿Qué te sobra?
-14. **Prueba de compromiso**, a elegir una: instalarlo ahora en su máquina, dejar su correo
-    para la beta o presentar a alguien más que lo necesite.
+13. Enseñar la demo web **empezando por Control** (línea de tiempo y puerta de aprobación),
+    después Memoria y, al final, la ciudad 3D. Si se empieza por la ciudad, la reacción
+    suele ser «es bonita» en vez de «lo necesito».
+14. ¿Qué es lo primero que harías con esto? ¿Qué te sobra?
+15. **Prueba de compromiso**, a elegir una: instalarlo ahora en su máquina, dejar su correo
+    para la beta o presentar a alguien más que lo necesite. Para quien trabaja en una empresa
+    que no le deja instalar: presentar a quien decide qué herramientas se aprueban.
+16. Si pregunta por el otro proyecto «agentcity» de npm: aquel visualiza la actividad del
+    agente; este la controla (aprobaciones que bloquean, rebobinado y memoria verificada).
 
 ## 5. Cuándo una entrevista confirma el dolor
 
@@ -65,6 +73,10 @@ Una entrevista **confirma el dolor** si se cumplen las dos condiciones:
 
 1. Hay un episodio concreto y reciente (del último mes) que encaja con H1, H2 o H3.
 2. La persona acepta al menos una prueba de compromiso del bloque D.
+
+H5 (local) se analiza por segmento (solo / empresa / agentes propios), no en el total.
+Antes de empezar, leer el ensayo en [simulacion.md](simulacion.md): no cuenta como
+evidencia, pero recoge las objeciones previsibles.
 
 **Fase 0 superada** si al menos **10 de las 15** entrevistas confirman el dolor y una misma
 hipótesis (H1, H2 o H3) aparece en al menos 8 de ellas: esa hipótesis será el mensaje
