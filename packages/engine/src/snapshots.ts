@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { createRequire } from 'node:module';
+import { openSqliteFile, type Db } from './sqlite.js';
 import { isSecretPath, redactSecrets, type AgentEvent, type Checkpoint, type FileChange } from '@agentcity/spec';
 
 /** Max bytes captured per snapshot (principle 6: capture must stay fast). */
@@ -24,11 +24,6 @@ export type Snapshotter = {
   close(): void;
 };
 
-type Db = {
-  exec(sql: string): void;
-  prepare(sql: string): { run(...a: unknown[]): unknown; all(...a: unknown[]): unknown[] };
-  close(): void;
-};
 
 type Read = { content: string | null; exists: boolean; skipped?: FileChange['skipped'] };
 
@@ -115,9 +110,8 @@ const stepId = (ev: AgentEvent): string | undefined => {
 
 function openDb(home: string): Db | null {
   try {
-    const require = createRequire(import.meta.url);
-    const Database = require('better-sqlite3') as new (file: string) => Db;
-    const db = new Database(path.join(home, 'memory.db'));
+    const db = openSqliteFile(path.join(home, 'memory.db'));
+    if (!db) return null;
     db.exec(`
       PRAGMA journal_mode = WAL;
       CREATE TABLE IF NOT EXISTS file_changes (seq INTEGER PRIMARY KEY AUTOINCREMENT, event_id TEXT UNIQUE NOT NULL,

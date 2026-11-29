@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { createRequire } from 'node:module';
+import { openSqliteFile, type Db } from './sqlite.js';
 import type { AgentEvent, Lesson, SessionSummary } from '@agentcity/spec';
 
 export type Store = {
@@ -22,11 +22,6 @@ export type Store = {
   close(): void;
 };
 
-type Db = {
-  exec(sql: string): void;
-  prepare(sql: string): { run(...a: unknown[]): { changes: number }; all(...a: unknown[]): unknown[]; get(...a: unknown[]): unknown };
-  close(): void;
-};
 
 function safeName(id: string): string {
   return id.replace(/[^A-Za-z0-9_.-]/g, '_').slice(0, 120) || '_';
@@ -53,9 +48,8 @@ const byScore = (a: Lesson, b: Lesson): number => b.score - a.score || b.uses - 
 
 function openSqlite(home: string): Db | null {
   try {
-    const require = createRequire(import.meta.url);
-    const Database = require('better-sqlite3') as new (file: string) => Db;
-    const db = new Database(path.join(home, 'memory.db'));
+    const db = openSqliteFile(path.join(home, 'memory.db'));
+    if (!db) return null;
     db.exec(`
       PRAGMA journal_mode = WAL;
       CREATE TABLE IF NOT EXISTS events (seq INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT UNIQUE NOT NULL,

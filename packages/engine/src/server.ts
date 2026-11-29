@@ -25,7 +25,7 @@ export type EngineOptions = {
   home?: string;
   approvalTimeoutMs?: number;
   staticDir?: string;
-  /** Testing aid: skip better-sqlite3 and use the in-memory store. */
+  /** Testing aid: skip SQLite and use the in-memory store. */
   forceMemoryStore?: boolean;
   /** Testing aid for opt-in integrations (fetch, GitHub API base, token resolver). */
   integrations?: IntegrationDeps;
