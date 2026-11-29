@@ -108,9 +108,8 @@ describe('createDirector', () => {
 
   it('supports prune(taskId) and cancel()', async () => {
     // Cancel from inside the first task so the test does not depend on timer races.
-    let d!: ReturnType<typeof createDirector>;
     const s = spec('x', 1, 1, ['a'], async () => { await sleep(5); d.cancel(); return { ok: true }; });
-    d = createDirector({ agentcity: ac(), specialists: [s], maxParallel: 1 });
+    const d = createDirector({ agentcity: ac(), specialists: [s], maxParallel: 1 });
     const p = d.run('g', [{ id: '1', label: 'a', needs: ['a'] }, { id: '2', label: 'b', needs: ['a'] }, { id: '3', label: 'c', needs: ['a'] }]);
     d.prune('2');
     const r = await p;
