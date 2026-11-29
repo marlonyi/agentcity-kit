@@ -8,6 +8,9 @@ import path from 'node:path';
 import process from 'node:process';
 import console from 'node:console';
 import { fileURLToPath } from 'node:url';
+import { setTimeout } from 'node:timers';
+
+const { fetch } = globalThis;
 
 const repo = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const win = process.platform === 'win32';
