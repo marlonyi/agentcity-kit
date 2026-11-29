@@ -1,0 +1,12 @@
+{
+  "name": "@agentcity/python",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AgentCity Python client (pip package `agentcity`); scripts delegate to python",
+  "license": "MIT",
+  "scripts": {
+    "build": "node scripts/py.mjs build",
+    "typecheck": "node scripts/py.mjs typecheck",
+    "test": "node scripts/py.mjs test"
+  }
+}

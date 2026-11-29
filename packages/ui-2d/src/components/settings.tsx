@@ -3,6 +3,7 @@ import type { IntegrationId, IntegrationStatus } from '@agentcity/spec';
 import { exportSessionOtel, getCurrentClient, integrationActive, refreshIntegrations, saveIntegration, selectSelectedSession } from '@agentcity/ui-core';
 import { useCtx, useSel, useT } from '../context.js';
 import { Icon, type UiIconName } from './icons.js';
+import { AppearancePanel } from './appearance.js';
 
 const ICONS: Record<IntegrationId, UiIconName> = { github: 'fork', slack: 'share', otel: 'live' };
 
@@ -91,6 +92,7 @@ export function SettingsView() {
   useEffect(() => { void refreshIntegrations(deps); }, []);
   return (
     <main className="ac-settings">
+      <AppearancePanel />
       <header className="ac-settings-intro">
         <h2 className="ac-display"><Icon name="lock" size={22} /> {tr('settings.title')}</h2>
         <p>{tr('settings.intro')}</p>

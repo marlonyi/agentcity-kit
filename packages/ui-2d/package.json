@@ -24,6 +24,7 @@
   "peerDependencies": { "react": ">=19", "react-dom": ">=19" },
   "devDependencies": {
     "@testing-library/react": "^16.3.0",
+    "ink-testing-library": "^4.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "jsdom": "^25.0.0",

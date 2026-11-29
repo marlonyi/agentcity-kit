@@ -1,3 +1,4 @@
+import type { CityTheme, CityThemeInput, ThemeId } from './theme.js';
 import type { StepCategory } from '@agentcity/spec';
 
 export type CityAgentStatus = 'idle' | 'working' | 'waiting' | 'blocked' | 'error';
@@ -36,4 +37,8 @@ export type CityProps = {
   timeOfDay?: CityTimeOfDay;
   /** Shows a small overlay with draw calls, triangles and rendered fps (for measuring; off by default). */
   debugStats?: boolean;
+  /** City theme: a built-in id (`pueblo`, `neon`, `isla`, `invierno`), a registered id or a theme object. Unknown = `pueblo`. */
+  theme?: CityTheme | CityThemeInput | ThemeId | (string & {});
+  /** `auto` (default) picks `saver` on weak GPUs or low battery; `saver` = dpr 1, no antialias, no clouds/footprints/particles, 30 fps cap. */
+  quality?: 'auto' | 'high' | 'saver';
 };

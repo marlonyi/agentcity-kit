@@ -1,6 +1,6 @@
 import {
   createEvent, categorize, engineUrl, newId, APPROVAL_TIMEOUT_MS,
-  type AgentEvent, type Lesson, type LessonInput, type NewEvent, type PlanNode, type PreToolResponse, type StepCategory,
+  type AgentEvent, type Lesson, type LessonInput, type NewEvent, type PlanNode, type PreToolRequest, type PreToolResponse, type StepCategory,
 } from '@agentcity/spec';
 
 export type AgentCityOptions = {
@@ -142,13 +142,16 @@ export function createAgentCity(opts: AgentCityOptions): AgentCity {
     // Probe reachability quickly, then wait (long) for a human decision.
     const health = await request('/health', { method: 'GET' }, connTimeout);
     if (!health?.ok) return fallback;
-    const res = await request('/hooks/pre-tool', { method: 'POST', body: JSON.stringify({ event: ev }) }, APPROVAL_TIMEOUT_MS + 5_000);
-    if (!res?.ok) return fallback;
+    // From here the engine is up: a cut, timeout or garbage reply is NOT "engine down", so it denies (never fail open
+    // mid-request). requireHuman (protocol 0.4) makes the engine ask a human even if a policy would allow.
+    const body: PreToolRequest = { event: ev, requireHuman: true };
+    const res = await request('/hooks/pre-tool', { method: 'POST', body: JSON.stringify(body) }, APPROVAL_TIMEOUT_MS + 5_000);
+    if (!res?.ok) return 'deny';
     try {
-      const body = (await res.json()) as PreToolResponse;
-      return body.decision === 'deny' || body.decision === 'allow' ? body.decision : fallback;
+      const out = (await res.json()) as PreToolResponse;
+      return out.decision === 'deny' || out.decision === 'allow' ? out.decision : 'deny';
     } catch {
-      return fallback;
+      return 'deny';
     }
   }
 

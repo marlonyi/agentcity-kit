@@ -43,6 +43,23 @@ describe('createAgentCity', () => {
     const req = fake.preTool[0] as { event: AgentEvent };
     expect(req.event.kind).toBe('approval.request');
     expect(req.event.step).toMatchObject({ action: 'Bash', category: 'execute', target: 'rm x' });
+    expect(req).toMatchObject({ requireHuman: true });
+  });
+
+  it('does not send requireHuman with ordinary events', async () => {
+    const ac = createAgentCity({ tool: 't', url: fake.url });
+    await ac.step('Bash', { target: 'ls' }, () => 1);
+    await ac.flush();
+    expect(JSON.stringify(fake.events)).not.toContain('requireHuman');
+  });
+
+  it('denies (even with failOpen) when the engine is up but the approval is cut or undecided', async () => {
+    const ac = createAgentCity({ tool: 't', url: fake.url, failOpen: true });
+    fake.preToolMode = 'cut';
+    expect(await ac.requestApproval({ action: 'Bash', target: 'rm x' })).toBe('deny');
+    fake.preToolMode = 'garbage';
+    expect(await ac.requestApproval({ action: 'Bash', target: 'rm x' })).toBe('deny');
+    expect(fake.preTool).toHaveLength(2);
   });
 
   it('recalls and writes only verified lessons', async () => {

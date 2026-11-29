@@ -1,0 +1,18 @@
+{
+  "ext.description": "Sala de control de agentes de código: estado en vivo, aprobaciones, diferencias y memoria verificada. Solo local.",
+  "config.port": "Puerto del engine local de AgentCity (127.0.0.1).",
+  "config.notifications": "Mostrar notificaciones nativas de aprobaciones pendientes.",
+  "config.highlight": "Resaltar los archivos que un agente está tocando ahora.",
+  "cmd.open": "Abrir sala de control",
+  "cmd.approve": "Aprobar pendiente",
+  "cmd.deny": "Denegar pendiente",
+  "cmd.pause": "Pausar sesión",
+  "cmd.resume": "Reanudar sesión",
+  "cmd.diff": "Mostrar diferencias de la sesión",
+  "cmd.start": "Iniciar engine",
+  "view.name": "Sala de control",
+  "tool.approval.name": "AgentCity: pedir aprobación",
+  "tool.approval.user": "Pide a la persona (vía AgentCity) que apruebe una acción antes de que el agente la haga.",
+  "tool.recall.name": "AgentCity: consultar lecciones",
+  "tool.recall.user": "Busca lecciones verificadas en la memoria local de AgentCity."
+}

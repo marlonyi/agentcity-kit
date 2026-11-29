@@ -1,100 +1,50 @@
-import { Box, Text, render, useApp, useInput, useStdin } from 'ink';
-import {
-  connectEngine, createAgentCityStore, detectLang, runDemo, selectAgents, selectPendingApprovals, selectTimeline,
-  sessionsOf, t, type AgentCityStore, type EngineClient, type Lang,
-} from '@agentcity/ui-core';
-import { useAgentCity } from '@agentcity/ui-core/react';
-import { CATEGORY_ICON, formatMs } from '../components/parts.js';
+import { mkdir, writeFile } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { render } from 'ink';
+import { connectEngine, createAgentCityStore, detectLang, runDemo, setCurrentClient, type Lang } from '@agentcity/ui-core';
+import { TuiApp, type TuiTab } from './app.js';
 
-export type TuiProps = { store: AgentCityStore; client: EngineClient };
+export { TuiApp, TABS, type TuiProps, type TuiTab } from './app.js';
 
-const STATUS_COLOR: Record<string, string> = { ok: 'green', error: 'red', blocked: 'yellow', cancelled: 'gray', running: 'cyan' };
+export type RunTuiOptions = { url?: string; demo?: boolean; lang?: Lang; tab?: TuiTab };
 
-export function TuiApp({ store, client }: TuiProps) {
-  const { exit } = useApp();
-  const { isRawModeSupported } = useStdin();
-  const lang = useAgentCity((s) => s.lang, store);
-  const conn = useAgentCity((s) => s.connection, store);
-  const sessions = useAgentCity(sessionsOf, store);
-  const selected = useAgentCity((s) => s.selectedSessionId, store);
-  const timeline = useAgentCity(selectTimeline, store);
-  const agents = useAgentCity(selectAgents, store);
-  const approvals = useAgentCity(selectPendingApprovals, store);
-  const tr = (k: string, v?: Record<string, string | number>) => t(k, lang, v);
-  const first = approvals[0];
-
-  useInput((input, key) => {
-    if (input === 'q' || (key.ctrl && input === 'c')) { client.close(); exit(); return; }
-    if (first && input === 'a') void client.decideApproval(first.requestId, { decision: 'allow', by: 'tui' });
-    if (first && input === 'd') void client.decideApproval(first.requestId, { decision: 'deny', by: 'tui' });
-    if (key.upArrow || key.downArrow) {
-      const idx = sessions.findIndex((s) => s.id === selected);
-      const next = sessions[Math.min(sessions.length - 1, Math.max(0, idx + (key.upArrow ? -1 : 1)))];
-      if (next) store.getState().selectSession(next.id);
-    }
-  }, { isActive: Boolean(isRawModeSupported) });
-
-  return (
-    <Box flexDirection="column">
-      <Box>
-        <Text bold>{tr('app.title')}</Text>
-        <Text> · </Text>
-        <Text color={conn.demo || conn.status === 'open' ? 'green' : conn.status === 'connecting' ? 'yellow' : 'red'}>
-          {conn.demo ? tr('conn.demo') : tr(`conn.${conn.status}`)}
-        </Text>
-      </Box>
-      <Box marginTop={1} flexDirection="row" gap={2}>
-        <Box flexDirection="column" width={34}>
-          <Text underline>{tr('sessions.title')}</Text>
-          {sessions.length === 0 ? <Text dimColor>{tr('sessions.empty')}</Text> : sessions.slice(0, 8).map((s) => (
-            <Text key={s.id} inverse={s.id === selected} wrap="truncate">{s.project ?? s.id} · {s.tool} · {s.eventCount}</Text>
-          ))}
-          <Box marginTop={1} flexDirection="column">
-            <Text underline>{tr('agents.title')}</Text>
-            {agents.map((a) => (
-              <Text key={a.id} wrap="truncate">
-                {a.activity.kind === 'step' ? CATEGORY_ICON[a.activity.category] : '●'} {a.id}: {a.activity.kind === 'step' ? tr('agent.step', { category: tr(`cat.${a.activity.category}`) }) : tr(`agent.${a.activity.kind}`)}
-              </Text>
-            ))}
-          </Box>
-        </Box>
-        <Box flexDirection="column" flexGrow={1}>
-          <Text underline>{tr('timeline.title')}</Text>
-          {timeline.slice(-12).map((e) => (
-            <Text key={e.id} wrap="truncate">
-              <Text dimColor>{e.ts.slice(11, 19)} </Text>
-              {e.category ? CATEGORY_ICON[e.category] : '·'} {e.agentId} <Text bold>{e.action ?? e.kind}</Text>
-              {e.target ? ` ${e.target}` : ''}
-              {e.status ? <Text color={STATUS_COLOR[e.status]}> {tr(`status.${e.status}`)}</Text> : null}
-              {e.durationMs !== undefined ? <Text dimColor> {formatMs(e.durationMs)}</Text> : null}
-            </Text>
-          ))}
-        </Box>
-      </Box>
-      <Box marginTop={1} borderStyle="round" borderColor={first ? 'yellow' : 'gray'} flexDirection="column" paddingX={1}>
-        <Text bold>{tr('approval.title')}{approvals.length > 1 ? ` (${approvals.length})` : ''}</Text>
-        {first ? (
-          <>
-            <Text>{tr('approval.agent')}: {first.event.agent.id} · {tr('approval.action')}: {first.event.step?.action ?? first.event.kind}</Text>
-            {first.event.step?.target ? <Text>{tr('approval.target')}: {first.event.step.target}</Text> : null}
-            {first.event.approval?.reason ? <Text>{tr('approval.reason')}: {first.event.approval.reason}</Text> : null}
-            <Text color="yellow">[a] {tr('approval.allow')}  [d] {tr('approval.deny')}</Text>
-          </>
-        ) : <Text dimColor>{tr('approval.none')}</Text>}
-      </Box>
-      <Text dimColor>{tr('tui.help')}</Text>
-    </Box>
-  );
+/** Where `m` writes session cards: ~/.agentcity/cards (AGENTCITY_HOME respected). */
+export function cardsDir(): string {
+  return path.join(process.env.AGENTCITY_HOME ?? path.join(os.homedir(), '.agentcity'), 'cards');
 }
 
-export type RunTuiOptions = { url?: string; demo?: boolean; lang?: Lang };
+export async function saveCardMarkdown(sessionId: string, md: string, dir = cardsDir()): Promise<string> {
+  await mkdir(dir, { recursive: true });
+  const file = path.join(dir, `${sessionId.replace(/[^\w.-]+/g, '_')}.md`);
+  await writeFile(file, md, 'utf8');
+  return file;
+}
 
-/** Starts the terminal UI. Resolves when the user quits. */
+export type CliArgs = RunTuiOptions;
+/** Parses `agentcity-tui [url] [--demo] [--lang es|en] [--en]`. */
+export function parseTuiArgs(argv: string[]): CliArgs {
+  const out: CliArgs = {};
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i]!;
+    if (a === '--demo') out.demo = true;
+    else if (a === '--en' || a === '--es') out.lang = a.slice(2) as Lang;
+    else if (a === '--lang' || a.startsWith('--lang=')) {
+      const v = a.includes('=') ? a.split('=')[1] : argv[++i];
+      if (v === 'es' || v === 'en') out.lang = v;
+    } else if (!a.startsWith('--')) out.url = a;
+  }
+  return out;
+}
+
+/** Starts the terminal UI. Resolves when the user quits. Without a TTY it renders read-only. */
 export async function runTui(opts: RunTuiOptions | string = {}): Promise<void> {
   const o = typeof opts === 'string' ? { url: opts } : opts;
   const store = createAgentCityStore({ lang: o.lang ?? detectLang(process.env.LANG) });
   const client = o.demo ? runDemo({ store, loop: true }) : connectEngine(o.url, { store });
-  const app = render(<TuiApp store={store} client={client} />);
+  setCurrentClient(client);
+  const tty = Boolean(process.stdin.isTTY);
+  const app = render(<TuiApp store={store} client={client} initialTab={o.tab} readOnly={!tty} saveMarkdown={saveCardMarkdown} />, { exitOnCtrlC: true });
   await app.waitUntilExit();
   client.close();
 }

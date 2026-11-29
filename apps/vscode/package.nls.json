@@ -1,0 +1,18 @@
+{
+  "ext.description": "Control room for coding agents: live status, approvals, diffs and verified memory. Local only.",
+  "config.port": "Port of the local AgentCity engine (127.0.0.1).",
+  "config.notifications": "Show native notifications for pending approvals.",
+  "config.highlight": "Highlight files an agent is touching right now.",
+  "cmd.open": "Open control room",
+  "cmd.approve": "Approve pending",
+  "cmd.deny": "Deny pending",
+  "cmd.pause": "Pause session",
+  "cmd.resume": "Resume session",
+  "cmd.diff": "Show session diff",
+  "cmd.start": "Start engine",
+  "view.name": "Control room",
+  "tool.approval.name": "AgentCity: request approval",
+  "tool.approval.user": "Ask the human (via AgentCity) to approve an action before the agent does it.",
+  "tool.recall.name": "AgentCity: recall lessons",
+  "tool.recall.user": "Look up verified lessons in AgentCity's local memory."
+}

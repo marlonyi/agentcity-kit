@@ -1,5 +1,6 @@
 import os from 'node:os';
 import path from 'node:path';
+import readline from 'node:readline';
 import { DEFAULT_PORT } from '@agentcity/spec';
 import { detectLang, makeT } from './i18n.js';
 
@@ -18,7 +19,20 @@ export type Context = {
   error: (s: string) => void;
   t: ReturnType<typeof makeT>;
   fetch: typeof fetch;
+  /** Asks a yes/no question. Resolves false when stdin is not a terminal (use --yes in scripts). */
+  confirm: (question: string) => Promise<boolean>;
 };
+
+async function ttyConfirm(question: string): Promise<boolean> {
+  if (!process.stdin.isTTY) return false;
+  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+  try {
+    const answer = await new Promise<string>((resolve) => rl.question(`${question} `, resolve));
+    return /^(y|yes|s|si|sí)$/i.test(answer.trim());
+  } finally {
+    rl.close();
+  }
+}
 
 export function createContext(over: Partial<Context> = {}, env: NodeJS.ProcessEnv = process.env): Context {
   const userHome = over.userHome ?? os.homedir();
@@ -36,6 +50,7 @@ export function createContext(over: Partial<Context> = {}, env: NodeJS.ProcessEn
     error: (s) => console.error(s),
     t: makeT(detectLang(env)),
     fetch: globalThis.fetch,
+    confirm: ttyConfirm,
     ...over,
   };
 }

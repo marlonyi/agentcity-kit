@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>AgentCity</title>
+  <link rel="stylesheet" href="splash.css" />
+</head>
+<body>
+  <!-- Local splash shown while the engine starts. No scripts: the Rust side navigates to the engine
+       (http://127.0.0.1:4317) once /health answers. -->
+  <main>
+    <h1>AgentCity</h1>
+    <p lang="es">Conectando con el engine local en 127.0.0.1:4317…</p>
+    <p lang="en">Connecting to the local engine on 127.0.0.1:4317…</p>
+    <section>
+      <h2 lang="es">¿No arranca? / <span lang="en">Not starting?</span></h2>
+      <p lang="es">La app ejecuta <code>agentcity start</code>. Si no está instalado:</p>
+      <p lang="en">The app runs <code>agentcity start</code>. If it is not installed:</p>
+      <pre>npm install -g agentcity
+agentcity init
+agentcity start</pre>
+      <p lang="es">Después vuelve a abrir la ventana (atajo por defecto Ctrl/Cmd+Shift+A).</p>
+      <p lang="en">Then reopen the window (default shortcut Ctrl/Cmd+Shift+A).</p>
+    </section>
+  </main>
+</body>
+</html>

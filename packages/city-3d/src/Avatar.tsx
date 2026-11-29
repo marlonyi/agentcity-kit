@@ -5,11 +5,12 @@ import type { CityAgent } from './types.js';
 import type { CityMessages } from './i18n.js';
 import { GEO, SELECT_MAT, glow } from './resources.js';
 import { VC_LAMBERT, mergeParts } from './merge.js';
-import { LOCK_PARTS, PIVOTS, avatarGeometries } from './avatarModel.js';
+import { LOCK_PARTS, PIVOTS, avatarGeometries, avatarHeadWithEyes } from './avatarModel.js';
 import { Html, useBus } from './bus.js';
 import { animationFor, blendPose, heldPropFor, isAnimated, poseAt, restPose, type AnimKind, type Pose } from './anim.js';
 import { routeBetween, routeLength, sampleRoute, hash, type Spot, type Vec3 } from './stations.js';
 import { roleKind, skinForAgent, uniformForTool } from './style.js';
+import { themedUniform, useLook } from './theme.js';
 import { bubbleText } from './speech.js';
 import type { CityLang } from './types.js';
 
@@ -73,7 +74,8 @@ export function Avatar({ agent, spot, spawnAt, selected, reduced, lang, m, onSel
   const invalidate = useThree((s) => s.invalidate);
   const isSub = !!agent.parentId;
   const role = roleKind(agent.role, isSub);
-  const uni = uniformForTool(agent.tool);
+  const { theme, saver } = useLook();
+  const uni = themedUniform(uniformForTool(agent.tool), theme, agent.tool);
   const skin = skinForAgent(agent.id);
   const phase = (hash(agent.id) % 1000) / 100;
   const scale = isSub ? 0.8 : 1;
@@ -124,6 +126,7 @@ export function Avatar({ agent, spot, spawnAt, selected, reduced, lang, m, onSel
   const held = heldPropFor(animationFor(agent));
   const sad = agent.status === 'error' || agent.status === 'blocked';
   const geos = useMemo(() => avatarGeometries({ role, uniform: uni, skin, held, sad }), [role, uni, skin, held, sad]);
+  const headEyes = useMemo(() => (saver ? avatarHeadWithEyes({ role, uniform: uni, skin, held, sad }) : undefined), [saver, role, uni, skin, held, sad]);
   const spotKey = `${spot.pos[0]},${spot.pos[2]}`;
   useEffect(() => { invalidate(); }, [spotKey, agent.status, agent.category, selected, reduced, invalidate]);
 
@@ -223,8 +226,10 @@ export function Avatar({ agent, spot, spawnAt, selected, reduced, lang, m, onSel
           <group ref={set('armL')} position={PIVOTS.armL}><mesh geometry={geos.armL} material={VC_LAMBERT} /></group>
           <group ref={set('armR')} position={PIVOTS.armR}><mesh geometry={geos.armR} material={VC_LAMBERT} /></group>
           <group ref={set('head')} position={PIVOTS.head}>
-            <mesh geometry={geos.head} material={VC_LAMBERT} />
-            <group ref={set('eyes')} position={PIVOTS.eyes}><mesh geometry={geos.eyes} material={VC_LAMBERT} /></group>
+            {saver ? <mesh geometry={headEyes!} material={VC_LAMBERT} /> : <>
+              <mesh geometry={geos.head} material={VC_LAMBERT} />
+              <group ref={set('eyes')} position={PIVOTS.eyes}><mesh geometry={geos.eyes} material={VC_LAMBERT} /></group>
+            </>}
           </group>
         </group>
       </group>

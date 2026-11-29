@@ -17,3 +17,4 @@ export { CityOverview, FocusStage, MapView, ModeSwitch } from './components/mode
 export { DiffObservatory } from './components/diff.js';
 export { CheckpointActions, CheckpointStrip, TimeTravelDialog, useCheckpoints, useObservatory, type TimeTravelMode } from './components/timetravel.js';
 export { OtelExportButton, SettingsView } from './components/settings.js';
+export { AppearancePanel, ThemeThumb } from './components/appearance.js';

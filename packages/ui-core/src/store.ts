@@ -2,6 +2,7 @@ import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { AgentEvent, Checkpoint, FileChange, IntegrationStatus, Lesson, ServerMessage, SessionSummary } from '@agentcity/spec';
 import { initialState, type AgentCityState, type ConnectionState, type Lang, type LoadStatus, type PlaybackState, type ViewMode } from './state.js';
 import { loadSessionEvents, reduce } from './reducer.js';
+import { sanitizeAppearance, type Appearance } from './appearance.js';
 
 export type AgentCityActions = {
   dispatch: (msg: ServerMessage) => void;
@@ -31,6 +32,8 @@ export type AgentCityActions = {
   upsertIntegration: (i: IntegrationStatus) => void;
   setViewMode: (mode: ViewMode) => void;
   setFocusAgent: (id: string | undefined) => void;
+  /** Appearance: any subset of cityTheme / cityQuality / timeOfDay (invalid values are ignored). */
+  setAppearance: (a: Partial<Appearance>) => void;
 };
 
 export type AgentCityStore = StoreApi<AgentCityState & AgentCityActions>;
@@ -83,6 +86,7 @@ export function createAgentCityStore(init?: Partial<AgentCityState>): AgentCityS
     })),
     setViewMode: (viewMode) => set({ viewMode }),
     setFocusAgent: (focusAgentId) => set({ focusAgentId }),
+    setAppearance: (a) => set(sanitizeAppearance(a)),
     setPlayback: (p) => set((s) => ({ playback: { ...s.playback, ...p } })),
   }));
 }

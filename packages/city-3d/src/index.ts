@@ -13,3 +13,11 @@ export type { RoleKind, Uniform } from './style.js';
 export { MESSAGES, messages } from './i18n.js';
 export type { CityMessages } from './i18n.js';
 export type { CityAgent, CityAgentStatus, CityLang, CityProps, CityTimeOfDay } from './types.js';
+export {
+  BUILTIN_THEME_IDS, completeCityTheme, getCityTheme, listCityThemes, registerCityTheme, resolveCityTheme, themedUniform, validateCityTheme,
+} from './theme.js';
+export type { CityTheme, CityThemeInput, DayNight, ParticleKind, RenderQuality, ThemeId, TreeKind } from './theme.js';
+export { buildingShapeIds, registerBuildingShape } from './Buildings.js';
+export type { BuildingAnim, BuildingProps, BuildingShape } from './Buildings.js';
+export { chooseQuality, useQuality } from './quality.js';
+export type { CityQuality, DeviceProbe } from './quality.js';

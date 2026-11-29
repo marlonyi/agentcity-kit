@@ -3,7 +3,7 @@ import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 import {
   createEvent, categorize, engineUrl, newId, redactDeep, STEP_CATEGORIES, STEP_STATUSES, PLAN_STATES, APPROVAL_TIMEOUT_MS,
-  type AgentEvent, type Lesson, type LessonInput, type NewEvent, type PreToolResponse,
+  type AgentEvent, type Lesson, type LessonInput, type NewEvent, type PreToolRequest, type PreToolResponse,
 } from '@agentcity/spec';
 
 export const VERSION = '0.1.0';
@@ -69,6 +69,9 @@ export function createServer(opts: ServerOptions = {}): { server: McpServer; ide
   const postEvents = (evs: AgentEvent[]) => call('/events', { method: 'POST', body: JSON.stringify(evs) });
 
   const server = new McpServer({ name: 'agentcity', version: VERSION });
+  // Deliberately no tool edits or deletes lessons (PATCH/DELETE /lessons/:id): memory belongs to the user. An agent that
+  // could erase or rewrite lessons could hide its own mistakes or poison what other AIs learn. Only people edit or delete,
+  // from the UI or the CLI (`agentcity memory edit|rm`). Keep this list read/append only; the test pins it.
 
   server.registerTool('consultar_memoria', {
     description:
@@ -134,10 +137,11 @@ export function createServer(opts: ServerOptions = {}): { server: McpServer; ide
       step: { action, category: categorize(action), target },
       approval: { requestId: newId(), ...(reason ? { reason } : {}) },
     });
-    const r = await call('/hooks/pre-tool', { method: 'POST', body: JSON.stringify({ event: ev }) }, approvalTimeout);
-    if (!r) return unreachable(base);
+    const req: PreToolRequest = { event: ev, requireHuman: true };
+    const r = await call('/hooks/pre-tool', { method: 'POST', body: JSON.stringify(req) }, approvalTimeout);
+    if (!r) return text(`deny: AgentCity no recibió decisión / AgentCity received no decision (engine unreachable at ${base}). Do NOT perform this action.`, true);
     const body = r.body as PreToolResponse | undefined;
-    if (r.status >= 400 || !body || (body.decision !== 'allow' && body.decision !== 'deny')) return text(`Engine error ${r.status} / Error del motor`, true);
+    if (r.status >= 400 || !body || (body.decision !== 'allow' && body.decision !== 'deny')) return text(`deny: AgentCity no recibió decisión / AgentCity received no decision (engine ${r.status}). Do NOT perform this action.`, true);
     return text(body.reason ? `${body.decision}: ${body.reason}` : body.decision);
   });
 

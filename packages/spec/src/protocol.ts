@@ -26,11 +26,17 @@
  *   POST /sessions/:id/export/otel    body: { endpoint?: string } -> { spans: number }  (explicit, user-triggered)
  *   POST /sessions/:id/share/github   body: { pr: number } -> { url: string; markdown: string }  (404 unless GitHub is enabled)
  *
+ * Editable memory and audit (protocol 0.3, additive):
+ *   PATCH  /lessons/:id               body: LessonPatch -> Lesson  (evidence/verified never change; emits lesson.write {edited:true})
+ *   DELETE /lessons/:id               -> { ok: true }          (hard delete; emits metric 'lesson.deleted'). Not exposed over MCP.
+ *   GET    /audit?from=&to=&session=&format=json|jsonl|csv -> AuditRow[] (json) | JSONL | CSV   (hash-chained, local only)
+ *   GET    /audit/verify              -> AuditVerifyResult
+ *
  * WebSocket at /ws: server pushes ServerMessage; client may send ClientMessage.
  */
 import type { AgentEvent } from './schema.js';
 
-export const PROTOCOL_VERSION = '0.2';
+export const PROTOCOL_VERSION = '0.4';
 export const DEFAULT_PORT = 4317;
 export const DEFAULT_HOST = '127.0.0.1';
 /** Hooks must finish fast when the engine is down. */
@@ -54,10 +60,22 @@ export type Policy = {
   enabled?: boolean;
 };
 
-export type PreToolRequest = { event: AgentEvent };
+export type PreToolRequest = {
+  event: AgentEvent;
+  /**
+   * Protocol 0.4. true = an explicit approval request (SDK requestApproval, MCP pedir_aprobacion, LangGraph/CrewAI
+   * requireApprovalFor, Copilot tool): a human must decide. The engine turns a policy 'allow' into 'ask'; a policy
+   * 'deny' still denies. Absent/false = a hook's ordinary pre-tool check, decided by policies as before.
+   */
+  requireHuman?: boolean;
+};
 export type PreToolResponse = { decision: 'allow' | 'deny'; reason?: string; requestId?: string; policyId?: string };
 
-export type PendingApproval = { requestId: string; event: AgentEvent; createdAt: string; policyId?: string };
+export type PendingApproval = {
+  requestId: string; event: AgentEvent; createdAt: string; policyId?: string;
+  /** Protocol 0.4: why a human is asked (e.g. the agent explicitly requested approval). */
+  reason?: string;
+};
 export type ApprovalDecision = { decision: 'allow' | 'deny'; by?: string; reason?: string };
 
 export type SessionSummary = {
@@ -98,6 +116,38 @@ export type LessonInput = {
   /** Must be true: only verified lessons are stored (principle 5). */
   verified: boolean;
 };
+
+/** PATCH /lessons/:id. Only these fields are editable; `project: null` clears it. */
+export type LessonPatch = { text?: string; tags?: string[]; project?: string | null };
+
+/** Who took an approval decision: a person (UI, CLI, Slack...), a policy, or AgentCity itself (timeout, pause, prune). */
+export type AuditActor = 'human' | 'policy' | 'auto';
+/** One row of the append-only audit log (~/.agentcity/audit.jsonl), derived from an event. */
+export type AuditRow = {
+  seq: number;
+  ts: string;
+  eventId: string;
+  sessionId: string;
+  tool: string;
+  agentId: string;
+  kind: string;
+  action?: string;
+  category?: string;
+  /** Redacted and truncated to 300 chars. */
+  target?: string;
+  status?: string;
+  decision?: 'allow' | 'deny';
+  decidedBy?: string;
+  actor?: AuditActor;
+  reason?: string;
+  costUsd?: number;
+  /** sha256 of the previous row ('0' x 64 for the first one). */
+  prevHash: string;
+  /** sha256(prevHash + canonical JSON of the row without `hash`). */
+  hash: string;
+};
+export type AuditFormat = 'json' | 'jsonl' | 'csv';
+export type AuditVerifyResult = { ok: boolean; rows: number; head?: string; brokenAt?: number; reason?: string };
 
 export type ServerMessage =
   | { type: 'hello'; health: HealthResponse; sessions: SessionSummary[]; approvals: PendingApproval[]; recent: AgentEvent[] }

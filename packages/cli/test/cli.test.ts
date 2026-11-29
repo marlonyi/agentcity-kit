@@ -65,6 +65,15 @@ describe('start', () => {
     expect(got).toEqual({ port: 5000, home: ctx.home, staticDir: '/static' });
     expect(out.join('\n')).toContain('http://127.0.0.1:5000');
   });
+  it('shows a friendly error when another engine owns the home', async () => {
+    const { ctx, out } = tmpCtx();
+    const code = await start(ctx, {}, {
+      startEngine: async () => { throw Object.assign(new Error('locked'), { code: 'ENGINE_LOCKED', pid: 42, lockPort: 4317 }); },
+      staticDir: null, wait: false,
+    });
+    expect(code).toBe(1);
+    expect(out.join('\n')).toMatch(/pid 42.*4317/);
+  });
 });
 
 describe('engine commands', () => {

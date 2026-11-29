@@ -1,4 +1,4 @@
-import type { AgentEvent, Lesson, LessonInput } from '@agentcity/spec';
+import type { AgentEvent, Lesson, LessonInput, LessonPatch } from '@agentcity/spec';
 import { deriveTimeline } from './derive.js';
 import { getCurrentClient, type EngineClient } from './connection.js';
 import { agentCityStore, type AgentCityStore } from './store.js';
@@ -102,6 +102,44 @@ export async function sendLessonFeedback(id: string, helped: boolean, d: Deps = 
   } catch {
     /* keep UI stable */
   }
+}
+
+/** Inline edit form state. Evidence and verified are not editable (principle 5). */
+export type LessonEditDraft = { text: string; tags: string; project: string };
+
+export function lessonToEditDraft(l: Lesson): LessonEditDraft {
+  return { text: l.text, tags: l.tags.join(', '), project: l.project ?? '' };
+}
+
+/** Only the fields that changed. Empty text is a problem; empty project clears it (null). */
+export function editDraftToPatch(l: Lesson, d: LessonEditDraft): LessonPatch | 'text' | null {
+  const text = d.text.trim();
+  if (!text) return 'text';
+  const tags = [...new Set(d.tags.split(',').map((t) => t.trim()).filter(Boolean))];
+  const project = d.project.trim();
+  const patch: LessonPatch = {};
+  if (text !== l.text) patch.text = text;
+  if (JSON.stringify(tags) !== JSON.stringify(l.tags)) patch.tags = tags;
+  if (project !== (l.project ?? '')) patch.project = project || null;
+  return Object.keys(patch).length ? patch : null;
+}
+
+/** PATCH /lessons/:id and updates the store. Throws with the engine error message. */
+export async function editLesson(id: string, patch: LessonPatch, d: Deps = {}): Promise<Lesson> {
+  const { store, client } = deps(d);
+  if (!client?.updateLesson) throw new Error('engine unavailable');
+  const lesson = await client.updateLesson(id, patch);
+  store.getState().upsertLesson(lesson);
+  return lesson;
+}
+
+/** DELETE /lessons/:id (hard delete) and removes it from the store. Throws with the engine error message. */
+export async function deleteLesson(id: string, d: Deps = {}): Promise<void> {
+  const { store, client } = deps(d);
+  if (!client?.deleteLesson) throw new Error('engine unavailable');
+  await client.deleteLesson(id);
+  const s = store.getState();
+  s.setLessons(s.lessons.filter((l) => l.id !== id), s.lessonsStatus);
 }
 
 /** GET /sessions into the store (without changing the selection). */

@@ -14,6 +14,10 @@ export type Store = {
   addLesson(l: Lesson): void;
   updateLesson(l: Lesson): void;
   getLesson(id: string): Lesson | undefined;
+  /** Hard delete. Returns false if the lesson did not exist. */
+  deleteLesson(id: string): boolean;
+  /** Every stored event in arrival order (audit log backfill). */
+  allEvents(): AgentEvent[];
   searchLessons(q?: string, project?: string): Lesson[];
   close(): void;
 };
@@ -84,6 +88,8 @@ function sqliteStore(home: string, db: Db): Store {
       'ON CONFLICT(id) DO UPDATE SET text=excluded.text, project=excluded.project, tags=excluded.tags, score=excluded.score, uses=excluded.uses, data=excluded.data',
   );
   const getLesson = db.prepare('SELECT data FROM lessons WHERE id = ?');
+  const delLesson = db.prepare('DELETE FROM lessons WHERE id = ?');
+  const selAll = db.prepare('SELECT data FROM events ORDER BY seq');
   const allLessons = db.prepare('SELECT data FROM lessons ORDER BY score DESC, uses DESC');
   const searchLessons = db.prepare(
     "SELECT data FROM lessons WHERE (text LIKE @q ESCAPE '!' OR tags LIKE @q ESCAPE '!') ORDER BY score DESC, uses DESC",
@@ -105,6 +111,8 @@ function sqliteStore(home: string, db: Db): Store {
     sessions: () => rows(allSess.all()).map((d) => JSON.parse(d) as SessionSummary),
     addLesson: putLesson,
     updateLesson: putLesson,
+    deleteLesson: (id) => delLesson.run(id).changes > 0,
+    allEvents: () => rows(selAll.all()).map((d) => JSON.parse(d) as AgentEvent),
     getLesson(id) {
       const r = getLesson.get(id) as { data: string } | undefined;
       return r ? (JSON.parse(r.data) as Lesson) : undefined;
@@ -140,6 +148,8 @@ function memoryStore(home: string): Store {
     addLesson: (l) => void lessons.set(l.id, l),
     updateLesson: (l) => void lessons.set(l.id, l),
     getLesson: (id) => lessons.get(id),
+    deleteLesson: (id) => lessons.delete(id),
+    allEvents: () => [...events],
     searchLessons: (q, project) => [...lessons.values()].filter((l) => lessonMatches(l, q, project)).sort(byScore),
     close: () => undefined,
   };

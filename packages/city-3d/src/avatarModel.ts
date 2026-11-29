@@ -179,3 +179,16 @@ export const LOCK_PARTS: Part[] = [
   P(GEO.halfTorus, '#b8bec8', [0, 0.1, 0], [0.22, 0.22, 0.4]),
   P(GEO.box, '#3a1214', [0, 0, 0], [0.05, 0.08, 0.13]),
 ];
+
+const headCache = new Map<string, THREE.BufferGeometry>();
+/** Saver mode: head and eyes in one mesh (no blinking, one draw call less per avatar). Cached per look. */
+export function avatarHeadWithEyes(spec: AvatarSpec): THREE.BufferGeometry {
+  const key = JSON.stringify(spec);
+  let g = headCache.get(key);
+  if (!g) {
+    const parts = avatarParts(spec);
+    g = mergeParts([...parts.head, ...within(T([...PIVOTS.eyes]), parts.eyes)]);
+    headCache.set(key, g);
+  }
+  return g;
+}

@@ -8,6 +8,8 @@ Commands:
   start [--port N] [--open] start the local engine (and the web UI if available)
   status                    engine health, sessions and pending approvals
   memory list | search <q> | add <text> --evidence <e> [--project p] [--tag t]
+  memory edit <id> [--text t] [--tags a,b] [--project p] | rm <id> [--yes]   (evidence is never editable)
+  audit export [--from d] [--to d] [--session id] [--format json|jsonl|csv] [--out file] | verify
   policy list | add --decision allow|deny|ask [--action re] [--category c] [--target re] [--description d] | rm <id>
   approve <id> | deny <id> [--reason r]
   uninstall                 restore the most recent backups exactly
@@ -55,6 +57,19 @@ Commands:
   off: 'off',
   shared: 'Comment posted: {0}',
   exported: 'Exported {0} spans.',
+  confirmLessonRm: 'Delete lesson {0} permanently? [y/N]',
+  cancelled: 'Cancelled. Nothing was deleted.',
+  lessonRemoved: 'Lesson {0} deleted.',
+  auditOk: 'Audit chain OK: {0} rows, head {1}',
+  auditBroken: 'Audit chain BROKEN at row {0}: {1}',
+  auditWritten: 'Audit written to {0}',
+  'auditReason.invalid JSON': 'corrupt row (invalid JSON)',
+  'auditReason.sequence gap or reorder': 'missing or reordered rows',
+  'auditReason.prevHash mismatch': 'link to the previous row does not match',
+  'auditReason.content hash mismatch': 'row content was modified',
+  'auditReason.log truncated': 'log truncated (rows missing compared to the anchor)',
+  'auditReason.anchor mismatch': 'log head does not match the saved anchor',
+  engineLocked: 'Another AgentCity engine is already using {0} (pid {1}, port {2}). Stop it or use it: agentcity status',
 };
 type Messages = typeof en;
 
@@ -66,6 +81,8 @@ Comandos:
   start [--port N] [--open] arranca el motor local (y la UI web si está disponible)
   status                    salud del motor, sesiones y aprobaciones pendientes
   memory list | search <q> | add <texto> --evidence <e> [--project p] [--tag t]
+  memory edit <id> [--text t] [--tags a,b] [--project p] | rm <id> [--yes]   (la evidencia nunca se edita)
+  audit export [--from d] [--to d] [--session id] [--format json|jsonl|csv] [--out archivo] | verify
   policy list | add --decision allow|deny|ask [--action re] [--category c] [--target re] [--description d] | rm <id>
   approve <id> | deny <id> [--reason r]
   uninstall                 restaura exactamente los backups más recientes
@@ -113,6 +130,19 @@ Comandos:
   off: 'no',
   shared: 'Comentario publicado: {0}',
   exported: 'Exportados {0} spans.',
+  confirmLessonRm: '¿Borrar la lección {0} para siempre? [s/N]',
+  cancelled: 'Cancelado. No se borró nada.',
+  lessonRemoved: 'Lección {0} borrada.',
+  auditOk: 'Cadena de auditoría correcta: {0} filas, cabeza {1}',
+  auditBroken: 'Cadena de auditoría ROTA en la fila {0}: {1}',
+  auditWritten: 'Auditoría escrita en {0}',
+  'auditReason.invalid JSON': 'fila corrupta (JSON no válido)',
+  'auditReason.sequence gap or reorder': 'filas que faltan o reordenadas',
+  'auditReason.prevHash mismatch': 'el enlace con la fila anterior no coincide',
+  'auditReason.content hash mismatch': 'el contenido de la fila fue modificado',
+  'auditReason.log truncated': 'log truncado (faltan filas respecto al ancla)',
+  'auditReason.anchor mismatch': 'la cabeza del log no coincide con el ancla guardada',
+  engineLocked: 'Otro engine de AgentCity ya usa {0} (pid {1}, puerto {2}). Detenlo o úsalo: agentcity status',
 };
 
 export function detectLang(env: NodeJS.ProcessEnv = process.env): Lang {
@@ -121,6 +151,7 @@ export function detectLang(env: NodeJS.ProcessEnv = process.env): Lang {
 }
 
 export type Key = keyof Messages;
+export const isKey = (k: string): k is Key => Object.prototype.hasOwnProperty.call(en, k);
 export function makeT(lang: Lang): (k: Key, ...args: (string | number)[]) => string {
   const m = lang === 'es' ? es : en;
   return (k, ...args) => m[k].replace(/\{(\d+)\}/g, (_, i: string) => String(args[Number(i)] ?? ''));

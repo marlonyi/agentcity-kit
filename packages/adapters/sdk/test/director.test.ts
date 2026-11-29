@@ -78,6 +78,7 @@ describe('createDirector', () => {
     expect(ran).toBe(false);
     expect(r.pruned).toEqual([{ id: '1', reason: 'approval denied' }]);
     expect(fake.preTool).toHaveLength(1);
+    expect(fake.preTool[0]).toMatchObject({ requireHuman: true });
   });
 
   it('falls back to another specialist by quality', async () => {

@@ -8,7 +8,9 @@ import { RING_CATEGORIES, STATIONS, layoutSpots, shortTarget, stationForCategory
 import { BusContext, LabelLayer, createBus, useBus } from './bus.js';
 import { Avatar } from './Avatar.js';
 import { ControlTower, Station, type StationState } from './Buildings.js';
-import { Clouds, Envelopes, Footprints, Ground, Lamps, Lighting, Shadows, Trees } from './World.js';
+import { Clouds, Envelopes, Footprints, Ground, Lamps, Lighting, Shadows, Snow, Trees } from './World.js';
+import { LookContext, resolveCityTheme, type CityTheme, type CityThemeInput } from './theme.js';
+import { FrameCap, useQuality } from './quality.js';
 import { DebugStats } from './DebugStats.js';
 import { nightness } from './daynight.js';
 import { bubbleText } from './speech.js';
@@ -215,18 +217,24 @@ function stationStates(agents: readonly CityAgent[]): Record<string, StationStat
 }
 
 /** Everything drawn inside the canvas except camera/controls (exported for scene tests). */
-export function CityWorld({ agents, pendingApprovals, lang, m, reduced, night, selectedAgentId, onSelectAgent }: {
+export function CityWorld({ agents, pendingApprovals, lang, m, reduced, night, selectedAgentId, onSelectAgent, theme, saver = false }: {
   agents: CityAgent[]; pendingApprovals: number; lang: CityLang; m: CityMessages; reduced: boolean; night: number;
   selectedAgentId?: string; onSelectAgent?(id: string): void;
+  /** Theme id or object (default `pueblo`); `saver` = energy-saving scene (no clouds, footprints or particles). */
+  theme?: CityTheme | CityThemeInput | string; saver?: boolean;
 }): ReactNode {
   const stations = useMemo(() => stationStates(agents), [agents]);
-  return <>
-      <Lighting night={night} />
+  const resolved = useMemo(() => resolveCityTheme(theme), [theme]);
+  const look = useMemo(() => ({ theme: resolved, saver }), [resolved, saver]);
+  const dusk = Math.max(night, Math.min(1, Math.max(0, resolved.palette.minNight ?? 0)));
+  return <LookContext.Provider value={look}>
+      <Lighting night={dusk} />
       <Ground />
       <Trees />
       <Lamps />
-      <Clouds reduced={reduced} />
-      <Footprints />
+      {!saver && resolved.decor.clouds && <Clouds reduced={reduced} />}
+      {!saver && resolved.decor.particles === 'snow' && <Snow reduced={reduced} />}
+      {!saver && <Footprints />}
       <Envelopes />
       {RING_CATEGORIES.map((c) => (
         <Station key={c} category={c} label={m.stations[c]} state={stations[c]!} reduced={reduced} />
@@ -234,7 +242,7 @@ export function CityWorld({ agents, pendingApprovals, lang, m, reduced, night, s
       <ControlTower pending={pendingApprovals} reduced={reduced} m={m} />
       <Agents agents={agents} selectedAgentId={selectedAgentId} onSelectAgent={onSelectAgent} reduced={reduced} lang={lang} m={m} />
       <Shadows />
-  </>;
+  </LookContext.Provider>;
 }
 
 /**
@@ -242,11 +250,13 @@ export function CityWorld({ agents, pendingApprovals, lang, m, reduced, night, s
  * (someone walking or working, approvals pending, footprints fading, camera moving). An idle city draws 0 frames.
  */
 export function City({
-  agents, pendingApprovals = 0, lang = 'es', onSelectAgent, selectedAgentId, focusAgentId, timeOfDay = 'auto', debugStats = false,
+  agents, pendingApprovals = 0, lang = 'es', onSelectAgent, selectedAgentId, focusAgentId, timeOfDay = 'auto', debugStats = false, theme, quality = 'auto',
 }: CityProps): ReactNode {
   const m = messages(lang);
   const reduced = usePrefersReducedMotion();
   const night = useNight(timeOfDay);
+  const q = useQuality(quality);
+  const saver = q === 'saver';
   const labels = useRef<HTMLDivElement>(null);
   const stats = useRef<HTMLDivElement>(null);
   const controls = useRef<OrbitControlsImpl | null>(null);
@@ -260,14 +270,17 @@ export function City({
     return undefined;
   }, [agents, focusPublic]);
   return (
-    <div style={{ position: 'relative', width: '100%', height: '100%', background: '#0e1524' }} role="region" aria-label={m.ariaLabel}>
-      <Canvas frameloop="demand" dpr={[1, 1.5]} gl={{ antialias: true, powerPreference: 'low-power' }}
+    <div style={{ position: 'relative', width: '100%', height: '100%', background: '#0e1524' }} role="region" aria-label={m.ariaLabel}
+      data-city-theme={typeof theme === 'string' ? theme : theme?.id ?? 'pueblo'} data-city-quality={q}>
+      {/* gl options are fixed at creation: switching quality remounts the canvas */}
+      <Canvas key={q} frameloop="demand" dpr={saver ? 1 : [1, 1.5]} gl={{ antialias: !saver, powerPreference: 'low-power' }}
         camera={{ position: OVERVIEW_POS.toArray() as Vec3, fov: 45 }} flat
         onPointerMissed={() => { document.body.style.cursor = ''; }}>
         <LabelLayer.Provider value={labels}>
           <BusContext.Provider value={bus}>
+            {saver && <FrameCap fps={30} />}
             <CityWorld agents={agents} pendingApprovals={pendingApprovals} lang={lang} m={m} reduced={reduced} night={night}
-              selectedAgentId={selectedAgentId} onSelectAgent={onSelectAgent} />
+              selectedAgentId={selectedAgentId} onSelectAgent={onSelectAgent} theme={theme} saver={saver} />
             {debugStats && <DebugStats target={stats} m={m} />}
             <CameraRig focusId={focusId} reduced={reduced} controls={controls} />
             <OrbitControls ref={controls} enablePan={false} minDistance={4} maxDistance={40} minPolarAngle={0.3}

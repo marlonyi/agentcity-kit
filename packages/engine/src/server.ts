@@ -12,6 +12,8 @@ import { createPolicyEngine, isPolicyArray, loadPolicies, savePolicies } from '.
 import { createStore, type Store } from './store.js';
 import { createSnapshotter } from './snapshots.js';
 import { createTimeTravelRoutes } from './timetravel.js';
+import { auditRoute, createAuditLog } from './audit.js';
+import { createLessonRoutes } from './lessons.js';
 import { createIntegrations, type IntegrationDeps } from './integrations/index.js';
 
 export const ENGINE_VERSION = '0.1.0';
@@ -34,6 +36,74 @@ class HttpError extends Error {
   constructor(public status: number, message: string) {
     super(message);
   }
+}
+
+export const LOCK_FILE = 'engine.lock';
+
+/** Another live engine already owns this home directory. */
+export class EngineLockedError extends Error {
+  readonly code = 'ENGINE_LOCKED';
+  constructor(public pid: number, public lockPort: number | undefined, public home: string) {
+    super(`otro engine ya usa este directorio (pid ${pid}, puerto ${lockPort ?? '?'}): ${home}`);
+  }
+}
+
+const pidAlive = (pid: number): boolean => {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (e) {
+    return (e as NodeJS.ErrnoException).code === 'EPERM'; // exists but not ours
+  }
+};
+
+/** Creates ~/.agentcity/engine.lock with 'wx'; replaces it if its pid is dead. Returns an updater and a releaser. */
+function acquireLock(home: string, port: number): { setPort(p: number): void; release(): void } {
+  const file = path.join(home, LOCK_FILE);
+  fs.mkdirSync(home, { recursive: true });
+  const body = (p: number): string => JSON.stringify({ pid: process.pid, port: p, startedAt: new Date().toISOString() });
+  for (let attempt = 0; ; attempt++) {
+    try {
+      fs.writeFileSync(file, body(port), { flag: 'wx' });
+      break;
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== 'EEXIST' || attempt > 2) throw e;
+      let cur: { pid?: number; port?: number } = {};
+      try {
+        cur = JSON.parse(fs.readFileSync(file, 'utf8')) as typeof cur;
+      } catch {
+        // unreadable lock: treat as stale
+      }
+      if (typeof cur.pid === 'number' && cur.pid !== process.pid && pidAlive(cur.pid)) throw new EngineLockedError(cur.pid, cur.port, home);
+      if (cur.pid === process.pid) throw new EngineLockedError(cur.pid, cur.port, home);
+      try {
+        fs.unlinkSync(file); // stale lock
+      } catch {
+        // raced with another remover
+      }
+    }
+  }
+  let released = false;
+  return {
+    setPort(p) {
+      try {
+        fs.writeFileSync(file, body(p));
+      } catch {
+        // best effort
+      }
+    },
+    release() {
+      if (released) return;
+      released = true;
+      try {
+        const cur = JSON.parse(fs.readFileSync(file, 'utf8')) as { pid?: number };
+        if (cur.pid === process.pid) fs.unlinkSync(file);
+      } catch {
+        // already gone
+      }
+    },
+  };
 }
 
 const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
@@ -65,12 +135,27 @@ const MIME: Record<string, string> = {
 type Pending = { approval: PendingApproval; resolve: (d: ApprovalDecision) => void; timer: NodeJS.Timeout };
 type Waiter = { resolve: (resumed: boolean) => void; timer?: NodeJS.Timeout };
 const CLIENT_GONE = 'client disconnected';
+const EXPLICIT_REASON = 'the agent explicitly requested human approval';
 
 export async function startEngine(opts: EngineOptions = {}): Promise<EngineHandle> {
   const home = agentcityHome(opts.home);
   const timeoutMs = opts.approvalTimeoutMs ?? APPROVAL_TIMEOUT_MS;
+  const port = opts.port ?? (Number(process.env.AGENTCITY_PORT) || DEFAULT_PORT);
+  const lock = acquireLock(home, port);
+  try {
+    return await startLocked(opts, home, timeoutMs, port, lock);
+  } catch (err) {
+    lock.release();
+    throw err;
+  }
+}
+
+async function startLocked(
+  opts: EngineOptions, home: string, timeoutMs: number, port: number, lock: { setPort(p: number): void; release(): void },
+): Promise<EngineHandle> {
   const store: Store = createStore(home, { forceMemory: opts.forceMemoryStore });
   const snapshots = createSnapshotter(home, { forceMemory: opts.forceMemoryStore });
+  const audit = createAuditLog(home, () => store.allEvents()); // append-only, hash-chained (~/.agentcity/audit.jsonl)
   const policies = createPolicyEngine(loadPolicies(home));
   let boundPort = 0;
   const integrations = createIntegrations({ home, port: () => boundPort, sessionEvents: (id) => store.sessionEvents(id) }, opts.integrations);
@@ -120,6 +205,7 @@ export async function startEngine(opts: EngineOptions = {}): Promise<EngineHandl
     const ev = redactDeep(r.event);
     try {
       if (!store.addEvent(ev)) return ev; // duplicate id: already known
+      audit.append(ev);
       recent.push(ev);
       if (recent.length > RECENT) recent.splice(0, recent.length - RECENT);
       updateSession(ev);
@@ -211,7 +297,9 @@ export async function startEngine(opts: EngineOptions = {}): Promise<EngineHandl
 
   const preTool = async (body: unknown, signal?: AbortSignal): Promise<PreToolResponse> => {
     const deadline = Date.now() + timeoutMs; // single deadline for pause + approval
-    const raw = body && typeof body === 'object' && 'event' in body ? (body as { event: unknown }).event : body;
+    const wrapped = body && typeof body === 'object' && 'event' in body;
+    const raw = wrapped ? (body as { event: unknown }).event : body;
+    const requireHuman = wrapped && (body as { requireHuman?: unknown }).requireHuman === true;
     const ev = ingest(raw);
     if (!ev) throw new HttpError(400, 'invalid event');
     const finish = (decision: 'allow' | 'deny', requestId: string, reason?: string, by?: string, policyId?: string): PreToolResponse => {
@@ -225,7 +313,10 @@ export async function startEngine(opts: EngineOptions = {}): Promise<EngineHandl
     }
     const node = prunedMatch(ev);
     if (node) return finish('deny', newId(), `pruned: ${node.label}`, 'agentcity');
-    const { decision, policyId } = policies.evaluate(ev);
+    const evaluated = policies.evaluate(ev);
+    const policyId = evaluated.policyId;
+    // Protocol 0.4: an explicit approval request turns a policy 'allow' into 'ask'; 'deny' still denies.
+    const decision = requireHuman && evaluated.decision === 'allow' ? 'ask' : evaluated.decision;
     if (decision === 'allow') return { decision: 'allow', ...(policyId ? { policyId } : {}) };
     if (decision === 'deny') return finish('deny', newId(), `policy: ${policyId ?? 'deny'}`, 'policy', policyId);
     if (signal?.aborted) return finish('deny', newId(), CLIENT_GONE, 'agentcity', policyId);
@@ -233,7 +324,10 @@ export async function startEngine(opts: EngineOptions = {}): Promise<EngineHandl
     if (remaining <= 0) return finish('deny', newId(), 'timeout', 'agentcity', policyId);
     const requestId = newId();
     const onAbort = (): void => void decide(requestId, { decision: 'deny', by: 'agentcity', reason: CLIENT_GONE });
-    const approval: PendingApproval = { requestId, event: ev, createdAt: new Date().toISOString(), ...(policyId ? { policyId } : {}) };
+    const approval: PendingApproval = {
+      requestId, event: ev, createdAt: new Date().toISOString(), ...(policyId ? { policyId } : {}),
+      ...(requireHuman ? { reason: EXPLICIT_REASON } : {}),
+    };
     const d = await new Promise<ApprovalDecision>((resolve) => {
       pending.set(requestId, {
         approval,
@@ -241,7 +335,7 @@ export async function startEngine(opts: EngineOptions = {}): Promise<EngineHandl
         timer: setTimeout(() => decide(requestId, { decision: 'deny', by: 'agentcity', reason: 'timeout' }), remaining),
       });
       signal?.addEventListener('abort', onAbort, { once: true });
-      engineEvent(ev, 'approval.request', { approval: { requestId } });
+      engineEvent(ev, 'approval.request', { approval: { requestId, ...(requireHuman ? { reason: EXPLICIT_REASON } : {}) } });
       broadcast({ type: 'approval.pending', approval });
       integrations.onApprovalPending(approval);
     });
@@ -294,6 +388,8 @@ export async function startEngine(opts: EngineOptions = {}): Promise<EngineHandl
     store.updateLesson(next);
     return next;
   };
+
+  const lessonRoutes = createLessonRoutes({ store, emit: (ev) => void ingest(ev) });
 
   const timeTravel = createTimeTravelRoutes({
     snapshots,
@@ -364,7 +460,7 @@ export async function startEngine(opts: EngineOptions = {}): Promise<EngineHandl
       if (!originOk(origin)) return send(res, 403, { error: 'origin not allowed' });
       res.setHeader('access-control-allow-origin', origin);
       res.setHeader('vary', 'origin');
-      res.setHeader('access-control-allow-methods', 'GET, POST, PUT, OPTIONS');
+      res.setHeader('access-control-allow-methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
       res.setHeader('access-control-allow-headers', 'content-type');
     }
     if (req.method === 'OPTIONS') {
@@ -427,6 +523,14 @@ export async function startEngine(opts: EngineOptions = {}): Promise<EngineHandl
     if (m === 'POST' && (mm = p.match(/^\/lessons\/([^/]+)\/feedback$/))) {
       return send(res, 200, lessonFeedback(param(mm), await readBody(req)));
     }
+    const lr = await lessonRoutes(m, p, () => readBody(req));
+    if (lr) return send(res, lr.status, lr.data);
+    const ar = auditRoute(audit, m, p, url.searchParams);
+    if (ar) {
+      res.writeHead(ar.status, { 'content-type': ar.contentType });
+      res.end(ar.body);
+      return;
+    }
     const tt = await timeTravel(m, p, () => readBody(req));
     if (tt) return send(res, tt.status, tt.data);
     const ir = await integrations.route(m, p, () => readBody(req));
@@ -475,7 +579,6 @@ export async function startEngine(opts: EngineOptions = {}): Promise<EngineHandl
     ws.on('error', () => clients.delete(ws));
   });
 
-  const port = opts.port ?? (Number(process.env.AGENTCITY_PORT) || DEFAULT_PORT);
   try {
     await new Promise<void>((resolve, reject) => {
       server.once('error', reject);
@@ -486,12 +589,14 @@ export async function startEngine(opts: EngineOptions = {}): Promise<EngineHandl
     });
   } catch (err) {
     store.close();
+    snapshots.close();
     throw err;
   }
   const addr = server.address();
   const actualPort = typeof addr === 'object' && addr ? addr.port : port;
   origins = allowedOrigins(actualPort);
   boundPort = actualPort;
+  lock.setPort(actualPort);
 
   return {
     port: actualPort,
@@ -505,6 +610,7 @@ export async function startEngine(opts: EngineOptions = {}): Promise<EngineHandl
       await new Promise<void>((r) => server.close(() => r()));
       store.close();
       snapshots.close();
+      lock.release();
     },
   };
 }

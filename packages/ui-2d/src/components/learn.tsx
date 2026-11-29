@@ -4,8 +4,9 @@ import {
   PLAYBACK_SPEEDS, createReplayPlayer, formatDuration, formatUsd, getCurrentClient, lessonDraftProblems, memoryMetrics,
   openReplay, refreshLessons, refreshSessions, selectAllSelectedEvents, selectReplay, selectSelectedSession,
   sendLessonFeedback, sessionCardMarkdown, sessionsOf, shareSessionGithub, submitLesson, summarizeSession, integrationActive,
-  refreshIntegrations, type LessonDraft,
+  refreshIntegrations, deleteLesson, editDraftToPatch, editLesson, lessonToEditDraft, type LessonDraft, type LessonEditDraft,
 } from '@agentcity/ui-core';
+import type { Lesson } from '@agentcity/spec';
 import { useCtx, useSel, useT } from '../context.js';
 import { sessionCardPng } from '../card-image.js';
 import { AgentList, CheckpointTicks, IntentMap, Timeline } from './parts.js';
@@ -66,42 +67,112 @@ export function LessonList() {
         </label>
         <button type="submit" className="ac-btn">{tr('memory.searchBtn')}</button>
       </form>
-      <p className="ac-muted ac-help">{tr('memory.noDelete')}</p>
+      <p className="ac-muted ac-help">{tr('memory.editHelp')}</p>
       <div aria-live="polite">
         {status === 'loading' ? <p className="ac-muted">{tr('memory.loading')}</p> : null}
         {status === 'error' ? <p className="ac-err">{tr('memory.error')}</p> : null}
         {status !== 'loading' && lessons.length === 0 ? <p className="ac-muted">{tr('memory.empty')}</p> : null}
       </div>
       <ul className="ac-list ac-lessons">
-        {lessons.map((l) => {
-          // Defence in depth: the engine already filters, but never render a raw secret.
-          const text = redactSecrets(l.text);
-          return (
-          <li key={l.id} className="ac-item ac-lesson" data-testid={`lesson-${l.id}`}>
-            <p className="ac-lesson-text">{text}</p>
-            <dl className="ac-dl">
-              <dt>{tr('memory.source')}</dt>
-              <dd>{l.source.tool}{l.source.sessionId ? ` · ${tr('memory.session', { id: l.source.sessionId })}` : ''}{l.source.agentId ? ` · ${l.source.agentId}` : ''}</dd>
-              <dt>{tr('memory.evidence')}</dt>
-              <dd><code>{redactSecrets(l.evidence)}</code></dd>
-              <dt>{tr('memory.score')}</dt>
-              <dd>{l.score}</dd>
-              <dt>{tr('memory.uses')}</dt>
-              <dd>{l.uses}</dd>
-            </dl>
-            <div className="ac-row">
-              {l.tags.map((tag) => <span key={tag} className="ac-badge">{tag}</span>)}
-              <span className="ac-grow" />
-              <button type="button" className="ac-btn ac-btn-small" aria-label={tr('memory.helpedLabel', { text })}
-                onClick={() => void sendLessonFeedback(l.id, true, deps)}>{tr('memory.helped')}</button>
-              <button type="button" className="ac-btn ac-btn-small" aria-label={tr('memory.notHelpedLabel', { text })}
-                onClick={() => void sendLessonFeedback(l.id, false, deps)}>{tr('memory.notHelped')}</button>
-            </div>
-          </li>
-          );
-        })}
+        {lessons.map((l) => <LessonItem key={l.id} lesson={l} />)}
       </ul>
     </section>
+  );
+}
+
+type ItemMode = 'view' | 'edit' | 'confirm-delete';
+
+/** One lesson: view, inline edit form (text, tags, project) or explicit delete confirmation. */
+export function LessonItem({ lesson: l }: { lesson: Lesson }) {
+  const tr = useT();
+  const deps = useDeps();
+  const [mode, setMode] = useState<ItemMode>('view');
+  const [draft, setDraft] = useState<LessonEditDraft>(() => lessonToEditDraft(l));
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | undefined>();
+  const [busy, setBusy] = useState(false);
+  // Defence in depth: the engine already filters, but never render a raw secret.
+  const text = redactSecrets(l.text);
+  const fid = `ac-edit-${l.id.replace(/[^\w-]/g, '_')}`;
+  const startEdit = () => { setDraft(lessonToEditDraft(l)); setMsg(undefined); setMode('edit'); };
+  const save = async (e: FormEvent) => {
+    e.preventDefault();
+    const patch = editDraftToPatch(l, draft);
+    if (patch === 'text') { setMsg({ ok: false, text: tr('memory.why.text') }); return; }
+    if (patch === null) { setMsg({ ok: true, text: tr('memory.editNoChanges') }); setMode('view'); return; }
+    setBusy(true);
+    try {
+      await editLesson(l.id, patch, deps);
+      setMsg({ ok: true, text: tr('memory.edited') });
+      setMode('view');
+    } catch (err) {
+      setMsg({ ok: false, text: tr('memory.editFailed', { error: err instanceof Error ? err.message : String(err) }) });
+    } finally {
+      setBusy(false);
+    }
+  };
+  const remove = async () => {
+    setBusy(true);
+    try {
+      await deleteLesson(l.id, deps);
+    } catch (err) {
+      setBusy(false);
+      setMode('view');
+      setMsg({ ok: false, text: tr('memory.deleteFailed', { error: err instanceof Error ? err.message : String(err) }) });
+    }
+  };
+  return (
+    <li className="ac-item ac-lesson" data-testid={`lesson-${l.id}`}>
+      {mode === 'edit' ? (
+        <form className="ac-form" aria-label={tr('memory.editLabel', { text })} onSubmit={(e) => void save(e)}>
+          <label htmlFor={`${fid}-text`}>{tr('memory.text')}</label>
+          <textarea id={`${fid}-text`} className="ac-input" required rows={2} value={draft.text}
+            onChange={(e) => setDraft((d) => ({ ...d, text: e.target.value }))} />
+          <label htmlFor={`${fid}-tags`}>{tr('memory.tags')}</label>
+          <input id={`${fid}-tags`} className="ac-input" value={draft.tags} onChange={(e) => setDraft((d) => ({ ...d, tags: e.target.value }))} />
+          <label htmlFor={`${fid}-project`}>{tr('memory.project')}</label>
+          <input id={`${fid}-project`} className="ac-input" value={draft.project} onChange={(e) => setDraft((d) => ({ ...d, project: e.target.value }))} />
+          <p className="ac-muted ac-help">{tr('memory.evidenceLocked')} <code>{redactSecrets(l.evidence)}</code></p>
+          <div className="ac-row">
+            <button type="submit" className="ac-btn ac-allow" disabled={busy || !draft.text.trim()}>{tr('memory.editSave')}</button>
+            <button type="button" className="ac-btn" onClick={() => { setMode('view'); setMsg(undefined); }}>{tr('memory.editCancel')}</button>
+          </div>
+        </form>
+      ) : (
+        <>
+          <p className="ac-lesson-text">{text}</p>
+          <dl className="ac-dl">
+            <dt>{tr('memory.source')}</dt>
+            <dd>{l.source.tool}{l.source.sessionId ? ` · ${tr('memory.session', { id: l.source.sessionId })}` : ''}{l.source.agentId ? ` · ${l.source.agentId}` : ''}</dd>
+            <dt>{tr('memory.evidence')}</dt>
+            <dd><code>{redactSecrets(l.evidence)}</code></dd>
+            <dt>{tr('memory.score')}</dt>
+            <dd>{l.score}</dd>
+            <dt>{tr('memory.uses')}</dt>
+            <dd>{l.uses}</dd>
+          </dl>
+          <div className="ac-row">
+            {l.tags.map((tag) => <span key={tag} className="ac-badge">{tag}</span>)}
+            <span className="ac-grow" />
+            <button type="button" className="ac-btn ac-btn-small" aria-label={tr('memory.helpedLabel', { text })}
+              onClick={() => void sendLessonFeedback(l.id, true, deps)}>{tr('memory.helped')}</button>
+            <button type="button" className="ac-btn ac-btn-small" aria-label={tr('memory.notHelpedLabel', { text })}
+              onClick={() => void sendLessonFeedback(l.id, false, deps)}>{tr('memory.notHelped')}</button>
+            <button type="button" className="ac-btn ac-btn-small" aria-label={tr('memory.editLabel', { text })}
+              onClick={startEdit} disabled={mode === 'confirm-delete'}>{tr('memory.edit')}</button>
+            <button type="button" className="ac-btn ac-btn-small ac-deny" aria-label={tr('memory.deleteLabel', { text })}
+              onClick={() => { setMsg(undefined); setMode('confirm-delete'); }} disabled={mode === 'confirm-delete'}>{tr('memory.delete')}</button>
+          </div>
+          {mode === 'confirm-delete' ? (
+            <div role="alertdialog" aria-modal="false" aria-labelledby={`${fid}-del`} className="ac-row ac-confirm">
+              <p id={`${fid}-del`}>{tr('memory.deleteConfirm')}</p>
+              <button type="button" className="ac-btn ac-btn-small ac-deny" disabled={busy} onClick={() => void remove()}>{tr('memory.deleteYes')}</button>
+              <button type="button" className="ac-btn ac-btn-small" autoFocus onClick={() => setMode('view')}>{tr('memory.deleteNo')}</button>
+            </div>
+          ) : null}
+        </>
+      )}
+      <p role="status" className={msg?.ok === false ? 'ac-err' : 'ac-muted'}>{msg?.text ?? ''}</p>
+    </li>
   );
 }
 

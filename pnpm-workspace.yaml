@@ -7,3 +7,6 @@ allowBuilds:
   better-sqlite3: true
   sharp: false
   unrs-resolver: true
+  # Only used by `vsce package` (signing / OS keychain); not needed to build or run AgentCity.
+  '@vscode/vsce-sign': false
+  keytar: false

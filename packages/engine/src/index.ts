@@ -1,7 +1,9 @@
-export { startEngine, ENGINE_VERSION, type EngineOptions, type EngineHandle } from './server.js';
+export { startEngine, EngineLockedError, ENGINE_VERSION, type EngineOptions, type EngineHandle } from './server.js';
 export { createPolicyEngine, defaultPolicies, type PolicyEngine, type PolicyResult } from './policies.js';
 export { createStore, type Store } from './store.js';
 export { agentcityHome } from './paths.js';
 export { createSnapshotter, readSnapshot, MAX_SNAPSHOT_BYTES, type Snapshotter, type StoredChange } from './snapshots.js';
 export { planRewind, applyPlan, forkSession, TimeTravelError } from './timetravel.js';
 export { createIntegrations, sessionCardMarkdown, summarizeSession, validateTarget, maskTarget, loadIntegrations, type Integrations, type IntegrationDeps, type SessionCard } from './integrations/index.js';
+export { createAuditLog, verifyAuditLines, readAnchor, csvCell, AUDIT_ANCHOR_FILE, type AuditAnchor, formatAudit, auditFields, actorOf, hashRow, AUDIT_FILE, AUDIT_COLUMNS, GENESIS_HASH, type AuditLog, type AuditQuery } from './audit.js';
+export { createLessonRoutes, parseLessonPatch, applyLessonPatch } from './lessons.js';

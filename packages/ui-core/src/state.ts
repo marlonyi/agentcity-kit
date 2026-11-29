@@ -43,7 +43,14 @@ export type AgentCityState = {
   viewMode: ViewMode;
   /** Agent the user picked to follow (focus mode, 3D camera). */
   focusAgentId?: string;
+  /** Appearance (persisted in localStorage by the web app): city theme id, 3D quality and time of day. */
+  cityTheme: string;
+  cityQuality: CityQuality;
+  timeOfDay: TimeOfDay;
 };
+
+export type CityQuality = 'auto' | 'high' | 'saver';
+export type TimeOfDay = 'auto' | 'day' | 'night';
 
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'error';
 export type ViewMode = 'focus' | 'city';
@@ -56,5 +63,6 @@ export const MAX_EVENTS_PER_SESSION = 5000;
 
 export function initialState(lang: Lang = 'es'): AgentCityState {
   return { connection: { status: 'closed', attempts: 0 }, sessions: {}, events: {}, approvals: {}, followLive: true, cursor: null, lang, lessons: [], lessonsStatus: 'idle', playback: { playing: false, speed: 1 },
-    files: {}, filesStatus: {}, checkpoints: {}, integrations: [], integrationsStatus: 'idle', viewMode: 'focus' };
+    files: {}, filesStatus: {}, checkpoints: {}, integrations: [], integrationsStatus: 'idle', viewMode: 'focus',
+    cityTheme: 'pueblo', cityQuality: 'auto', timeOfDay: 'auto' };
 }

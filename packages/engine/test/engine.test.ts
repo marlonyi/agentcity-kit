@@ -117,6 +117,42 @@ describe('pre-tool and approvals', () => {
     expect(await get('/approvals')).toHaveLength(0);
   });
 
+  it('requireHuman turns a policy allow into a pending human approval', async () => {
+    await boot({ approvalTimeoutMs: 5000 });
+    const pending = post('/hooks/pre-tool', { requireHuman: true, event: ev({ step: { action: 'Read', category: 'read', target: 'src/a.ts' } }) });
+    const list = await waitFor(async () => {
+      const l: PendingApproval[] = await get('/approvals');
+      return l.length ? l : undefined;
+    });
+    expect(list[0]!.reason).toMatch(/explicitly requested human approval/);
+    await post(`/approvals/${list[0]!.requestId}`, { decision: 'deny', by: 'tester', reason: 'no' });
+    expect((await pending).json).toMatchObject({ decision: 'deny', requestId: list[0]!.requestId, reason: 'no' });
+    const req = ((await get('/sessions/s1/events')) as AgentEvent[]).find((e) => e.kind === 'approval.request');
+    expect(req?.approval?.reason).toMatch(/explicitly requested/);
+  });
+
+  it('requireHuman with a policy deny still denies; without the flag allow is immediate', async () => {
+    await boot({ approvalTimeoutMs: 5000 });
+    await post('/policies', [{ id: 'no-rm', category: 'execute', target: 'rm ', decision: 'deny' }], 'PUT');
+    const d = await post('/hooks/pre-tool', { requireHuman: true, event: ev({ step: { action: 'Bash', category: 'execute', target: 'rm x' } }) });
+    expect(d.json).toMatchObject({ decision: 'deny', policyId: 'no-rm' });
+    const a = await post('/hooks/pre-tool', { event: ev({ step: { action: 'Read', category: 'read', target: 'a.ts' } }) });
+    expect(a.json.decision).toBe('allow');
+    expect(a.json.requestId).toBeUndefined();
+  });
+
+  it('a second engine on the same home fails; a stale lock is replaced; close removes it', async () => {
+    await boot();
+    const lockFile = path.join(home, 'engine.lock');
+    expect(JSON.parse(fs.readFileSync(lockFile, 'utf8'))).toMatchObject({ pid: process.pid, port: engine.port });
+    await expect(startEngine({ port: 0, home })).rejects.toMatchObject({ code: 'ENGINE_LOCKED' });
+    await engine.close();
+    expect(fs.existsSync(lockFile)).toBe(false);
+    fs.writeFileSync(lockFile, JSON.stringify({ pid: 2 ** 22 + 12345, port: 1 })); // dead pid
+    await boot();
+    expect(JSON.parse(fs.readFileSync(lockFile, 'utf8')).pid).toBe(process.pid);
+  });
+
   it('ask -> deny on timeout', async () => {
     await boot({ approvalTimeoutMs: 100 });
     const r = await post('/hooks/pre-tool', { event: ev({ step: { action: 'Write', category: 'write', target: '/repo/.env' } }) });

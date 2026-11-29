@@ -11,6 +11,10 @@ y si el engine no está corriendo, devuelve un error legible y no se cae.
 | `reportar_paso` `{action, category?, target?, status?, summary?}` | Emite `step.start` (sin `status`) o `step.end` |
 | `reportar_plan` `{nodes}` | Emite `plan.update` |
 
+**Sin herramientas para editar ni borrar memoria, a propósito.** La memoria es del usuario: un agente que pudiera
+borrar o reescribir lecciones podría ocultar sus propios errores o envenenar lo que aprenden las demás IAs. Editar y
+borrar (`PATCH`/`DELETE /lessons/:id`) solo se hace desde la UI o la CLI (`agentcity memory edit|rm`).
+
 Entorno: `AGENTCITY_SOURCE` (herramienta de origen, por defecto `mcp`), `AGENTCITY_SESSION_ID` (si no está, se genera),
 `AGENTCITY_AGENT_ID`, `AGENTCITY_PROJECT`, `AGENTCITY_PORT` / `AGENTCITY_URL`.
 

@@ -31,6 +31,10 @@ export interface EngineClient {
   addLesson?(input: LessonInput): Promise<Lesson>;
   /** POST /lessons/:id/feedback */
   lessonFeedback?(id: string, helped: boolean): Promise<Lesson>;
+  /** PATCH /lessons/:id {text?, tags?, project?} (protocol 0.3). Evidence and verified never change. */
+  updateLesson?(id: string, patch: import('@agentcity/spec').LessonPatch): Promise<Lesson>;
+  /** DELETE /lessons/:id (protocol 0.3). Hard delete. */
+  deleteLesson?(id: string): Promise<void>;
   /** GET /sessions/:id/files (protocol 0.2). */
   listFiles?(sessionId: string): Promise<FileChange[]>;
   /** GET /sessions/:id/checkpoints (protocol 0.2). */
@@ -45,7 +49,7 @@ export interface EngineClient {
   putIntegration?(id: IntegrationId, config: IntegrationConfig): Promise<IntegrationStatus>;
   /** POST /sessions/:id/export/otel */
   exportOtel?(sessionId: string, endpoint?: string): Promise<{ spans: number }>;
-  /** POST /sessions/:id/share/github {pr} — not in protocol 0.2 yet (added by ui-core; 404 = not available). */
+  /** POST /sessions/:id/share/github {pr} (protocol 0.2; 404 = not available). */
   shareGithub?(sessionId: string, req: ShareGithubRequest): Promise<ShareGithubResult>;
   close(): void;
 }
@@ -180,6 +184,9 @@ export function connectEngine(url?: string, opts: ConnectOptions = {}): EngineCl
     },
     addLesson: (input) => postJson<Lesson>('/lessons', input),
     lessonFeedback: (id, helped) => postJson<Lesson>(`/lessons/${encodeURIComponent(id)}/feedback`, { helped }),
+    updateLesson: (id, patch) => json<Lesson>(`/lessons/${encodeURIComponent(id)}`,
+      { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify(patch) }),
+    deleteLesson: async (id) => { await json<{ ok: true }>(`/lessons/${encodeURIComponent(id)}`, { method: 'DELETE' }); },
     listFiles: (sid) => json<FileChange[]>(`/sessions/${encodeURIComponent(sid)}/files`),
     listCheckpoints: (sid) => json<Checkpoint[]>(`/sessions/${encodeURIComponent(sid)}/checkpoints`),
     rewind: (sid, req) => postJson<RewindResult>(`/sessions/${encodeURIComponent(sid)}/rewind`, req),

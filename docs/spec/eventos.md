@@ -120,3 +120,78 @@ Tras un rewind o un fork, el engine emite un evento `kind: 'metric'` con `source
 `step: { action: 'agentcity.rewind' | 'agentcity.fork', category: 'other', summary }` y el campo de extensión opcional
 `timeTravel: { op: 'rewind' | 'fork', checkpointId, result?: RewindResult, branch?, worktree? }`.
 Los consumidores que no lo conocen lo ignoran (regla de campos desconocidos).
+
+## Protocolo del engine 0.3 (aditivo)
+
+`PROTOCOL_VERSION = '0.3'`. Todo lo de 0.2 sigue igual. Tipos en `packages/spec/src/protocol.ts` (`LessonPatch`, `AuditRow`,
+`AuditVerifyResult`, `AuditActor`, `AuditFormat`).
+
+### Lecciones editables
+
+El usuario puede ver, editar o borrar lo que se aprendió.
+
+- `PATCH /lessons/:id` `LessonPatch { text?, tags?, project? }` → `Lesson`. `project: null` lo quita. Solo esos tres campos:
+  cualquier otro (`evidence`, `verified`, `source`, `score`, `uses`, fechas) responde 400, porque la evidencia de la prueba que
+  validó la lección no se reescribe (principio 5). Actualiza `updatedAt`, filtra secretos antes de guardar (como `POST /lessons`)
+  y emite `lesson.write` con `source.tool: 'agentcity'` y el campo de extensión `lesson.edited: true`.
+- `DELETE /lessons/:id` → `{ ok: true }`. Borrado real (no lógico). Emite `kind: 'metric'` con
+  `step: { action: 'lesson.deleted', category: 'other', target: <id> }` y el campo de extensión `lessonId`.
+- 404 si la lección no existe.
+- El servidor MCP **no** expone editar ni borrar: la memoria es del usuario y un agente que pudiera borrarla o reescribirla
+  podría ocultar sus errores o envenenar lo que aprenden otras IAs. Solo la UI y la CLI (`agentcity memory edit|rm`).
+
+### Auditoría
+
+Registro inmutable de qué hicieron los agentes, quién lo aprobó y cuánto costó. Nada sale del PC.
+
+El engine añade una fila a `~/.agentcity/audit.jsonl` por cada evento aceptado (ya redactado). Si el archivo no existe al
+arrancar, se rellena con los eventos guardados. Campos de `AuditRow`:
+
+| campo | notas |
+|---|---|
+| `seq` | 1, 2, 3… sin huecos |
+| `ts`, `eventId`, `sessionId`, `tool`, `agentId`, `kind` | del evento |
+| `action`, `category`, `status`, `costUsd` | de `step` |
+| `target` | redactado (`redactSecrets`) y truncado a 300 caracteres; para lecciones, `lesson:<id>` |
+| `decision`, `decidedBy`, `reason` | de `approval` |
+| `actor` | `human` (UI, CLI, cualquier persona), `policy` (una política decidió) o `auto` (AgentCity: timeout, pausa, poda) |
+| `prevHash` | hash de la fila anterior (`0` × 64 en la primera) |
+| `hash` | `sha256(prevHash + JSON canónico de la fila sin hash)`, claves en el orden de esta tabla, sin campos vacíos |
+
+- `GET /audit?from=&to=&session=&format=json|jsonl|csv` → filas filtradas (fechas ISO; 400 si no lo son). `json` devuelve un
+  array; `jsonl` una fila por línea; `csv` con cabecera fija, comillas RFC 4180 y celdas que empiezan por `= + - @` prefijadas
+  con `'` (evita inyección de fórmulas). Las filas filtradas conservan su `hash` y `prevHash` originales.
+- `GET /audit/verify` → `AuditVerifyResult { ok, rows, head?, brokenAt?, reason? }`. Recorre la cadena completa: JSON válido,
+  `seq` consecutivo, `prevHash` igual al hash anterior y hash del contenido. Editar, borrar o reordenar una fila la rompe
+  desde ese punto. Límite: quien pueda reescribir el archivo entero puede recalcular la cadena; para detectarlo, guarda `head`
+  fuera de la máquina (p. ej. en el ticket de cierre). Firmar la cabeza queda para Enterprise.
+- CLI: `agentcity audit export [--from --to --session --format csv] [--out archivo]` y `agentcity audit verify`
+  (sale con 2 si la cadena está rota).
+
+## Protocolo del engine 0.4 (aditivo)
+
+`PROTOCOL_VERSION = '0.4'` (lo devuelve `GET /health` en `protocolVersion`). Todo lo de 0.3 sigue igual.
+
+### Aprobación explícita (`requireHuman`)
+
+`POST /hooks/pre-tool` acepta `PreToolRequest { event, requireHuman?: boolean }`. Con `requireHuman: true` (SDK
+`requestApproval`, MCP `pedir_aprobacion`, LangGraph/CrewAI, Copilot):
+
+- política `allow` → se trata como `ask`: queda pendiente con el flujo normal (pausa, plazo único, desconexión del cliente,
+  Slack/integraciones, timeout → `deny`). `PendingApproval.reason` y `approval.request.approval.reason` dicen
+  `the agent explicitly requested human approval`.
+- política `deny` → sigue denegando.
+- sin el campo (o `false`) → igual que en 0.3.
+
+### Auditoría anclada
+
+El engine guarda fuera del log un ancla `~/.agentcity/audit.head` = `{ seq, head }`, reescrita de forma atómica (tmp +
+rename) en cada fila. El relleno inicial desde los eventos guardados solo ocurre si **no** hay ancla (primera vez). Si al
+arrancar hay ancla y el log falta, está vacío o es más corto, `verify()` da `ok:false, reason:'log truncated'`; si la fila
+`seq` del ancla no tiene ese `head`, `reason:'anchor mismatch'`. La detección se guarda en `audit.tamper` para que las filas
+nuevas no la oculten; la numeración continúa tras el ancla. `brokenAt` es siempre el `seq` de la fila afectada.
+
+### Un engine por directorio
+
+`startEngine` crea `~/.agentcity/engine.lock` (flag `wx`, `{ pid, port }`). Si existe y el pid sigue vivo falla con
+`EngineLockedError` (`code: 'ENGINE_LOCKED'`); si el pid murió, el lock se reemplaza. `close()` lo borra.

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import dynamic from 'next/dynamic';
-import { agentCityStore, connectEngine, detectLang, runDemo, t, type I18nKey } from '@agentcity/ui-core';
+import { agentCityStore, connectEngine, detectLang, persistAppearance, runDemo, t, type I18nKey } from '@agentcity/ui-core';
 import { useAgentCity } from '@agentcity/ui-core/react';
 import {
   ControlGrid, ControlRoom, DiffObservatory, Icon, MapView, MemoryPanel, ModeSwitch, ReplayView, SettingsView, type UiIconName,
@@ -57,8 +57,29 @@ export function App() {
     if (isTab(v)) setTab(v);
     const mode = params.get('mode');
     if (mode === 'city' || mode === 'focus') agentCityStore.getState().setViewMode(mode);
+    // saved appearance; ?cityTheme= / ?cityQuality= / ?timeOfDay= override it for this visit (not saved)
+    const stopPersist = persistAppearance(agentCityStore, {
+      cityTheme: params.get('cityTheme') ?? undefined, cityQuality: params.get('cityQuality') ?? undefined, timeOfDay: params.get('timeOfDay') ?? undefined,
+    });
     const client = params.get('demo') === '1' ? runDemo({ loop: true }) : connectEngine(engineBase());
-    return () => client.close();
+    // ?approval=<requestId> (desktop/VS Code notifications): open Control on the session that is waiting.
+    const approvalId = params.get('approval');
+    let stopApproval = (): void => {};
+    if (approvalId) {
+      setTab('control');
+      const focusApproval = (): boolean => {
+        const a = agentCityStore.getState().approvals[approvalId];
+        if (!a) return false;
+        agentCityStore.getState().selectSession(a.event.session.id);
+        return true;
+      };
+      if (!focusApproval()) {
+        const unsub = agentCityStore.subscribe(() => { if (focusApproval()) unsub(); });
+        const timer = setTimeout(unsub, 30_000);
+        stopApproval = () => { clearTimeout(timer); unsub(); };
+      }
+    }
+    return () => { stopApproval(); stopPersist(); client.close(); };
   }, []);
 
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);

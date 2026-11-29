@@ -289,6 +289,22 @@ export function runDemo(opts: DemoOptions = {}): EngineClient {
       lessons = lessons.map((x) => (x.id === id ? next : x));
       return next;
     },
+    // Demo: simulates PATCH/DELETE /lessons/:id locally (same rules as the engine: evidence and verified never change).
+    async updateLesson(id, patch) {
+      const l = lessons.find((x) => x.id === id);
+      if (!l) throw new EngineError('lesson not found', 404);
+      if (patch.text !== undefined && !patch.text.trim()) throw new EngineError('text must be a non-empty string', 400);
+      const next: Lesson = { ...l, updatedAt: new Date().toISOString() };
+      if (patch.text !== undefined) next.text = patch.text.trim();
+      if (patch.tags !== undefined) next.tags = patch.tags;
+      if (patch.project !== undefined) { if (patch.project) next.project = patch.project; else delete next.project; }
+      lessons = lessons.map((x) => (x.id === id ? next : x));
+      return next;
+    },
+    async deleteLesson(id) {
+      if (!lessons.some((x) => x.id === id)) throw new EngineError('lesson not found', 404);
+      lessons = lessons.filter((x) => x.id !== id);
+    },
     async listFiles(sid) { return demoFiles(store.getState().events[sid] ?? []); },
     async listCheckpoints(sid) { return demoCheckpoints(store.getState().events[sid] ?? []); },
     async rewind(sid, req) {

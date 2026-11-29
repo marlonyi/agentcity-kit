@@ -1,0 +1,30 @@
+{
+  "name": "@agentcity/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "dev": "tauri dev",
+    "build": "tsc -p tsconfig.json",
+    "build:app": "tauri build",
+    "icons": "node scripts/gen-icons.mjs",
+    "icons:release": "tauri icon src-tauri/icons/icon.png",
+    "typecheck": "tsc -p tsconfig.json --noEmit && node scripts/cargo.mjs check",
+    "test": "vitest run && node scripts/cargo.mjs test",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "@agentcity/spec": "workspace:*"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.0.0"
+  }
+}

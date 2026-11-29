@@ -9,3 +9,5 @@ coverage
 .env.*
 !.env.example
 packages/cli/web
+*.vsix
+apps/desktop/src-tauri/target

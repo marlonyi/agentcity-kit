@@ -20,6 +20,9 @@ export function CityView({ height = '62vh' }: { height?: string }) {
   const lang = useAgentCity((s) => s.lang);
   const picked = useAgentCity((s) => s.focusAgentId);
   const setFocus = useAgentCity((s) => s.setFocusAgent);
+  const theme = useAgentCity((s) => s.cityTheme);
+  const quality = useAgentCity((s) => s.cityQuality);
+  const timeOfDay = useAgentCity((s) => s.timeOfDay);
   const city = mode === 'city';
   const cityAgents = city ? all : toCityAgents(agents, session);
   const pending = city ? overview.reduce((n, c) => n + c.approvals.length, 0) : approvals.length;
@@ -27,7 +30,7 @@ export function CityView({ height = '62vh' }: { height?: string }) {
   return (
     <div className="ac-city3d" style={{ height, minHeight: 380, borderRadius: 14, overflow: 'hidden', border: '1px solid #25335c' }}>
       <City agents={cityAgents} pendingApprovals={pending} lang={lang} selectedAgentId={picked} onSelectAgent={setFocus}
-        focusAgentId={focusAgentId} timeOfDay="auto" />
+        focusAgentId={focusAgentId} timeOfDay={timeOfDay} theme={theme} quality={quality} />
     </div>
   );
 }

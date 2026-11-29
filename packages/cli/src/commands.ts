@@ -128,6 +128,33 @@ export const memory = (ctx: Context, args: string[], f: Flags): Promise<number> 
     ctx.log(`${ctx.t('ok')} ${l.id}`);
     return;
   }
+  if (sub === 'edit') {
+    const [id] = rest;
+    if (!id) throw new Error(ctx.t('missingArg', 'id'));
+    const patch: { text?: string; tags?: string[]; project?: string | null } = {};
+    const text = flag(f, 'text');
+    if (text !== undefined) patch.text = text;
+    const tags = flag(f, 'tags');
+    if (tags !== undefined) patch.tags = tags.split(',').map((x) => x.trim()).filter(Boolean);
+    const project = flag(f, 'project');
+    if (project !== undefined) patch.project = project || null;
+    if (f['no-project'] === true) patch.project = null;
+    if (!Object.keys(patch).length) throw new Error(ctx.t('missingArg', '--text | --tags | --project'));
+    const l = await api<Lesson>(ctx, `/lessons/${encodeURIComponent(id)}`, { method: 'PATCH', body: patch });
+    ctx.log(`${ctx.t('ok')} ${l.id}  ${l.text}${l.tags.length ? `  [${l.tags.join(', ')}]` : ''}`);
+    return;
+  }
+  if (sub === 'rm') {
+    const [id] = rest;
+    if (!id) throw new Error(ctx.t('missingArg', 'id'));
+    if (f.yes !== true && f.y !== true && !(await ctx.confirm(ctx.t('confirmLessonRm', id)))) {
+      ctx.log(ctx.t('cancelled'));
+      return;
+    }
+    await api(ctx, `/lessons/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    ctx.log(ctx.t('lessonRemoved', id));
+    return;
+  }
   const q = sub === 'search' ? rest.join(' ') : '';
   if (sub === 'search' && !q) throw new Error(ctx.t('missingArg', 'query'));
   const project = flag(f, 'project');
@@ -202,7 +229,14 @@ export async function start(ctx: Context, f: Flags, deps: { startEngine?: StartE
   }
   const port = Number(flag(f, 'port')) || ctx.port;
   const staticDir = deps.staticDir === null ? undefined : deps.staticDir ?? findStaticDir();
-  const eng = await startEngine({ port, home: ctx.home, ...(staticDir ? { staticDir } : {}) });
+  let eng: Awaited<ReturnType<StartEngine>>;
+  try {
+    eng = await startEngine({ port, home: ctx.home, ...(staticDir ? { staticDir } : {}) });
+  } catch (e) {
+    const err = e as { code?: string; pid?: number; lockPort?: number };
+    if (err?.code === 'ENGINE_LOCKED') { ctx.error(ctx.t('engineLocked', ctx.home, err.pid ?? '?', err.lockPort ?? '?')); return 1; }
+    throw e;
+  }
   const url = engineUrl(eng.port);
   ctx.log(ctx.t('started', url));
   if (staticDir) ctx.log(ctx.t('uiAt', url + '/')); else ctx.log(ctx.t('noUi'));

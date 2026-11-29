@@ -6,7 +6,7 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { AgentEventSchema, type AgentEvent } from '@agentcity/spec';
 import { createServer } from '../src/index.js';
 
-type State = { events: AgentEvent[]; lessons: unknown[]; preTool: { event: AgentEvent }[]; queries: string[]; decision: 'allow' | 'deny' };
+type State = { events: AgentEvent[]; lessons: unknown[]; preTool: { event: AgentEvent; requireHuman?: boolean }[]; queries: string[]; decision: 'allow' | 'deny'; cut?: boolean };
 let state: State;
 let srv: http.Server;
 let url: string;
@@ -20,7 +20,7 @@ beforeEach(async () => {
       const json = (o: unknown, code = 200) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(o)); };
       const u = new URL(req.url ?? '/', 'http://x');
       if (u.pathname === '/events') { const b = JSON.parse(body); state.events.push(...(Array.isArray(b) ? b : [b])); return json({ accepted: 1, rejected: 0 }); }
-      if (u.pathname === '/hooks/pre-tool') { state.preTool.push(JSON.parse(body)); return json({ decision: state.decision, reason: 'policy no-rm' }); }
+      if (u.pathname === '/hooks/pre-tool') { state.preTool.push(JSON.parse(body)); if (state.cut) return req.socket.destroy(); return json({ decision: state.decision, reason: 'policy no-rm' }); }
       if (u.pathname === '/lessons' && req.method === 'GET') {
         state.queries.push(u.search);
         return json([{ id: 'L1', text: 'Use vi.useFakeTimers', tags: ['vitest'], source: { tool: 'cursor' }, evidence: 'pnpm test ok', verified: true, score: 0.9, uses: 1, createdAt: '', updatedAt: '' }]);
@@ -49,6 +49,8 @@ describe('mcp-server', () => {
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual(['consultar_memoria', 'pedir_aprobacion', 'recordar', 'reportar_paso', 'reportar_plan']);
     expect(tools.find((t) => t.name === 'recordar')!.description).toMatch(/verified.*verificadas/s);
+    // An agent must never be able to edit or delete memory (only people, from the UI or CLI).
+    expect(tools.some((t) => /borrar|olvidar|delete|remove|forget|edit|editar/i.test(t.name))).toBe(false);
   });
 
   it('consultar_memoria queries /lessons', async () => {
@@ -77,6 +79,22 @@ describe('mcp-server', () => {
     const ev = state.preTool[0]!.event;
     expect(AgentEventSchema.safeParse(ev).success).toBe(true);
     expect(ev).toMatchObject({ kind: 'approval.request', source: { tool: 'claude-code' }, step: { category: 'execute', target: 'rm -rf build' } });
+    expect(state.preTool[0]!.requireHuman).toBe(true);
+  });
+
+  it('pedir_aprobacion is not approved when the request is cut without a decision', async () => {
+    state.cut = true;
+    const { client } = await connect();
+    const r = await client.callTool({ name: 'pedir_aprobacion', arguments: { action: 'Bash', target: 'rm -rf build' } });
+    expect(r.isError).toBe(true);
+    expect(textOf(r)).toMatch(/^deny: AgentCity no recibió decisión/);
+  });
+
+  it('reportar_paso does not send requireHuman', async () => {
+    const { client } = await connect();
+    await client.callTool({ name: 'reportar_paso', arguments: { action: 'Edit', target: 'a.ts' } });
+    expect(state.preTool).toHaveLength(0);
+    expect(JSON.stringify(state.events)).not.toContain('requireHuman');
   });
 
   it('reportar_paso and reportar_plan post valid events', async () => {

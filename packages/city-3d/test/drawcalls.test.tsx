@@ -38,14 +38,15 @@ function tenAgents(): CityAgent[] {
   }));
 }
 
-async function renderCity(agents: CityAgent[]) {
+async function renderCity(agents: CityAgent[], opts: { theme?: string; saver?: boolean } = {}) {
   const div = document.createElement('div');
   document.body.appendChild(div);
   const m = messages('es');
   const r = await ReactThreeTestRenderer.create(
     <LabelLayer.Provider value={{ current: div }}>
       <BusContext.Provider value={createBus()}>
-        <CityWorld agents={agents} pendingApprovals={2} lang="es" m={m} reduced={false} night={0} selectedAgentId="a1" />
+        <CityWorld agents={agents} pendingApprovals={2} lang="es" m={m} reduced={false} night={0} selectedAgentId="a1"
+          {...(opts.theme ? { theme: opts.theme } : {})} saver={opts.saver ?? false} />
       </BusContext.Provider>
     </LabelLayer.Provider>,
   );
@@ -78,5 +79,20 @@ describe('draw-call budget', () => {
     expect(total).toBeLessThan(150);
     expect((total - base) / 10).toBeLessThanOrEqual(9); // per avatar incl. status effects and selection ring
     await r.unmount();
+  });
+
+  it('saver mode is stricter: under 120 draw calls with 10 agents, for every built-in theme', async () => {
+    for (const theme of ['pueblo', 'neon', 'isla', 'invierno']) {
+      const high = await renderCity(tenAgents(), { theme });
+      const hi = countDrawCalls(high.scene.instance);
+      await high.unmount();
+      const r = await renderCity(tenAgents(), { theme, saver: true });
+      const total = countDrawCalls(r.scene.instance);
+      console.info(`[draw calls] ${theme}: high ${hi}, saver ${total}`);
+      expect(hi).toBeLessThan(150);
+      expect(total).toBeLessThan(120);
+      expect(total).toBeLessThan(hi);
+      await r.unmount();
+    }
   });
 });

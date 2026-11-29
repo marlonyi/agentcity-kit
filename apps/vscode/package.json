@@ -1,0 +1,94 @@
+{
+  "name": "agentcity-vscode",
+  "displayName": "AgentCity",
+  "description": "%ext.description%",
+  "version": "0.1.0",
+  "publisher": "agentcity",
+  "license": "MIT",
+  "private": true,
+  "engines": { "vscode": "^1.95.0" },
+  "categories": ["AI", "Other"],
+  "main": "./dist/extension.js",
+  "l10n": "./l10n",
+  "activationEvents": ["onStartupFinished"],
+  "capabilities": { "untrustedWorkspaces": { "supported": true } },
+  "contributes": {
+    "configuration": {
+      "title": "AgentCity",
+      "properties": {
+        "agentcity.port": { "type": "number", "default": 4317, "minimum": 1, "maximum": 65535, "description": "%config.port%" },
+        "agentcity.notifications": { "type": "boolean", "default": true, "description": "%config.notifications%" },
+        "agentcity.highlightActiveFiles": { "type": "boolean", "default": true, "description": "%config.highlight%" }
+      }
+    },
+    "commands": [
+      { "command": "agentcity.openControlRoom", "title": "%cmd.open%", "category": "AgentCity" },
+      { "command": "agentcity.approvePending", "title": "%cmd.approve%", "category": "AgentCity" },
+      { "command": "agentcity.denyPending", "title": "%cmd.deny%", "category": "AgentCity" },
+      { "command": "agentcity.pauseSession", "title": "%cmd.pause%", "category": "AgentCity" },
+      { "command": "agentcity.resumeSession", "title": "%cmd.resume%", "category": "AgentCity" },
+      { "command": "agentcity.showSessionDiff", "title": "%cmd.diff%", "category": "AgentCity" },
+      { "command": "agentcity.startEngine", "title": "%cmd.start%", "category": "AgentCity" }
+    ],
+    "viewsContainers": {
+      "activitybar": [{ "id": "agentcity", "title": "AgentCity", "icon": "media/icon.svg" }]
+    },
+    "views": {
+      "agentcity": [{ "type": "webview", "id": "agentcity.controlRoom", "name": "%view.name%" }]
+    },
+    "languageModelTools": [
+      {
+        "name": "agentcity_request_approval",
+        "displayName": "%tool.approval.name%",
+        "toolReferenceName": "agentcityApproval",
+        "canBeReferencedInPrompt": true,
+        "icon": "$(shield)",
+        "userDescription": "%tool.approval.user%",
+        "modelDescription": "Ask the human, through the local AgentCity engine, to approve a risky action BEFORE doing it (deleting files, destructive shell commands, pushing code, etc.). Returns 'allow' or 'deny' plus a reason. Never perform the action if the result is 'deny'.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "action": { "type": "string", "description": "Tool or action name, e.g. Bash, Edit, git push." },
+            "category": { "type": "string", "enum": ["search", "read", "write", "execute", "test", "plan", "communicate", "other"] },
+            "target": { "type": "string", "description": "Absolute file path, command or URL the action affects." },
+            "summary": { "type": "string", "description": "One-line reason why the action is needed (max 200 chars)." }
+          },
+          "required": ["action"]
+        }
+      },
+      {
+        "name": "agentcity_recall_lessons",
+        "displayName": "%tool.recall.name%",
+        "toolReferenceName": "agentcityLessons",
+        "canBeReferencedInPrompt": true,
+        "icon": "$(book)",
+        "userDescription": "%tool.recall.user%",
+        "modelDescription": "Search AgentCity's local memory of verified lessons (fixes that passed tests) relevant to the current task. Call before starting a fix to avoid repeating past mistakes.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "query": { "type": "string", "description": "Keywords describing the problem." },
+            "project": { "type": "string", "description": "Optional project name filter." }
+          },
+          "required": ["query"]
+        }
+      }
+    ]
+  },
+  "scripts": {
+    "build": "node esbuild.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "package": "node esbuild.mjs --minify && npx --yes @vscode/vsce@3 package --no-dependencies --allow-missing-repository -o agentcity.vsix"
+  },
+  "devDependencies": {
+    "@agentcity/spec": "workspace:*",
+    "@types/node": "^22.10.0",
+    "@types/vscode": "~1.95.0",
+    "@types/ws": "^8.5.13",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.7.0",
+    "vitest": "^2.1.8",
+    "ws": "^8.18.0"
+  }
+}

@@ -1,6 +1,7 @@
 import { createContext, type Context } from './context.js';
 import { decide, init, memory, policy, start, status, uninstall, type Flags } from './commands.js';
 import { exportCmd, integrationsCmd, share } from './share.js';
+import { auditCmd } from './audit.js';
 
 export function parseArgs(argv: string[]): { positional: string[]; flags: Flags } {
   const positional: string[] = [];
@@ -37,6 +38,7 @@ export async function run(argv: string[], ctx: Context = createContext()): Promi
     case 'integrations': return integrationsCmd(ctx, args, flags);
     case 'share': return share(ctx, args, flags);
     case 'export': return exportCmd(ctx, args, flags);
+    case 'audit': return auditCmd(ctx, args, flags);
     case undefined: case 'help':
       ctx.log(ctx.t('usage'));
       return 0;

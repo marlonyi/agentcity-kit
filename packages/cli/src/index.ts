@@ -5,3 +5,4 @@ export { createBackup, restoreBackup, latestBackup, pendingBackups, type Manifes
 export { init, uninstall, start, status, findStaticDir, type StartEngine } from './commands.js';
 export { detectLang, makeT, type Lang } from './i18n.js';
 export { integrationsCmd, share, exportCmd } from './share.js';
+export { auditCmd } from './audit.js';

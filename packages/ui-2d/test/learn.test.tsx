@@ -52,6 +52,73 @@ describe('<MemoryPanel />', () => {
   });
 });
 
+describe('<MemoryPanel /> edit and delete', () => {
+  function withEdits() {
+    const ctx = setup();
+    const client = {
+      ...ctx.client,
+      updateLesson: vi.fn(async (id: string, p: { text?: string; tags?: string[] }) => ({ ...demoLessons().find((l) => l.id === id)!, ...p })),
+      deleteLesson: vi.fn(async () => {}),
+    } satisfies EngineClient;
+    render(<AgentCityProvider store={ctx.store} client={client}><MemoryPanel /></AgentCityProvider>);
+    return { ...ctx, client };
+  }
+
+  it('no longer says the engine cannot edit or delete', async () => {
+    withEdits();
+    await waitFor(() => expect(screen.getByTestId('lesson-l1')).toBeTruthy());
+    expect(screen.queryByText(/does not support editing/)).toBeNull();
+    expect(screen.getByText(/Evidence is not editable/)).toBeTruthy();
+  });
+
+  it('edits text and tags inline; evidence is shown read-only', async () => {
+    const { client, store } = withEdits();
+    await waitFor(() => expect(screen.getByTestId('lesson-l1')).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: 'Edit: “Use integer cents for money”' }));
+    const form = within(screen.getByTestId('lesson-l1')).getByRole('form');
+    expect(form.textContent).toContain('Evidence and verification cannot be changed.');
+    fireEvent.change(within(form).getByLabelText('Lesson'), { target: { value: 'Always use integer cents' } });
+    fireEvent.change(within(form).getByLabelText(/Tags/), { target: { value: 'money, js' } });
+    fireEvent.click(within(form).getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(client.updateLesson).toHaveBeenCalledWith('l1', { text: 'Always use integer cents', tags: ['money', 'js'] }));
+    await waitFor(() => expect(store.getState().lessons.find((l) => l.id === 'l1')?.text).toBe('Always use integer cents'));
+    expect(screen.getByTestId('lesson-l1').textContent).toContain('Lesson updated.');
+  });
+
+  it('cancel discards the edit', async () => {
+    const { client } = withEdits();
+    await waitFor(() => expect(screen.getByTestId('lesson-l1')).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: 'Edit: “Use integer cents for money”' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(client.updateLesson).not.toHaveBeenCalled();
+    expect(within(screen.getByTestId('lesson-l1')).queryByRole('form')).toBeNull();
+  });
+
+  it('delete needs an explicit confirmation', async () => {
+    const { client, store } = withEdits();
+    await waitFor(() => expect(screen.getByTestId('lesson-l1')).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: 'Delete: “Use integer cents for money”' }));
+    expect(client.deleteLesson).not.toHaveBeenCalled();
+    expect(screen.getByRole('alertdialog').textContent).toContain('cannot be undone');
+    fireEvent.click(screen.getByRole('button', { name: 'No, keep it' }));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete: “Use integer cents for money”' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Yes, delete' }));
+    await waitFor(() => expect(client.deleteLesson).toHaveBeenCalledWith('l1'));
+    await waitFor(() => expect(screen.queryByTestId('lesson-l1')).toBeNull());
+    expect(store.getState().lessons.some((l) => l.id === 'l1')).toBe(false);
+  });
+
+  it('shows the engine error when delete fails', async () => {
+    const { client } = withEdits();
+    client.deleteLesson.mockRejectedValueOnce(new Error('lesson not found'));
+    await waitFor(() => expect(screen.getByTestId('lesson-l1')).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: 'Delete: “Use integer cents for money”' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Yes, delete' }));
+    await waitFor(() => expect(screen.getByTestId('lesson-l1').textContent).toContain('Could not delete: lesson not found'));
+  });
+});
+
 describe('<ReplayView />', () => {
   it('opens a session, plays, changes speed, scrubs and shows the session card', async () => {
     const { store, client } = setup();

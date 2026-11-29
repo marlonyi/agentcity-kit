@@ -14,3 +14,4 @@ export * from './diff.js';
 export * from './narrative.js';
 export * from './observatory.js';
 export * from './city.js';
+export * from './appearance.js';

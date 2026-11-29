@@ -7,11 +7,13 @@ export type Fake = {
   lessons: unknown[];
   preTool: unknown[];
   decision: 'allow' | 'deny';
+  /** 'cut' = accept the pre-tool request and destroy the socket without replying; 'garbage' = 200 with no decision. */
+  preToolMode: 'ok' | 'cut' | 'garbage';
   close(): Promise<void>;
 };
 
 export async function startFakeEngine(): Promise<Fake> {
-  const state = { events: [] as unknown[], lessons: [] as unknown[], preTool: [] as unknown[], decision: 'allow' as 'allow' | 'deny' };
+  const state = { events: [] as unknown[], lessons: [] as unknown[], preTool: [] as unknown[], decision: 'allow' as 'allow' | 'deny', preToolMode: 'ok' as 'ok' | 'cut' | 'garbage' };
   const server = http.createServer((req, res) => {
     let body = '';
     req.on('data', (c) => (body += c));
@@ -25,7 +27,12 @@ export async function startFakeEngine(): Promise<Fake> {
         state.events.push(...arr);
         return json({ accepted: arr.length, rejected: 0 });
       }
-      if (url.pathname === '/hooks/pre-tool') { state.preTool.push(JSON.parse(body)); return json({ decision: state.decision, reason: 'policy' }); }
+      if (url.pathname === '/hooks/pre-tool') {
+        state.preTool.push(JSON.parse(body));
+        if (state.preToolMode === 'cut') return req.socket.destroy();
+        if (state.preToolMode === 'garbage') return json({ status: 'pending' });
+        return json({ decision: state.decision, reason: 'policy' });
+      }
       if (url.pathname === '/lessons' && req.method === 'GET') {
         return json([{
           id: 'L1', text: `about ${url.searchParams.get('q')}`, project: url.searchParams.get('project') ?? undefined, tags: [],

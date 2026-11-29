@@ -1,0 +1,21 @@
+[build-system]
+requires = ["hatchling>=1.18"]
+build-backend = "hatchling.build"
+
+[project]
+name = "agentcity"
+version = "0.1.0"
+description = "AgentCity client for Python agents: events, approvals, LangGraph/LangChain and CrewAI integrations"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.9"
+dependencies = []
+classifiers = ["Programming Language :: Python :: 3", "License :: OSI Approved :: MIT License"]
+
+[project.optional-dependencies]
+langgraph = ["langchain-core>=0.3"]
+crewai = ["crewai>=0.100"]
+test = ["pytest>=7"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/agentcity"]
