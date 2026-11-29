@@ -23,7 +23,7 @@ Plan de producto: https://claude.ai/artifact/9QD13NBd9nkLdYYZmcWDTU
 
 ## Monorepo
 
-pnpm workspaces + Turborepo, TypeScript estricto, Node 20+.
+pnpm workspaces + Turborepo, TypeScript estricto, Node 22.13+ (el engine usa `node:sqlite`).
 
 ```
 packages/

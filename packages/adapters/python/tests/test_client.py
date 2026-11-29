@@ -36,7 +36,9 @@ class ClientTest(unittest.TestCase):
     def test_timer_flush(self):
         c = AgentCity("py-test", url=self.eng.url, flush_interval=0.05)
         c.emit("metric", metric={"name": "x", "value": 1})
-        time.sleep(0.4)
+        deadline = time.monotonic() + 5
+        while not self.eng.events and time.monotonic() < deadline:
+            time.sleep(0.02)
         self.assertEqual(len(self.eng.events), 1)
 
     def test_step_error(self):
