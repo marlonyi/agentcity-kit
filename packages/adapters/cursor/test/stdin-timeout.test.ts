@@ -28,7 +28,8 @@ describe('permission events without decision', () => {
       beforeShellExecution: 'ask', beforeMCPExecution: 'ask', beforeReadFile: 'deny', preToolUse: 'deny', subagentStart: 'deny',
     };
     for (const ev of PERMISSION_EVENTS) {
-      const out = await runHook(ev, input, { engine, totalTimeoutMs: 100 });
+      // connectTimeoutMs: the engine is up and accepts the connection; it just never replies
+      const out = await runHook(ev, input, { engine, totalTimeoutMs: 100, connectTimeoutMs: 2000 });
       expect(out).toMatchObject({ permission: expected[ev], user_message: NO_DECISION_MSG });
     }
   });
