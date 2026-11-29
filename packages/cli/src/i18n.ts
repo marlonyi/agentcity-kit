@@ -8,6 +8,8 @@ Commands:
   start [--port N] [--open] [--mobile [--mobile-port N]]
                             start the local engine (and the web UI if available);
                             --mobile adds a phone approval page on your local network
+                            --team [--team-name N] [--team-port P] shares your agents with teammates (LAN)
+  team add <link> | list | rm <name>   follow teammates' agents in your city (team city)
   status                    engine health, sessions and pending approvals
   memory list | search <q> | add <text> --evidence <e> [--project p] [--tag t]
   memory share <id> [--dir repo] | pull [--dir repo] [--yes]   team memory through git (.agentcity/team-lessons.jsonl)
@@ -48,6 +50,22 @@ Commands:
   teamConfirm: 'Import these {0} lesson(s)? Agents will be able to read them.',
   teamImported: 'Imported {0} team lesson(s) (tag "team").',
   evidence: 'evidence',
+  teamShareOn: 'Team city: sharing your agents as "{0}" on the local network. Teammates run:',
+  teamShareWarn: 'Only the kind of step, tool, project and agent are shared (never commands, paths, content or lessons). Plain HTTP: trusted networks only.',
+  teamFollowing: 'Following teammates: {0}',
+  teamBadInvite: 'Invalid invite link. Use the exact "agentcity team add ..." line your teammate sees after "agentcity start --team".',
+  teamAdded: 'Following {0} ({1}).',
+  teamRemoved: 'Stopped following {0}.',
+  teamUnknown: 'Not following "{0}".',
+  teamRestartHint: 'Restart "agentcity start" to apply.',
+  teamNone: 'You are not following any teammate.',
+  teamSharingOn: 'Sharing as "{0}" on port {1}.',
+  teamSharingOff: 'Not sharing (start with --team to share).',
+  peer_connecting: 'connecting…',
+  peer_live: 'live',
+  peer_offline: 'offline',
+  peer_unauthorized: 'invite rejected (ask for a new link)',
+  peer_stopped: '(engine not running)',
   badMobilePort: 'Invalid --mobile-port "{0}": use a number from 1 to 65535.',
   mobileOn: 'Phone approvals ON (same Wi-Fi). Scan to open:',
   mobileUrl: '  {0}',
@@ -98,6 +116,8 @@ Comandos:
   start [--port N] [--open] [--mobile [--mobile-port N]]
                             arranca el motor local (y la UI web si está disponible);
                             --mobile añade una página de aprobación para el móvil en tu red local
+                            --team [--team-name N] [--team-port P] comparte tus agentes con tu equipo (red local)
+  team add <enlace> | list | rm <nombre>   ve los agentes de tus compañeros en tu ciudad
   status                    salud del motor, sesiones y aprobaciones pendientes
   memory list | search <q> | add <texto> --evidence <e> [--project p] [--tag t]
   memory share <id> [--dir repo] | pull [--dir repo] [--yes]   memoria de equipo vía git (.agentcity/team-lessons.jsonl)
@@ -138,6 +158,22 @@ Comandos:
   teamConfirm: '¿Importar estas {0} lección(es)? Los agentes podrán leerlas.',
   teamImported: 'Importadas {0} lección(es) de equipo (etiqueta "team").',
   evidence: 'evidencia',
+  teamShareOn: 'Ciudad de equipo: compartes tus agentes como "{0}" en la red local. Tus compañeros ejecutan:',
+  teamShareWarn: 'Solo se comparte el tipo de paso, la herramienta, el proyecto y el agente (nunca comandos, rutas, contenido ni lecciones). HTTP sin cifrar: solo redes de confianza.',
+  teamFollowing: 'Siguiendo a: {0}',
+  teamBadInvite: 'Enlace de invitación no válido. Usa la línea "agentcity team add ..." exacta que ve tu compañero tras "agentcity start --team".',
+  teamAdded: 'Siguiendo a {0} ({1}).',
+  teamRemoved: 'Dejaste de seguir a {0}.',
+  teamUnknown: 'No sigues a "{0}".',
+  teamRestartHint: 'Reinicia "agentcity start" para aplicarlo.',
+  teamNone: 'No sigues a ningún compañero.',
+  teamSharingOn: 'Compartiendo como "{0}" en el puerto {1}.',
+  teamSharingOff: 'No compartes (arranca con --team para compartir).',
+  peer_connecting: 'conectando…',
+  peer_live: 'en vivo',
+  peer_offline: 'sin conexión',
+  peer_unauthorized: 'invitación rechazada (pide un enlace nuevo)',
+  peer_stopped: '(el motor no está corriendo)',
   badMobilePort: '--mobile-port "{0}" no es válido: usa un número entre 1 y 65535.',
   mobileOn: 'Aprobación desde el móvil ACTIVA (misma red Wi-Fi). Escanea para abrir:',
   mobileUrl: '  {0}',

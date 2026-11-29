@@ -5,7 +5,7 @@ import {
   CATEGORY_TEXT_COLORS, PLAYBACK_SPEEDS, createReplayPlayer, diffHunks, diffLines, diffStats, formatDuration, formatUsd, narrate,
   openReplay, refreshFiles, refreshLessons, refreshSessions, safeCategory, selectAgents, selectAllSelectedEvents, selectPendingApprovals,
   selectPlan, selectReplay, selectSelectedSession, selectTimeline, sendLessonFeedback, sessionCardMarkdown, sessionsOf, summarizeSession,
-  t, toolColor, type AgentCityStore, type AgentView, type EngineClient, type ReplayPlayer,
+  t, toolColor, type AgentCityStore, type AgentView, type EngineClient, type ReplayPlayer, sessionLabel,
 } from '@agentcity/ui-core';
 import { useAgentCity } from '@agentcity/ui-core/react';
 import { CATEGORY_ICON } from '../components/parts.js';
@@ -207,7 +207,7 @@ export function TuiApp({ store, client, initialTab = 'control', readOnly, saveMa
       <Text color={conn.demo || conn.status === 'open' ? 'green' : conn.status === 'connecting' ? 'yellow' : 'red'}>
         {conn.demo ? tr('conn.demo') : tr(`conn.${conn.status}`)}
       </Text>
-      {session ? <Text>· <Text color={toolColor(session.tool)}>{session.tool}</Text> {session.project ?? session.id}{session.paused ? <Text color="yellow"> [{tr('tui.paused')}]</Text> : null}</Text> : null}
+      {session ? <Text>· <Text color={toolColor(session.tool)}>{session.tool}</Text> {sessionLabel(session)}{session.paused ? <Text color="yellow"> [{tr('tui.paused')}]</Text> : null}</Text> : null}
       {!interactive ? <Text color="yellow">· {tr('tui.readOnly')}</Text> : null}
     </Box>
   );
@@ -235,7 +235,7 @@ export function TuiApp({ store, client, initialTab = 'control', readOnly, saveMa
             <Text underline>{tr('sessions.title')}{followLive ? <Text color="cyan"> ({tr('tui.following')})</Text> : null}</Text>
             {sessions.length === 0 ? <Text dimColor>{tr('sessions.empty')}</Text> : sessions.slice(0, 8).map((s) => (
               <Text key={s.id} inverse={s.id === selected} wrap="truncate">
-                <Text color={toolColor(s.tool)}>■</Text> {s.project ?? s.id} · {s.tool} · {s.eventCount}{s.paused ? ' ⏸' : ''}
+                <Text color={toolColor(s.tool)}>■</Text> {sessionLabel(s)} · {s.tool} · {s.eventCount}{s.paused ? ' ⏸' : ''}
               </Text>
             ))}
             <Box marginTop={1} flexDirection="column">
@@ -342,7 +342,7 @@ export function TuiApp({ store, client, initialTab = 'control', readOnly, saveMa
           <Text underline>{tr('replay.sessions')}</Text>
           {sessions.length === 0 ? <Text dimColor>{tr('sessions.empty')}</Text> : sessions.map((s, i) => (
             <Text key={s.id} inverse={i === clamp(replayIdx, 0, sessions.length - 1)} wrap="truncate">
-              {s.id === selected ? '▸' : ' '} <Text color={toolColor(s.tool)}>■</Text> {s.project ?? s.id} · {s.eventCount}
+              {s.id === selected ? '▸' : ' '} <Text color={toolColor(s.tool)}>■</Text> {sessionLabel(s)} · {s.eventCount}
             </Text>
           ))}
         </Box>

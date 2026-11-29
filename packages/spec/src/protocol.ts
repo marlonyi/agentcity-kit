@@ -32,11 +32,16 @@
  *   GET    /audit?from=&to=&session=&format=json|jsonl|csv -> AuditRow[] (json) | JSONL | CSV   (hash-chained, local only)
  *   GET    /audit/verify              -> AuditVerifyResult
  *
+ * Team city (protocol 0.5, additive; opt-in, separate LAN listener, Bearer token):
+ *   GET /api/team/stream              -> text/event-stream of TeamEvent (reduced: no targets, content or lessons)
+ * Events received from teammates carry `peer: { handle }`, are broadcast to the UI as usual and are never stored,
+ * audited or matched against policies. Their sessions are reported with SessionSummary.peer.
+ *
  * WebSocket at /ws: server pushes ServerMessage; client may send ClientMessage.
  */
 import type { AgentEvent } from './schema.js';
 
-export const PROTOCOL_VERSION = '0.4';
+export const PROTOCOL_VERSION = '0.5';
 export const DEFAULT_PORT = 4317;
 export const DEFAULT_HOST = '127.0.0.1';
 /** Hooks must finish fast when the engine is down. */
@@ -89,6 +94,8 @@ export type SessionSummary = {
   eventCount: number;
   agents: string[];
   paused?: boolean;
+  /** Protocol 0.5: handle of the teammate this session belongs to (team city). Absent for local sessions. */
+  peer?: string;
 };
 
 export type ControlCommand = { type: 'pause' } | { type: 'resume' } | { type: 'prune'; nodeId: string };

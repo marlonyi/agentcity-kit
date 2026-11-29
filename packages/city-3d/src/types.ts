@@ -9,6 +9,8 @@ export type CityAgent = {
   role?: string;
   tool: string;
   sessionId: string;
+  /** Teammate handle when this agent comes from a teammate's engine (team city). */
+  peer?: string;
   status: CityAgentStatus;
   category?: StepCategory;
   target?: string;

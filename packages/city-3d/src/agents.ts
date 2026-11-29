@@ -26,9 +26,11 @@ export function agentsFromEvents(events: readonly AgentEvent[]): CityAgent[] {
     if (e.kind === 'session.start') ended.delete(e.session.id);
     else if (ended.has(e.session.id)) continue;
 
+    // Teammates' agent ids arrive already scoped by the engine (peer:<handle>:<id>), so they never merge with local ones.
+    const peer = e.peer?.handle;
     const id = e.agent.id;
     const prev = map.get(id);
-    const a: CityAgent = prev ? { ...prev } : { id, tool: e.source.tool, sessionId: e.session.id, status: 'idle' };
+    const a: CityAgent = prev ? { ...prev } : { id, tool: e.source.tool, sessionId: e.session.id, status: 'idle', ...(peer ? { peer } : {}) };
     if (e.agent.role) a.role = e.agent.role;
     if (e.agent.parentId) a.parentId = e.agent.parentId;
 

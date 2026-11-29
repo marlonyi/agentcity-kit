@@ -16,10 +16,13 @@ import { auditRoute, createAuditLog } from './audit.js';
 import { createLessonRoutes } from './lessons.js';
 import { createIntegrations, type IntegrationDeps } from './integrations/index.js';
 import { startMobileApprovals, type MobileHandle, type MobileOptions } from './mobile.js';
+import { followPeer, startTeamShare, type PeerFollower, type TeamPeer, type TeamShareHandle, type TeamShareOptions } from './team.js';
 
 export const ENGINE_VERSION = '0.1.0';
 const MAX_BODY = 5 * 1024 * 1024;
 const RECENT = 200;
+const MAX_PEER_SESSIONS = 200;
+const MAX_PEER_AGENTS = 50;
 
 export type EngineOptions = {
   port?: number;
@@ -32,8 +35,12 @@ export type EngineOptions = {
   integrations?: IntegrationDeps;
   /** Opt-in phone approval page on the local network (off by default). */
   mobile?: MobileOptions | boolean;
+  /** Team city (opt-in): share a reduced stream on the LAN and/or follow teammates' streams. */
+  team?: { share?: TeamShareOptions | boolean; peers?: TeamPeer[] };
 };
-export type EngineHandle = { port: number; storeKind: 'sqlite' | 'memory'; mobile?: MobileHandle; close(): Promise<void> };
+export type EngineHandle = {
+  port: number; storeKind: 'sqlite' | 'memory'; mobile?: MobileHandle; team?: TeamShareHandle; close(): Promise<void>;
+};
 
 class HttpError extends Error {
   constructor(public status: number, message: string) {
@@ -166,6 +173,11 @@ async function startLocked(
 
   const sessions = new Map<string, SessionSummary>(store.sessions().map((s) => [s.id, { ...s, paused: false }]));
   const recent: AgentEvent[] = store.recent(RECENT);
+  // Team city: teammates' sessions and events live only in memory (never stored, audited or policy-checked).
+  let teamShare: TeamShareHandle | undefined;
+  const followers: PeerFollower[] = [];
+  const peerSessions = new Map<string, SessionSummary>();
+  const peerRecent: AgentEvent[] = [];
   const pending = new Map<string, Pending>();
   const paused = new Set<string>();
   const pauseWaiters = new Map<string, Set<Waiter>>();
@@ -205,7 +217,11 @@ async function startLocked(
   const ingest = (raw: unknown): AgentEvent | null => {
     const r = parseEvent(raw);
     if (!r.ok) return null;
-    const ev = redactDeep(r.event);
+    // `peer` and the peer: id namespace belong to events received from teammates only (team.ts), never to local ones.
+    if (r.event.session.id.startsWith('peer:') || r.event.agent.id.startsWith('peer:')) return null;
+    const local: AgentEvent = { ...r.event };
+    delete local.peer;
+    const ev = redactDeep(local);
     try {
       if (!store.addEvent(ev)) return ev; // duplicate id: already known
       audit.append(ev);
@@ -214,10 +230,38 @@ async function startLocked(
       updateSession(ev);
       snapshots.onEvent(ev, sessions.get(ev.session.id)?.cwd); // before/after file snapshots (never throws)
       broadcast({ type: 'event', event: ev });
+      teamShare?.publish(ev);
     } catch {
       return null;
     }
     return ev;
+  };
+
+  /** A teammate's event (already reduced, namespaced and tagged by team.ts): show it, keep nothing. */
+  const ingestPeer = (ev: AgentEvent): void => {
+    let s = peerSessions.get(ev.session.id);
+    if (!s) {
+      // Bounded per teammate: drop their least recently active session first.
+      const mine = [...peerSessions.values()].filter((x) => x.peer === ev.peer!.handle);
+      if (mine.length >= MAX_PEER_SESSIONS) {
+        const oldest = mine.reduce((a, b) => (a.lastEventAt <= b.lastEventAt ? a : b));
+        peerSessions.delete(oldest.id);
+      }
+      s = { id: ev.session.id, tool: ev.source.tool, startedAt: ev.ts, lastEventAt: ev.ts, eventCount: 0, agents: [], peer: ev.peer!.handle };
+      peerSessions.set(s.id, s);
+    }
+    s.eventCount += 1;
+    if (ev.ts > s.lastEventAt) s.lastEventAt = ev.ts;
+    if (ev.session.project) s.project = ev.session.project;
+    if (!s.agents.includes(ev.agent.id)) {
+      if (s.agents.length >= MAX_PEER_AGENTS) return; // a session with this many agents is not a real one
+      s.agents.push(ev.agent.id);
+    }
+    if (ev.kind === 'session.end') s.endedAt = ev.ts;
+    peerRecent.push(ev);
+    if (peerRecent.length > RECENT) peerRecent.splice(0, peerRecent.length - RECENT);
+    broadcast({ type: 'session.update', session: { ...s, agents: [...s.agents] } });
+    broadcast({ type: 'event', event: ev });
   };
 
   const engineEvent = (base: AgentEvent, kind: string, extra: Partial<AgentEvent>): AgentEvent | null =>
@@ -502,7 +546,13 @@ async function startLocked(
       return send(res, 200, { ok: true });
     }
     if (m === 'GET' && p === '/sessions') {
-      return send(res, 200, [...sessions.values()].sort((a, b) => b.lastEventAt.localeCompare(a.lastEventAt)));
+      return send(res, 200, [...sessions.values(), ...peerSessions.values()].sort((a, b) => b.lastEventAt.localeCompare(a.lastEventAt)));
+    }
+    if (m === 'GET' && p === '/team') {
+      return send(res, 200, {
+        sharing: teamShare ? { handle: teamShare.handle, port: teamShare.port } : null,
+        peers: followers.map((f) => f.status()),
+      });
     }
     if (m === 'GET' && (mm = p.match(/^\/sessions\/([^/]+)\/events$/))) return send(res, 200, store.sessionEvents(param(mm)));
     if (m === 'POST' && (mm = p.match(/^\/sessions\/([^/]+)\/control$/))) {
@@ -564,9 +614,9 @@ async function startLocked(
     const hello: ServerMessage = {
       type: 'hello',
       health,
-      sessions: [...sessions.values()],
+      sessions: [...sessions.values(), ...peerSessions.values()],
       approvals: [...pending.values()].map((x) => x.approval),
-      recent: [...recent],
+      recent: [...recent, ...peerRecent],
     };
     ws.send(JSON.stringify(hello));
     ws.on('message', (data) => {
@@ -602,26 +652,34 @@ async function startLocked(
   lock.setPort(actualPort);
 
   let mobile: MobileHandle | undefined;
-  if (opts.mobile) {
-    try {
+  try {
+    if (opts.mobile) {
       mobile = await startMobileApprovals(
         { list: () => [...pending.values()].map((x) => x.approval), decide },
         opts.mobile === true ? {} : opts.mobile,
       );
-    } catch (err) {
-      await new Promise<void>((r) => { server.closeAllConnections(); server.close(() => r()); });
-      store.close();
-      snapshots.close();
-      lock.release();
-      throw err;
     }
+    if (opts.team?.share) teamShare = await startTeamShare(() => recent, opts.team.share === true ? {} : opts.team.share);
+    for (const peer of opts.team?.peers ?? []) followers.push(followPeer(peer, ingestPeer));
+  } catch (err) {
+    for (const f of followers) f.close();
+    await teamShare?.close();
+    await mobile?.close();
+    await new Promise<void>((r) => { server.closeAllConnections(); server.close(() => r()); });
+    store.close();
+    snapshots.close();
+    lock.release();
+    throw err;
   }
 
   return {
     port: actualPort,
     storeKind: store.kind,
     ...(mobile ? { mobile } : {}),
+    ...(teamShare ? { team: teamShare } : {}),
     async close() {
+      for (const f of followers) f.close();
+      await teamShare?.close();
       await mobile?.close();
       for (const id of [...pending.keys()]) decide(id, { decision: 'deny', by: 'agentcity', reason: 'shutdown' });
       for (const set of pauseWaiters.values()) for (const w of [...set]) w.resolve(false);

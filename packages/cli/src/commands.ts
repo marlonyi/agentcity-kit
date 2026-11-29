@@ -7,6 +7,7 @@ import type { HealthResponse, Lesson, PendingApproval, Policy, PolicyAction, Ses
 import { coveredFiles, createBackup, pendingBackups, recordWritten, restoreBackup } from './backup.js';
 import type { Context } from './context.js';
 import { adapterBackups, integrations } from './integrations.js';
+import { defaultHandle, teamPeers } from './teamcity.js';
 import { TEAM_FILE, TEAM_TAG, findRepoRoot, missingLocally, readTeamFile, toTeamLesson, writeTeamFile } from './team.js';
 
 export type Flags = Record<string, string | boolean | string[]>;
@@ -243,8 +244,12 @@ export function findStaticDir(from = path.dirname(fileURLToPath(import.meta.url)
   return candidates.find((c) => fs.existsSync(path.join(c, 'index.html')));
 }
 
-export type StartEngine = (o: { port?: number; home?: string; staticDir?: string; mobile?: { port?: number } }) =>
-  Promise<{ port: number; mobile?: { port: number; urls: string[] }; close(): Promise<void> | void }>;
+export type StartEngine = (o: {
+  port?: number; home?: string; staticDir?: string; mobile?: { port?: number };
+  team?: { share?: { port?: number; handle?: string }; peers?: { handle: string; url: string; token: string }[] };
+}) => Promise<{
+  port: number; mobile?: { port: number; urls: string[] }; team?: { handle: string; urls: string[] }; close(): Promise<void> | void;
+}>;
 
 export async function loadEngine(): Promise<StartEngine> {
   const spec = '@agentcity/engine';
@@ -288,9 +293,23 @@ export async function start(ctx: Context, f: Flags, deps: { startEngine?: StartE
       ctx.error(ctx.t('badMobilePort', String(rawPort)));
       return 1;
     }
+    const rawTeamPort = flag(f, 'team-port');
+    const teamPort = rawTeamPort === undefined ? undefined : Number(rawTeamPort);
+    if (teamPort !== undefined && !(Number.isInteger(teamPort) && teamPort >= 1 && teamPort <= 65535)) {
+      ctx.error(ctx.t('badMobilePort', String(rawTeamPort)).replace('--mobile-port', '--team-port'));
+      return 1;
+    }
+    const sharing = f.team === true || flag(f, 'team-name') !== undefined || teamPort !== undefined;
+    const peers = teamPeers(ctx);
     eng = await startEngine({
       port, home: ctx.home, ...(staticDir ? { staticDir } : {}),
       ...(f.mobile || mobilePort ? { mobile: mobilePort ? { port: mobilePort } : {} } : {}),
+      ...(sharing || peers.length ? {
+        team: {
+          ...(sharing ? { share: { handle: flag(f, 'team-name') ?? defaultHandle(), ...(teamPort ? { port: teamPort } : {}) } } : {}),
+          ...(peers.length ? { peers } : {}),
+        },
+      } : {}),
     });
   } catch (e) {
     const err = e as { code?: string; pid?: number; lockPort?: number };
@@ -301,6 +320,14 @@ export async function start(ctx: Context, f: Flags, deps: { startEngine?: StartE
   ctx.log(ctx.t('started', url));
   if (staticDir) ctx.log(ctx.t('uiAt', url + '/')); else ctx.log(ctx.t('noUi'));
   if (eng.mobile) await printMobile(ctx, eng.mobile);
+  if (eng.team) {
+    ctx.log(ctx.t('teamShareOn', eng.team.handle));
+    if (eng.team.urls.length) for (const u of eng.team.urls) ctx.log(ctx.t('mobileUrl', `agentcity team add "${u}"`));
+    else ctx.log(ctx.t('mobileNoLan', '?'));
+    ctx.log(ctx.t('teamShareWarn'));
+  }
+  const followed = teamPeers(ctx);
+  if (followed.length) ctx.log(ctx.t('teamFollowing', followed.map((p) => p.handle).join(', ')));
   if (f.open && staticDir) openBrowser(url + '/');
   if (deps.wait === false) { await eng.close(); return 0; }
   ctx.log(ctx.t('stopHint'));

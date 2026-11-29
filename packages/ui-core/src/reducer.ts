@@ -23,6 +23,7 @@ function summaryFromEvent(prev: SessionSummary | undefined, ev: AgentEvent): Ses
     eventCount: (prev?.eventCount ?? 0) + 1,
     agents,
     paused: prev?.paused,
+    ...(prev?.peer ?? ev.peer?.handle ? { peer: prev?.peer ?? ev.peer?.handle } : {}),
   };
 }
 

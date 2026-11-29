@@ -195,3 +195,19 @@ nuevas no la oculten; la numeración continúa tras el ancla. `brokenAt` es siem
 
 `startEngine` crea `~/.agentcity/engine.lock` (flag `wx`, `{ pid, port }`). Si existe y el pid sigue vivo falla con
 `EngineLockedError` (`code: 'ENGINE_LOCKED'`); si el pid murió, el lock se reemplaza. `close()` lo borra.
+
+## Protocolo del engine 0.5 (aditivo): ciudad de equipo
+
+`PROTOCOL_VERSION = '0.5'`. Todo lo de 0.4 sigue igual.
+
+- Evento: campo opcional `peer: { handle }` (1 a 40 caracteres). Solo lo llevan los eventos recibidos del engine de un
+  compañero; un adaptador nunca debe rellenarlo.
+- `SessionSummary.peer?: string`: nombre del compañero dueño de la sesión. Ausente en las sesiones locales.
+- Compartir (opt-in, `agentcity start --team`): servidor aparte en la red local, con token Bearer por arranque, que expone
+  solo `GET /api/team/stream` (`text/event-stream`). Cada mensaje es un evento **reducido**: `v`, `id`, `ts`, `kind`,
+  `source.tool`, `session.id` y `session.project`, `agent.id` y `agent.role`, y de `step` solo `action`, `category` y
+  `status`. Nunca `target`, `summary`, `cwd`, plan, aprobaciones ni lecciones. Solo se comparten eventos locales (nunca
+  los recibidos de otros compañeros).
+- Seguir (`agentcity team add <enlace>`): el engine se conecta al flujo, valida cada evento con el esquema, lo marca con
+  `peer`, prefija el id de sesión (`peer:<handle>:<id>`) y lo difunde a la interfaz. **No** se guarda en `memory.db`, no va
+  a la auditoría, no genera instantáneas y no pasa por las políticas.

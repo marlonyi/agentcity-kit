@@ -1,7 +1,7 @@
 import { STEP_CATEGORIES } from '@agentcity/spec';
 import {
   CATEGORY_COLORS, MAP_SIZE, MAP_STATIONS, mapSlot, mapStationFor, selectCityOverview, selectAgents, selectSelectedSession,
-  selectSessionApprovals, type AgentView, type MapStationId,
+  selectSessionApprovals, type AgentView, type MapStationId, sessionLabel,
 } from '@agentcity/ui-core';
 import { useCtx, useSel, useT } from '../context.js';
 import { AvatarShape, moodOf } from './avatar.js';
@@ -43,7 +43,7 @@ function useMapAgents(): { placed: Placed[]; pending: number } {
   const approvals = useSel(selectSessionApprovals);
   const overview = useSel(selectCityOverview);
   const groups = mode === 'city'
-    ? overview.map((c) => ({ sid: c.session.id, tool: c.session.tool, label: c.session.project ?? c.session.id, agents: c.agents }))
+    ? overview.map((c) => ({ sid: c.session.id, tool: c.session.tool, label: sessionLabel(c.session), agents: c.agents }))
     : [{ sid: session?.id ?? '', tool: session?.tool ?? 'unknown', label: undefined as string | undefined, agents }];
   const counts = new Map<MapStationId, number>();
   const placed: Placed[] = [];

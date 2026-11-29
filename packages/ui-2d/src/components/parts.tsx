@@ -3,7 +3,7 @@ import type { StepCategory } from '@agentcity/spec';
 import {
   CATEGORY_TEXT_COLORS, LANGS, safeCategory, selectAgents, selectAllSelectedEvents, selectPlanTree, selectReplay, selectSelectedSession,
   selectSessionApprovals, sessionsOf, type AgentView, type PlanTreeNode,
-  checkpointLabel,
+  checkpointLabel, sessionLabel,
 } from '@agentcity/ui-core';
 import { useActions, useCtx, useSel, useT } from '../context.js';
 import { Avatar, moodOf } from './avatar.js';
@@ -68,7 +68,7 @@ export function SessionList() {
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); store.getState().selectSession(s.id); } }}>
               <span className="ac-tool-dot"><ToolIcon tool={s.tool} size={16} /></span>
               <span className="ac-session-body">
-                <strong>{s.project ?? s.id}</strong>
+                <strong>{sessionLabel(s)}</strong>
                 <span className="ac-muted ac-small">{s.tool} · {tr('sessions.events', { n: s.eventCount })}</span>
               </span>
               {s.paused ? <span className="ac-badge ac-st-blocked">{tr('sessions.paused')}</span> : null}
@@ -227,6 +227,8 @@ export function Controls() {
   const session = useSel(selectSelectedSession);
   const { control } = useActions();
   if (!session) return null;
+  // A teammate's session (team city) can be watched but never controlled from here.
+  if (session.peer) return <p className="ac-muted ac-small" role="note">{tr('control.peerReadOnly', { peer: session.peer })}</p>;
   const paused = !!session.paused;
   return (
     <div className="ac-row" role="toolbar" aria-label="controls">

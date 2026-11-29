@@ -250,7 +250,7 @@ describe.each([false, true])('time travel (memory store: %s)', (forceMemoryStore
   });
 
   it('contract: shapes of /health, /files, /checkpoints, /rewind and /fork', async () => {
-    expect(await get('/health')).toMatchObject({ protocolVersion: '0.4' });
+    expect(await get('/health')).toMatchObject({ protocolVersion: '0.5' });
     fs.writeFileSync(path.join(cwd, 'src/a.ts'), 'a1');
     await write('src/a.ts', 'a2');
     const [f] = await get('/sessions/s1/files');

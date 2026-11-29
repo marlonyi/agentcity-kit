@@ -211,7 +211,8 @@ export function Avatar({ agent, spot, spawnAt, selected, reduced, lang, m, onSel
 
 
   const click = (e: ThreeEvent<MouseEvent>) => { e.stopPropagation(); onSelect?.(agent.id); };
-  const name = agent.role ?? (isSub ? m.subagent : agent.tool);
+  const baseName = agent.role ?? (isSub ? m.subagent : agent.tool);
+  const name = agent.peer ? `${agent.peer} · ${baseName}` : baseName;
   const accent = agent.status === 'waiting' ? '#f5a623' : agent.status === 'blocked' || agent.status === 'error' ? '#e5484d' : uni.shirt;
 
   return (

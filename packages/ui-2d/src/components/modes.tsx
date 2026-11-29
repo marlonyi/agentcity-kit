@@ -1,4 +1,4 @@
-import { CATEGORY_TEXT_COLORS, mainAgentId, selectAgents, selectCityOverview, selectSelectedSession, type ViewMode } from '@agentcity/ui-core';
+import { CATEGORY_TEXT_COLORS, mainAgentId, selectAgents, selectCityOverview, selectSelectedSession, type ViewMode, sessionLabel } from '@agentcity/ui-core';
 import { useCtx, useSel, useT } from '../context.js';
 import { Avatar, moodOf } from './avatar.js';
 import { CategoryIcon, Icon, ToolIcon } from './icons.js';
@@ -42,7 +42,7 @@ export function FocusStage() {
           {main ? <Avatar size={112} role={main.role} tool={session.tool} mood={moodOf(main.activity, main.lastStatus)} category={cat} /> : null}
         </div>
         <div className="ac-hero-body">
-          <p className="ac-eyebrow"><ToolIcon tool={session.tool} size={13} /> {session.tool} · {session.project ?? session.id} · {tr('focus.main')}</p>
+          <p className="ac-eyebrow"><ToolIcon tool={session.tool} size={13} /> {session.tool} · {sessionLabel(session)} · {tr('focus.main')}</p>
           <h2 id="ac-hero-h" className="ac-display">{main?.id ?? '—'}{main?.role ? <span className="ac-hero-role"> {main.role}</span> : null}</h2>
           {main ? (
             <>
@@ -97,7 +97,7 @@ export function CityOverview() {
             <li key={session.id} className={approvals.length ? 'ac-ov-card ac-ov-wait' : 'ac-ov-card'} data-testid={`ov-${session.id}`}>
               <div className="ac-row">
                 <ToolIcon tool={session.tool} />
-                <strong>{session.project ?? session.id}</strong>
+                <strong>{sessionLabel(session)}</strong>
                 <span className="ac-grow" />
                 {approvals.length ? <span className="ac-badge ac-st-blocked">{tr('city.waiting', { n: approvals.length })}</span> : null}
                 {session.endedAt ? <span className="ac-badge">{tr('sessions.ended')}</span> : null}

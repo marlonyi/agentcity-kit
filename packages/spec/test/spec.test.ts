@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseEvent, createEvent, redactSecrets, isSecretPath, categorize } from '../src/index.js';
+import { parseEvent, createEvent, redactSecrets, isSecretPath, categorize, PROTOCOL_VERSION, type SessionSummary } from '../src/index.js';
 
 const base = { source: { tool: 'claude-code' }, session: { id: 's1' }, agent: { id: 'a1' } };
 
@@ -42,5 +42,30 @@ describe('spec', () => {
     expect(categorize('Grep')).toBe('search');
     expect(categorize('TodoWrite')).toBe('plan');
     expect(categorize('Zzz')).toBe('other');
+  });
+});
+
+describe('protocol 0.5: team city', () => {
+  const base = () => createEvent({ source: { tool: 'cursor' }, session: { id: 'peer:ana:s1' }, agent: { id: 'peer:ana:main' }, kind: 'step.start' });
+  it('reports protocol 0.5', () => {
+    expect(PROTOCOL_VERSION).toBe('0.5');
+  });
+  it('accepts a valid peer handle', () => {
+    const r = parseEvent({ ...base(), peer: { handle: 'ana.lópez_2' } });
+    expect(r.ok).toBe(true);
+  });
+  it('rejects empty, too long or unsafe handles', () => {
+    for (const handle of ['', 'x'.repeat(41), '<script>', 'a b', 'ana/../x']) {
+      expect(parseEvent({ ...base(), peer: { handle } }).ok).toBe(false);
+    }
+  });
+  it('events without peer stay valid (additive change)', () => {
+    expect(parseEvent(base()).ok).toBe(true);
+  });
+  it('SessionSummary.peer is optional', () => {
+    const local: SessionSummary = { id: 's1', tool: 'cursor', startedAt: '', lastEventAt: '', eventCount: 0, agents: [] };
+    const remote: SessionSummary = { ...local, id: 'peer:ana:s1', peer: 'ana' };
+    expect(remote.peer).toBe('ana');
+    expect(local.peer).toBeUndefined();
   });
 });

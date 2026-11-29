@@ -20,14 +20,16 @@ export type CityAgentInput = {
   lastStatus?: 'ok' | 'error' | 'blocked';
   /** When the current step started (ISO), for "for 3 s" labels and progress. */
   startedAt?: string;
+  /** Teammate handle (team city): the avatar's name is shown as "ana · coder". */
+  peer?: string;
 };
 
-export function toCityAgent(a: AgentView, sessionId: string, tool: string): CityAgentInput {
+export function toCityAgent(a: AgentView, sessionId: string, tool: string, peer?: string): CityAgentInput {
   const act = a.activity;
   const status: CityAgentStatusLike =
     act.kind === 'step' ? 'working' : act.kind === 'waiting' ? 'waiting' : act.kind === 'blocked' ? 'blocked'
       : a.lastStatus === 'error' ? 'error' : 'idle';
-  const out: CityAgentInput = { id: a.id, tool, sessionId, status };
+  const out: CityAgentInput = { id: a.id, tool, sessionId, status, ...(peer ? { peer } : {}) };
   if (a.role) out.role = a.role;
   if (a.parentId) out.parentId = a.parentId;
   if (act.kind === 'step') { out.category = act.category; out.action = act.action; out.startedAt = act.since; }
@@ -40,12 +42,12 @@ export function toCityAgent(a: AgentView, sessionId: string, tool: string): City
 
 const cache = new WeakMap<AgentView[], Map<string, CityAgentInput[]>>();
 /** Memoized per agents array so the 3D scene only re-renders when state changes. */
-export function toCityAgents(agents: AgentView[], session?: Pick<SessionSummary, 'id' | 'tool'>): CityAgentInput[] {
-  const key = `${session?.id ?? ''}\u0000${session?.tool ?? 'unknown'}`;
+export function toCityAgents(agents: AgentView[], session?: Pick<SessionSummary, 'id' | 'tool' | 'peer'>): CityAgentInput[] {
+  const key = `${session?.id ?? ''}\u0000${session?.tool ?? 'unknown'}\u0000${session?.peer ?? ''}`;
   let m = cache.get(agents);
   if (!m) { m = new Map(); cache.set(agents, m); }
   let out = m.get(key);
-  if (!out) { out = agents.map((a) => toCityAgent(a, session?.id ?? '', session?.tool ?? 'unknown')); m.set(key, out); }
+  if (!out) { out = agents.map((a) => toCityAgent(a, session?.id ?? '', session?.tool ?? 'unknown', session?.peer)); m.set(key, out); }
   return out;
 }
 

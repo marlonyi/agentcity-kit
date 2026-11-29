@@ -27,6 +27,9 @@ export const PlanNodeSchema = z.object({
   reversible: z.boolean().optional(),
 }).passthrough();
 
+/** Protocol 0.5: teammate handle (team city): 1-40 letters, digits, '_', '.' or '-'. */
+export const PEER_HANDLE_RE = /^[\p{L}\p{N}_.-]{1,40}$/u;
+
 export const StepSchema = z.object({
   action: z.string(),
   category,
@@ -63,6 +66,8 @@ export const AgentEventSchema = z.object({
   lesson: z.object({
     id: z.string(), text: z.string(), evidence: z.string().optional(), score: z.number().optional(),
   }).passthrough().optional(),
+  /** Protocol 0.5: set only on events received from a teammate's engine (team city). Never stored. */
+  peer: z.object({ handle: z.string().regex(PEER_HANDLE_RE) }).passthrough().optional(),
 }).passthrough();
 
 export type AgentEvent = z.infer<typeof AgentEventSchema>;

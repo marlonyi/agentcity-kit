@@ -4,7 +4,7 @@ import {
   PLAYBACK_SPEEDS, createReplayPlayer, formatDuration, formatUsd, getCurrentClient, lessonDraftProblems, memoryMetrics,
   openReplay, refreshLessons, refreshSessions, selectAllSelectedEvents, selectReplay, selectSelectedSession,
   sendLessonFeedback, sessionCardMarkdown, sessionsOf, shareSessionGithub, submitLesson, summarizeSession, integrationActive,
-  refreshIntegrations, deleteLesson, editDraftToPatch, editLesson, lessonToEditDraft, type LessonDraft, type LessonEditDraft,
+  refreshIntegrations, deleteLesson, editDraftToPatch, editLesson, lessonToEditDraft, type LessonDraft, type LessonEditDraft, sessionLabel,
 } from '@agentcity/ui-core';
 import type { Lesson } from '@agentcity/spec';
 import { useCtx, useSel, useT } from '../context.js';
@@ -354,7 +354,7 @@ export function ReplaySessionPicker() {
               className={s.id === selected ? 'ac-item ac-sel' : 'ac-item'}
               onClick={() => void openReplay(s.id, deps)}
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); void openReplay(s.id, deps); } }}>
-              <strong>{s.project ?? s.id}</strong>
+              <strong>{sessionLabel(s)}</strong>
               <span className="ac-muted"> · {s.tool} · {new Date(s.startedAt).toLocaleString()} · {tr('sessions.events', { n: s.eventCount })}</span>
               {s.endedAt ? <span className="ac-badge">{tr('sessions.ended')}</span> : null}
             </li>

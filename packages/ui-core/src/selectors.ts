@@ -76,3 +76,9 @@ const scene = memo((sessionId: string | undefined, agents: AgentView[], plan: Pl
   ({ sessionId, agents, plan, approvals, events, live }));
 export const selectScene = (s: AgentCityState): SceneState =>
   scene(s.selectedSessionId, selectAgents(s), selectPlan(s), selectSessionApprovals(s), selectVisibleEvents(s), s.cursor === null);
+
+/** Session name for lists and headers: "project" (or id), prefixed by the teammate's handle for team-city sessions. */
+export function sessionLabel(s: { id: string; project?: string; peer?: string }): string {
+  const base = s.project ?? (s.peer ? s.id.replace(`peer:${s.peer}:`, '') : s.id);
+  return s.peer ? `${s.peer} · ${base}` : base;
+}

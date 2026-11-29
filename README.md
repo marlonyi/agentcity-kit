@@ -107,6 +107,19 @@ agentcity memory pull         # tus compañeros la importan: se muestran todas y
 - Lo que llega del repositorio se trata como dato no confiable: se valida, se filtran secretos, se muestra antes de importar y queda marcado con origen `team`.
 - Sin servidores, cuentas ni costes: usa el git que tu equipo ya tiene.
 
+### 🏙️ Ciudad de equipo, en tu red local
+
+Ve en tu ciudad a los agentes de tus compañeros mientras trabajan, como avatares con su nombre (`ana · coder`):
+
+```bash
+agentcity start --team --team-name ana      # Ana comparte; la terminal muestra su línea de invitación
+agentcity team add "http://192.168.1.5:…"   # Beto pega esa línea y reinicia agentcity start
+```
+
+- Solo viaja **qué tipo de paso** hace cada agente, con qué herramienta y en qué proyecto. **Nunca** comandos, rutas, contenido, planes ni lecciones.
+- Lo que llega de un compañero se ve pero **no se guarda**, no entra en tu auditoría y no se puede controlar desde tu PC (solo lectura).
+- Desactivado por defecto, con token por arranque y para la **misma red** (oficina o casa). HTTP sin cifrar: solo redes de confianza.
+
 ---
 
 ## ⏪ Máquina del tiempo: diferencias, rebobinar y bifurcar
@@ -167,6 +180,7 @@ Requisito: Node 22.13 o superior. Con `npm install -g @agentcity/cli` el comando
 | `agentcity status` | Muestra qué está conectado |
 | `agentcity memory` | Consulta, añade o edita las lecciones aprendidas |
 | `agentcity memory share <id>` · `pull` | Comparte lecciones con tu equipo a través del repositorio (git) |
+| `agentcity start --team` · `agentcity team add <enlace>` | Ciudad de equipo: comparte tus agentes y ve los de tus compañeros en la red local |
 | `agentcity policy` | Gestiona políticas: `allow`, `deny` o `ask` por acción, categoría o destino |
 | `agentcity approve <id>` · `deny <id>` | Decide una aprobación pendiente desde la terminal |
 | `agentcity start --mobile` | Muestra un QR para aprobar o denegar desde el móvil en tu red local (desactivado por defecto) |
@@ -294,7 +308,7 @@ timeline
     Fase 0 · Validar ✅ : Spec de eventos v0.1 : Engine mínimo : Adaptador Claude Code : Vista 2D + puerta de aprobación
     Fase 1 · Lanzar ✅ : Ciudad 3D con avatares : Cursor : Memoria verificada : Instalación probada en Windows, macOS y Linux : Demo web
     Fase 2 · Controlar ✅ : Podar, rebobinar y bifurcar : Políticas : Codex y Gemini CLI : Repeticiones y tarjetas
-    Fase 3 · Equipos 🚧 : Aprobar desde el móvil ✅ : Memoria de equipo vía git ✅ : Ciudad de equipo : Aprobaciones por Slack
+    Fase 3 · Equipos 🚧 : Aprobar desde el móvil ✅ : Memoria de equipo vía git ✅ : Ciudad de equipo en red local ✅ : Aprobaciones por Slack
     Fase 4 · Plataforma 🚧 : Auditoría encadenada ✅ : App de escritorio ✅ : VS Code ✅ : SSO y autohospedado
 ```
 

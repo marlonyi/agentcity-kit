@@ -22,3 +22,20 @@ Las peticiones con cabecera `Origin` solo se aceptan desde orígenes permitidos 
 ## Nunca romper al agente
 
 Si el engine no está corriendo, los hooks salen en menos de 50 ms (timeout de conexión de 40 ms), sin bloquear y sin error visible.
+
+## Ciudad de equipo (opcional)
+
+Desactivada por defecto. `agentcity start --team [--team-name N] [--team-port P]` abre un servidor aparte en tu red local
+que comparte, con un token nuevo en cada arranque, **solo** esto de tus eventos: tipo de evento, hora, herramienta,
+id y proyecto de la sesión, id y rol del agente, y del paso su acción (`Bash`, `Edit`…), categoría y estado.
+
+**Nunca** se comparten comandos ni rutas (`target`), resúmenes, `cwd`, planes, aprobaciones ni lecciones, ni lo que
+recibes de otros compañeros.
+
+Para seguir a alguien: `agentcity team add "<enlace>"` (el enlace lo ve tu compañero al arrancar), y `agentcity team list`
+o `agentcity team rm <nombre>`. Los enlaces se guardan en `~/.agentcity/config.json`, solo legible por tu usuario.
+Lo recibido se muestra en la ciudad y en la lista de sesiones, en solo lectura, y **no** se guarda en `memory.db`, no va a
+la auditoría y no pasa por tus políticas.
+
+Es HTTP sin cifrar: úsalo solo en redes de confianza. En Windows, el firewall puede preguntar la primera vez; permítelo en
+redes **privadas**.
