@@ -189,6 +189,15 @@ describe('team helpers', () => {
     expect(parseInvite('not a url')).toBeNull();
   });
 
+  it('fromPeerEvent keeps the team server and the LAN apart for the same handle', () => {
+    const lan = fromPeerEvent(ev(), 'ana')!;
+    const srv = fromPeerEvent(ev(), 'ana', 'server')!;
+    expect(lan.session.id).toBe('peer:ana:s1');
+    expect(srv.session.id).toBe('peer:srv:ana:s1');
+    expect(srv.agent.id).toBe('peer:srv:ana:main');
+    expect(srv.peer).toEqual({ handle: 'ana' });
+  });
+
   it('fromPeerEvent uses the locally configured handle, never the one the peer claims', () => {
     const e = fromPeerEvent({ ...ev(), peer: { handle: 'mallory' } }, 'ana')!;
     expect(e.peer).toEqual({ handle: 'ana' });

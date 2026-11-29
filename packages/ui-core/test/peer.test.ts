@@ -8,6 +8,7 @@ describe('team city in the UI state', () => {
     expect(sessionLabel({ id: 's1' })).toBe('s1');
     expect(sessionLabel({ id: 'peer:ana:s1', project: 'shop-api', peer: 'ana' })).toBe('ana · shop-api');
     expect(sessionLabel({ id: 'peer:ana:s1', peer: 'ana' })).toBe('ana · s1');
+    expect(sessionLabel({ id: 'peer:srv:ana:s1', peer: 'ana' })).toBe('ana · s1');
   });
 
   it("keeps the teammate handle on sessions built from a peer's events", () => {

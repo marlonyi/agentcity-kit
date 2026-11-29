@@ -79,6 +79,7 @@ export const selectScene = (s: AgentCityState): SceneState =>
 
 /** Session name for lists and headers: "project" (or id), prefixed by the teammate's handle for team-city sessions. */
 export function sessionLabel(s: { id: string; project?: string; peer?: string }): string {
-  const base = s.project ?? (s.peer ? s.id.replace(`peer:${s.peer}:`, '') : s.id);
+  // teammates' ids: peer:<handle>:<id> (LAN team city) or peer:srv:<handle>:<id> (team server)
+  const base = s.project ?? (s.peer ? s.id.replace(`peer:srv:${s.peer}:`, '').replace(`peer:${s.peer}:`, '') : s.id);
   return s.peer ? `${s.peer} · ${base}` : base;
 }

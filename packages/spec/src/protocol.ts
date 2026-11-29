@@ -42,6 +42,9 @@
  *   POST /packs/reload                -> { packs, invalid }
  *   GET  /themes                      -> city theme objects from installed theme packs (validated by the UI)
  *
+ * Team server sync (protocol 0.5, additive; opt-in): GET /sync -> { enabled, state, sent, dropped, ... }.
+ * The team server's own API is versioned separately (docs/spec/servidor.md).
+ *
  * WebSocket at /ws: server pushes ServerMessage; client may send ClientMessage.
  */
 import type { AgentEvent } from './schema.js';

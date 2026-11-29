@@ -17,3 +17,4 @@ export {
 export { validatePack, loadPacks, summarizePack, packsDir, PACK_FORMAT, MAX_PACK_BYTES, type Pack, type PackKind, type PackSummary, type LoadedPacks } from './packs.js';
 export { openSqliteFile, type Db } from './sqlite.js';
 export { createLanGuard, hardenServer, setSafeHeaders, sendJson, readSmallJson, listenOn, closeServer, newLanToken, type LanGuard } from './lan.js';
+export { startSync, checkSyncUrl, type SyncOptions, type SyncStatus, type SyncState, type SyncHandle, type SyncDeps } from './sync.js';

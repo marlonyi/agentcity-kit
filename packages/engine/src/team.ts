@@ -50,12 +50,16 @@ export function toTeamEvent(ev: AgentEvent): AgentEvent {
 }
 
 /** Turns an event from a teammate into one safe to show locally: reduced again, namespaced and tagged. */
-export function fromPeerEvent(raw: unknown, handle: string): AgentEvent | null {
+/**
+ * `via` keeps sources apart: a teammate followed on the LAN (`peer:ana:…`) and the same handle coming
+ * from a team server (`peer:srv:ana:…`) never share sessions, agents or limits.
+ */
+export function fromPeerEvent(raw: unknown, handle: string, via: 'lan' | 'server' = 'lan'): AgentEvent | null {
   const r = parseEvent(raw);
   if (!r.ok) return null;
   const ev = toTeamEvent(r.event);
   // Every id is scoped to the teammate so nothing can collide with local sessions or agents.
-  const scope = (id: string): string => `peer:${handle}:${id}`;
+  const scope = (id: string): string => (via === 'server' ? `peer:srv:${handle}:${id}` : `peer:${handle}:${id}`);
   return {
     ...ev,
     id: scope(ev.id),

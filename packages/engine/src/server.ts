@@ -18,6 +18,7 @@ import { createLessonRoutes } from './lessons.js';
 import { createIntegrations, type IntegrationDeps } from './integrations/index.js';
 import { startMobileApprovals, type MobileHandle, type MobileOptions } from './mobile.js';
 import { startSlackApprovals, validateSlackOptions, type SlackApprovals, type SlackApprovalsOptions, type SlackDeps } from './slack.js';
+import { startSync, type SyncDeps, type SyncHandle, type SyncOptions } from './sync.js';
 import { followPeer, startTeamShare, type PeerFollower, type TeamPeer, type TeamShareHandle, type TeamShareOptions } from './team.js';
 
 export const ENGINE_VERSION = '0.1.0';
@@ -25,6 +26,8 @@ const MAX_BODY = 5 * 1024 * 1024;
 const RECENT = 200;
 const MAX_PEER_SESSIONS = 200;
 const MAX_PEER_AGENTS = 50;
+const MAX_PEER_HANDLES = 100;
+const MAX_PEER_SESSIONS_TOTAL = 1_000;
 
 export type EngineOptions = {
   port?: number;
@@ -43,6 +46,9 @@ export type EngineOptions = {
   slack?: SlackApprovalsOptions;
   /** Testing aid for Slack (fetch, API base, WebSocket factory). */
   slackDeps?: SlackDeps;
+  /** Sync with a self-hosted team server (opt-in; `agentcity sync join`). */
+  sync?: SyncOptions;
+  syncDeps?: SyncDeps;
 };
 export type EngineHandle = {
   port: number; storeKind: 'sqlite' | 'memory'; mobile?: MobileHandle; team?: TeamShareHandle; close(): Promise<void>;
@@ -196,6 +202,7 @@ async function startLocked(
   // Team city: teammates' sessions and events live only in memory (never stored, audited or policy-checked).
   let teamShare: TeamShareHandle | undefined;
   let slack: SlackApprovals | undefined;
+  let sync: SyncHandle | undefined;
   const followers: PeerFollower[] = [];
   const peerSessions = new Map<string, SessionSummary>();
   const peerRecent: AgentEvent[] = [];
@@ -252,6 +259,7 @@ async function startLocked(
       snapshots.onEvent(ev, sessions.get(ev.session.id)?.cwd); // before/after file snapshots (never throws)
       broadcast({ type: 'event', event: ev });
       teamShare?.publish(ev);
+      sync?.publish(ev);
     } catch {
       return null;
     }
@@ -262,6 +270,13 @@ async function startLocked(
   const ingestPeer = (ev: AgentEvent): void => {
     let s = peerSessions.get(ev.session.id);
     if (!s) {
+      // Global bounds (whatever the source): at most MAX_PEER_HANDLES teammates and MAX_PEER_SESSIONS_TOTAL sessions.
+      const handles = new Set([...peerSessions.values()].map((x) => x.peer));
+      if (!handles.has(ev.peer!.handle) && handles.size >= MAX_PEER_HANDLES) return;
+      if (peerSessions.size >= MAX_PEER_SESSIONS_TOTAL) {
+        const oldest = [...peerSessions.values()].reduce((a, b) => (a.lastEventAt <= b.lastEventAt ? a : b));
+        peerSessions.delete(oldest.id);
+      }
       // Bounded per teammate: drop their least recently active session first.
       const mine = [...peerSessions.values()].filter((x) => x.peer === ev.peer!.handle);
       if (mine.length >= MAX_PEER_SESSIONS) {
@@ -571,6 +586,7 @@ async function startLocked(
     if (m === 'GET' && p === '/sessions') {
       return send(res, 200, [...sessions.values(), ...peerSessions.values()].sort((a, b) => b.lastEventAt.localeCompare(a.lastEventAt)));
     }
+    if (m === 'GET' && p === '/sync') return send(res, 200, sync ? { enabled: true, ...sync.status() } : { enabled: false });
     if (m === 'GET' && p === '/slack') return send(res, 200, slack ? { enabled: true, ...slack.status() } : { enabled: false });
     if (m === 'GET' && p === '/team') {
       return send(res, 200, {
@@ -692,12 +708,14 @@ async function startLocked(
     }
     if (opts.team?.share) teamShare = await startTeamShare(() => recent, opts.team.share === true ? {} : opts.team.share);
     for (const peer of opts.team?.peers ?? []) followers.push(followPeer(peer, ingestPeer));
+    if (opts.sync) sync = startSync(opts.sync, ingestPeer, opts.syncDeps);
     if (opts.slack) {
       const bad = validateSlackOptions(opts.slack);
       if (bad) throw new Error(bad);
       slack = startSlackApprovals(opts.slack, decide, opts.slackDeps);
     }
   } catch (err) {
+    sync?.close();
     slack?.close();
     for (const f of followers) f.close();
     await teamShare?.close();
@@ -715,6 +733,7 @@ async function startLocked(
     ...(mobile ? { mobile } : {}),
     ...(teamShare ? { team: teamShare } : {}),
     async close() {
+      sync?.close();
       slack?.close();
       for (const f of followers) f.close();
       await teamShare?.close();
