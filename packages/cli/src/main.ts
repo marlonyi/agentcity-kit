@@ -5,6 +5,7 @@ import { auditCmd } from './audit.js';
 import { teamCmd } from './teamcity.js';
 import { slackCmd } from './slack.js';
 import { specCmd } from './spec.js';
+import { packCmd } from './packs.js';
 
 export function parseArgs(argv: string[]): { positional: string[]; flags: Flags } {
   const positional: string[] = [];
@@ -45,6 +46,7 @@ export async function run(argv: string[], ctx: Context = createContext()): Promi
     case 'team': return teamCmd(ctx, args);
     case 'slack': return slackCmd(ctx, args, flags);
     case 'spec': return specCmd(ctx, args);
+    case 'pack': return packCmd(ctx, args, flags);
     case undefined: case 'help':
       ctx.log(ctx.t('usage'));
       return 0;

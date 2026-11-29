@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { BUILTIN_CITY_THEMES, CITY_QUALITIES, TIMES_OF_DAY, type Appearance } from '@agentcity/ui-core';
 import { useCtx, useSel, useT } from '../context.js';
 
-type ThemeSwatch = { sky: string; ground: string; road: string; a: string; b: string; c: string; water?: string; extra: 'trees' | 'palms' | 'neon' | 'snow' };
+type ThemeSwatch = { sky: string; ground: string; road: string; a: string; b: string; c: string; water?: string; extra?: 'trees' | 'palms' | 'neon' | 'snow' };
 
 /** Colours of the SVG thumbnails (mirror the palettes of @agentcity/city-3d; ui-2d does not load three.js). */
 const SWATCH: Record<(typeof BUILTIN_CITY_THEMES)[number], ThemeSwatch> = {
@@ -13,8 +13,18 @@ const SWATCH: Record<(typeof BUILTIN_CITY_THEMES)[number], ThemeSwatch> = {
 };
 
 /** Tiny isometric-ish city: sky, ground, ring road, two houses and the theme's decoration. */
-export function ThemeThumb({ id }: { id: string }): ReactNode {
-  const s = SWATCH[id as keyof typeof SWATCH] ?? SWATCH.pueblo;
+/** The few palette fields a pack theme may carry, used only to colour its thumbnail. */
+export type ThumbPalette = { sky?: { day?: string }; ground?: { day?: string }; road?: { day?: string }; tower?: { a?: string; b?: string } };
+const HEX = /^#[0-9a-f]{3,8}$/i;
+const hex = (v: string | undefined, fallback: string): string => (v && HEX.test(v) ? v : fallback);
+
+export function ThemeThumb({ id, palette }: { id: string; palette?: ThumbPalette }): ReactNode {
+  const base = SWATCH[id as keyof typeof SWATCH] ?? SWATCH.pueblo;
+  const s: ThemeSwatch = palette ? {
+    ...base, extra: undefined,
+    sky: hex(palette.sky?.day, base.sky), ground: hex(palette.ground?.day, base.ground), road: hex(palette.road?.day, base.road),
+    b: hex(palette.tower?.a, base.b), c: hex(palette.tower?.b, base.c),
+  } : base;
   return (
     <svg viewBox="0 0 120 72" width="120" height="72" aria-hidden focusable="false" style={{ display: 'block', borderRadius: 8 }}>
       <rect width="120" height="72" fill={s.sky} />
@@ -54,6 +64,8 @@ export function AppearancePanel(): ReactNode {
   const theme = useSel((s) => s.cityTheme);
   const quality = useSel((s) => s.cityQuality);
   const time = useSel((s) => s.timeOfDay);
+  const custom = useSel((s) => s.customThemes);
+  const lang = useSel((s) => s.lang);
   const set = (a: Partial<Appearance>) => store.getState().setAppearance(a);
   return (
     <section className="ac-panel" aria-labelledby="ac-look-h" data-testid="appearance">
@@ -67,6 +79,14 @@ export function AppearancePanel(): ReactNode {
             <ThemeThumb id={id} />
             <span>{tr(`look.theme.${id}`)}</span>
             <span className="ac-muted ac-small" style={{ fontWeight: 400 }}>{tr(`look.theme.${id}.desc`)}</span>
+          </button>
+        ))}
+        {custom.map((c) => (
+          <button key={c.id} type="button" role="radio" aria-checked={theme === c.id} style={card(theme === c.id)} onClick={() => set({ cityTheme: c.id })}
+            title={tr('look.theme.pack')} data-theme-id={c.id}>
+            <ThemeThumb id={c.id} palette={c.palette as ThumbPalette | undefined} />
+            <span>{c.name[lang] ?? c.name.en}</span>
+            <span className="ac-muted ac-small" style={{ fontWeight: 400 }}>{tr('look.theme.pack')}</span>
           </button>
         ))}
       </div>

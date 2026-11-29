@@ -1,0 +1,32 @@
+{
+  "agentcityCatalog": 1,
+  "packs": [
+    {
+      "id": "desierto",
+      "kind": "theme",
+      "name": "Desierto",
+      "version": "1.0.0",
+      "description": "Ciudad de adobe en el desierto: arena cálida, cielo de atardecer y palmeras.",
+      "file": "desierto.json",
+      "sha256": "244a60f2da26836f5e1d7bb129a45965fa6b2cdbf5fae2ca8ca818f4165d408b"
+    },
+    {
+      "id": "git-cuidadoso",
+      "kind": "policies",
+      "name": "Git cuidadoso",
+      "version": "1.0.0",
+      "description": "Pide permiso antes de reescribir historia o descartar cambios: push --force, reset --hard, clean -f, rebase y borrado de ramas.",
+      "file": "git-cuidadoso.json",
+      "sha256": "4f53a512a8490546f9c43ed0631027ae67fc48283de11a91110e30f0e0a20945"
+    },
+    {
+      "id": "produccion-segura",
+      "kind": "policies",
+      "name": "Producción segura",
+      "version": "1.0.0",
+      "description": "Pide permiso antes de desplegar o tocar infraestructura (terraform apply/destroy, kubectl, helm, despliegues) y bloquea borrar bases de datos.",
+      "file": "produccion-segura.json",
+      "sha256": "952bddffb7aceefca33b107ba54cc69be0cca0e377372952cfbf1c04eff1ec4d"
+    }
+  ]
+}

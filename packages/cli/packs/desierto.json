@@ -1,0 +1,31 @@
+{
+  "agentcityPack": 1,
+  "kind": "theme",
+  "id": "desierto",
+  "name": "Desierto",
+  "version": "1.0.0",
+  "description": "Ciudad de adobe en el desierto: arena cálida, cielo de atardecer y palmeras.",
+  "author": "AgentCity",
+  "license": "MIT",
+  "theme": {
+    "id": "desierto",
+    "name": { "es": "Desierto", "en": "Desert" },
+    "palette": {
+      "sky": { "day": "#f4c27a", "night": "#2b1d3a" },
+      "ground": { "day": "#e2b46a", "night": "#5a4330" },
+      "road": { "day": "#c8955a", "night": "#4a3624" },
+      "roadLine": "#fff1d6",
+      "plaza": "#d9a560",
+      "pad": "#cf9a55",
+      "hemi": { "day": "#fff0cf", "night": "#3a2a4a" },
+      "lamp": "#7a5a3a",
+      "lampGlow": "#ffcf7a",
+      "cloud": "#fff6e6",
+      "windowOn": "#ffd27a",
+      "windowOff": "#6b4a30",
+      "tower": { "a": "#c2603a", "b": "#f2e2c2", "base": "#a0704a" },
+      "walls": { "read": "#e8c08a", "write": "#d9a070", "execute": "#c98a5a", "search": "#e0b080" }
+    },
+    "decor": { "tree": "palm", "trees": 40, "trunk": "#8a5a32", "crown": "#5e8a3a", "crown2": "#76a24a", "clouds": false, "particles": "none", "fountain": true }
+  }
+}

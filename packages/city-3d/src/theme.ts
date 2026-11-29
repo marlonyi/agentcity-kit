@@ -224,7 +224,10 @@ const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 
 function merge<T>(base: T, over: unknown): T {
   if (!isObj(base) || !isObj(over)) return (over === undefined ? base : over) as T;
   const out: Record<string, unknown> = { ...base };
-  for (const [k, v] of Object.entries(over)) if (v !== undefined) out[k] = merge((base as Record<string, unknown>)[k], v);
+  for (const [k, v] of Object.entries(over)) {
+    if (v === undefined || k === '__proto__' || k === 'constructor' || k === 'prototype') continue; // community JSON
+    out[k] = merge((base as Record<string, unknown>)[k], v);
+  }
   return out as T;
 }
 
@@ -234,7 +237,10 @@ export function completeCityTheme(input: CityThemeInput): CityTheme {
 }
 
 /** Registers (or replaces) a theme. Throws with the list of problems if it is invalid. */
-export function registerCityTheme(input: CityThemeInput): CityTheme {
+export function registerCityTheme(input: CityThemeInput, opts: { replaceBuiltin?: boolean } = {}): CityTheme {
+  if (!opts.replaceBuiltin && (BUILTIN_THEME_IDS as readonly string[]).includes(input?.id)) {
+    throw new Error(`invalid city theme: ${input.id} is a built-in theme`);
+  }
   const errs = validateCityTheme(input);
   if (errs.length) throw new Error(`invalid city theme: ${errs.join('; ')}`);
   const full = completeCityTheme(input);

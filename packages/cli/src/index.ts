@@ -9,3 +9,4 @@ export { auditCmd } from './audit.js';
 export { TEAM_FILE, TEAM_TAG, findRepoRoot, toTeamLesson, parseTeamLesson, readTeamFile, writeTeamFile, missingLocally, type TeamLesson } from './team.js';
 export { slackCmd, slackForStart, slackSettings, SLACK_APP_ENV, SLACK_BOT_ENV, type SlackSettings } from './slack.js';
 export { specCmd } from './spec.js';
+export { packCmd, readCatalog, catalogDir, type CatalogEntry } from './packs.js';

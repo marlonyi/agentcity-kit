@@ -56,3 +56,31 @@ Seguridad:
 - Cada arranque genera un token aleatorio de 32 bytes que va en el QR (en el `#` del enlace, que el navegador no envía al servidor). Sin él, la API responde 401; tras 10 intentos fallidos se bloquea un minuto.
 - Es HTTP sin cifrar: úsalo solo en redes de confianza (casa u oficina), no en una Wi-Fi pública.
 - En Windows, la primera vez el firewall puede preguntar si Node.js puede aceptar conexiones de la red: hay que permitirlo en redes **privadas** para que el móvil llegue.
+
+## Paquetes de políticas (marketplace)
+
+```bash
+agentcity pack search                 # catálogo oficial (viaja con el CLI: funciona sin internet)
+agentcity pack install git-cuidadoso  # muestra cada política y pide confirmación
+agentcity pack install ./mi-pack.json # o un archivo propio
+agentcity pack install https://…      # o una URL https, solo si la pides (máx. 256 KB, sin redirecciones)
+agentcity pack list | remove <id>
+```
+
+Catálogo oficial: **git-cuidadoso** (pide permiso para `push --force`, `reset --hard`, `clean -f`, `rebase` y borrar
+ramas) y **produccion-segura** (pide permiso para `terraform apply/destroy`, `kubectl`, `helm` y despliegues; bloquea
+`DROP DATABASE`).
+
+Reglas de seguridad:
+
+- Un paquete de políticas **solo puede endurecer**: cada política debe ser `deny` o `ask`; un `allow` hace que se rechace.
+- Sus políticas se evalúan **después** de las tuyas: si una política tuya con condiciones coincide, gana la tuya. Un
+  `allow` general **sin condiciones** (como `default-allow`, el último de las políticas por defecto) no cuenta como
+  opinión: los paquetes se evalúan antes que él. En la auditoría y en las aprobaciones aparecen como
+  `pack:<paquete>:<política>`.
+- Un paquete de tema no puede sustituir los temas integrados (`pueblo`, `neon`, `isla`, `invierno`).
+- Los paquetes del catálogo se comprueban con su `sha256`. Se guardan en `~/.agentcity/packs/<id>.json`; el motor los
+  recarga al instalar o quitar (o al siguiente `agentcity start`).
+
+Formato (`agentcityPack: 1`): `kind` (`policies` o `theme`), `id` (minúsculas y guiones), `name`, `version` (`1.0.0`),
+`description`, `author` y `license` opcionales, y `policies` (formato `Policy`) o `theme`.

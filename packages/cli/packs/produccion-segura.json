@@ -1,0 +1,17 @@
+{
+  "agentcityPack": 1,
+  "kind": "policies",
+  "id": "produccion-segura",
+  "name": "Producción segura",
+  "version": "1.0.0",
+  "description": "Pide permiso antes de desplegar o tocar infraestructura (terraform apply/destroy, kubectl, helm, despliegues) y bloquea borrar bases de datos.",
+  "author": "AgentCity",
+  "license": "MIT",
+  "policies": [
+    { "id": "drop-database", "description": "DROP DATABASE / DROP SCHEMA", "category": "execute", "target": "drop\\s+(database|schema)\\b", "decision": "deny" },
+    { "id": "terraform", "description": "terraform apply / destroy", "category": "execute", "target": "terraform\\s+(apply|destroy)\\b", "decision": "ask" },
+    { "id": "kubectl", "description": "kubectl apply / delete / scale / rollout / patch", "category": "execute", "target": "kubectl\\s+(apply|delete|scale|rollout|patch)\\b", "decision": "ask" },
+    { "id": "helm", "description": "helm install / upgrade / uninstall", "category": "execute", "target": "helm\\s+(install|upgrade|uninstall)\\b", "decision": "ask" },
+    { "id": "deploy", "description": "despliegues habituales (vercel --prod, fly deploy, npm publish, cdk deploy...)", "category": "execute", "target": "(vercel\\b.*--prod|fly\\s+deploy|(npm|pnpm)\\s+publish|cdk\\s+deploy|serverless\\s+deploy)", "decision": "ask" }
+  ]
+}

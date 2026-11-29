@@ -14,3 +14,4 @@ export {
   SLACK_APP_TOKEN_RE, SLACK_BOT_TOKEN_RE, SLACK_CHANNEL_RE, SLACK_USER_RE,
   type SlackApprovalsOptions, type SlackApprovals, type SlackDeps, type SlackState, type SlackOutcome,
 } from './slack.js';
+export { validatePack, loadPacks, summarizePack, packsDir, PACK_FORMAT, MAX_PACK_BYTES, type Pack, type PackKind, type PackSummary, type LoadedPacks } from './packs.js';

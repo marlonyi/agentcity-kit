@@ -17,12 +17,14 @@
   },
   "files": [
     "dist",
-    "web"
+    "web",
+    "packs"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json && node scripts/copy-web.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "catalog": "node scripts/gen-catalog.mjs"
   },
   "dependencies": {
     "@agentcity/adapter-claude-code": "workspace:*",

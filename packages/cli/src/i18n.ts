@@ -12,6 +12,7 @@ Commands:
   team add <link> | list | rm <name>   follow teammates' agents in your city (team city)
   slack setup --channel C… --approver U… | status | off   approve or deny from Slack (Socket Mode)
   spec check <events.jsonl|-> | spec schema   check that a tool emits valid AgentCity events (open standard)
+  pack search [q] | install <id|file|https-url> [--yes] | list | remove <id>   policy and theme packs (marketplace)
   status                    engine health, sessions and pending approvals
   memory list | search <q> | add <text> --evidence <e> [--project p] [--tag t]
   memory share <id> [--dir repo] | pull [--dir repo] [--yes]   team memory through git (.agentcity/team-lessons.jsonl)
@@ -52,6 +53,22 @@ Commands:
   teamConfirm: 'Import these {0} lesson(s)? Agents will be able to read them.',
   teamImported: 'Imported {0} team lesson(s) (tag "team").',
   evidence: 'evidence',
+  packNone: 'No packs found.',
+  packNoneInstalled: 'No packs installed ("agentcity pack search").',
+  packHttpsOnly: 'only https:// URLs are allowed',
+  packTooBig: 'a pack cannot exceed {0} bytes',
+  packChecksum: 'catalog pack {0} does not match its checksum: reinstall the CLI',
+  packFromCatalog: 'official catalog',
+  packNotFound: '"{0}" is not a catalog id, a file or an https URL',
+  packLoadFailed: 'Could not load the pack: {0}',
+  packInvalid: 'Invalid pack: {0}',
+  packAbout: 'Pack from {0}:',
+  packConfirm: 'Install {0}?',
+  packInstalled: 'Installed {0}@{1} ({2} item(s)).',
+  packNotInstalled: 'Pack "{0}" is not installed.',
+  packRemoved: 'Removed {0}.',
+  packReloaded: 'The running engine reloaded its packs.',
+  packNextStart: 'It applies the next time you run "agentcity start".',
   specRead: 'Could not read the events: {0}',
   specOk: 'Conforms to the AgentCity event spec: {0} event(s), {1} error(s), {2} warning(s).',
   specFail: 'Does NOT conform: {0} event(s), {1} error(s), {2} warning(s).',
@@ -136,6 +153,7 @@ Comandos:
   team add <enlace> | list | rm <nombre>   ve los agentes de tus compañeros en tu ciudad
   slack setup --channel C… --approver U… | status | off   aprueba o deniega desde Slack (Socket Mode)
   spec check <eventos.jsonl|-> | spec schema   comprueba que una herramienta emite eventos AgentCity válidos (estándar abierto)
+  pack search [q] | install <id|archivo|url-https> [--yes] | list | remove <id>   paquetes de políticas y temas (marketplace)
   status                    salud del motor, sesiones y aprobaciones pendientes
   memory list | search <q> | add <texto> --evidence <e> [--project p] [--tag t]
   memory share <id> [--dir repo] | pull [--dir repo] [--yes]   memoria de equipo vía git (.agentcity/team-lessons.jsonl)
@@ -176,6 +194,22 @@ Comandos:
   teamConfirm: '¿Importar estas {0} lección(es)? Los agentes podrán leerlas.',
   teamImported: 'Importadas {0} lección(es) de equipo (etiqueta "team").',
   evidence: 'evidencia',
+  packNone: 'No se encontraron paquetes.',
+  packNoneInstalled: 'No hay paquetes instalados ("agentcity pack search").',
+  packHttpsOnly: 'solo se permiten URLs https://',
+  packTooBig: 'un paquete no puede superar {0} bytes',
+  packChecksum: 'el paquete {0} del catálogo no coincide con su suma de verificación: reinstala el CLI',
+  packFromCatalog: 'catálogo oficial',
+  packNotFound: '"{0}" no es un id del catálogo, un archivo ni una URL https',
+  packLoadFailed: 'No se pudo cargar el paquete: {0}',
+  packInvalid: 'Paquete no válido: {0}',
+  packAbout: 'Paquete de {0}:',
+  packConfirm: '¿Instalar {0}?',
+  packInstalled: 'Instalado {0}@{1} ({2} elemento(s)).',
+  packNotInstalled: 'El paquete "{0}" no está instalado.',
+  packRemoved: 'Eliminado {0}.',
+  packReloaded: 'El motor en marcha recargó sus paquetes.',
+  packNextStart: 'Se aplica la próxima vez que ejecutes "agentcity start".',
   specRead: 'No se pudieron leer los eventos: {0}',
   specOk: 'Cumple la especificación de eventos de AgentCity: {0} evento(s), {1} error(es), {2} aviso(s).',
   specFail: 'NO cumple: {0} evento(s), {1} error(es), {2} aviso(s).',

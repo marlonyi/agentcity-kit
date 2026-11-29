@@ -64,6 +64,14 @@ export function App() {
     // NEXT_PUBLIC_AGENTCITY_DEMO=1 builds the public demo: no engine, simulated agents only.
     const demo = process.env.NEXT_PUBLIC_AGENTCITY_DEMO === '1' || params.get('demo') === '1';
     const client = demo ? runDemo({ loop: true }) : connectEngine(engineBase());
+    // Marketplace theme packs installed with `agentcity pack install` (the engine serves them; never in the demo).
+    if (!demo) {
+      const base = engineBase() ?? window.location.origin;
+      fetch(`${base}/themes`).then((r) => (r.ok ? r.json() : [])).then(
+        (list: unknown) => agentCityStore.getState().setCustomThemes(Array.isArray(list) ? list : []),
+        () => undefined,
+      );
+    }
     // ?approval=<requestId> (desktop/VS Code notifications): open Control on the session that is waiting.
     const approvalId = params.get('approval');
     let stopApproval = (): void => {};

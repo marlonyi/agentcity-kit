@@ -56,3 +56,30 @@ Security:
 - Every start creates a random 32-byte token carried by the QR code (in the link's `#`, which browsers never send to the server). Without it the API answers 401; after 10 failed attempts it locks for a minute.
 - It is plain HTTP: use it only on networks you trust (home or office), never on public Wi-Fi.
 - On Windows, the firewall may ask the first time whether Node.js can accept network connections: allow it on **private** networks so the phone can reach it.
+
+## Policy packs (marketplace)
+
+```bash
+agentcity pack search                 # official catalog (ships with the CLI: works offline)
+agentcity pack install git-cuidadoso  # shows every policy and asks for confirmation
+agentcity pack install ./my-pack.json # or your own file
+agentcity pack install https://…      # or an https URL, only when you ask (max 256 KB, no redirects)
+agentcity pack list | remove <id>
+```
+
+Official catalog: **git-cuidadoso** (asks before `push --force`, `reset --hard`, `clean -f`, `rebase` and deleting
+branches) and **produccion-segura** (asks before `terraform apply/destroy`, `kubectl`, `helm` and deploys; blocks
+`DROP DATABASE`).
+
+Safety rules:
+
+- A policy pack can **only tighten**: every policy must be `deny` or `ask`; an `allow` gets the pack rejected.
+- Its policies run **after** yours: if one of your policies with conditions matches, yours wins. A catch-all `allow`
+  **without conditions** (like `default-allow`, the last default policy) is not an opinion: packs run before it. In the
+  audit log and approvals they show up as `pack:<pack>:<policy>`.
+- A theme pack cannot replace the built-in themes (`pueblo`, `neon`, `isla`, `invierno`).
+- Catalog packs are checked against their `sha256`. Packs live in `~/.agentcity/packs/<id>.json`; the engine reloads
+  them on install/remove (or at the next `agentcity start`).
+
+Format (`agentcityPack: 1`): `kind` (`policies` or `theme`), `id` (lowercase and dashes), `name`, `version` (`1.0.0`),
+`description`, optional `author` and `license`, and `policies` (`Policy` format) or `theme`.

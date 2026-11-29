@@ -9,6 +9,7 @@ import {
 } from '@agentcity/spec';
 import { agentcityHome } from './paths.js';
 import { createPolicyEngine, isPolicyArray, loadPolicies, savePolicies } from './policies.js';
+import { loadPacks, type LoadedPacks } from './packs.js';
 import { createStore, type Store } from './store.js';
 import { createSnapshotter } from './snapshots.js';
 import { createTimeTravelRoutes } from './timetravel.js';
@@ -172,6 +173,20 @@ async function startLocked(
   const snapshots = createSnapshotter(home, { forceMemory: opts.forceMemoryStore });
   const audit = createAuditLog(home, () => store.allEvents()); // append-only, hash-chained (~/.agentcity/audit.jsonl)
   const policies = createPolicyEngine(loadPolicies(home));
+  // Marketplace packs can only tighten. The user's policies decide first, except a catch-all `allow` (no action,
+  // category or target, like the default `default-allow`): that one is "no opinion", so packs get their say before it.
+  let packs: LoadedPacks = loadPacks(home);
+  const packPolicies = createPolicyEngine(packs.policies);
+  const isCatchAllAllow = (id: string | undefined): boolean => {
+    const p = id ? policies.list().find((x) => x.id === id) : undefined;
+    return !!p && p.decision === 'allow' && !p.action && !p.category && !p.target;
+  };
+  const evaluatePolicies = (ev: AgentEvent): { decision: 'allow' | 'deny' | 'ask'; policyId?: string } => {
+    const own = policies.evaluate(ev);
+    if (own.policyId && !isCatchAllAllow(own.policyId)) return own;
+    const fromPack = packPolicies.evaluate(ev);
+    return fromPack.policyId ? fromPack : own;
+  };
   let boundPort = 0;
   const integrations = createIntegrations({ home, port: () => boundPort, sessionEvents: (id) => store.sessionEvents(id) }, opts.integrations);
   const health: HealthResponse = { ok: true, name: 'agentcity-engine', version: ENGINE_VERSION, specVersion: SPEC_VERSION, protocolVersion: PROTOCOL_VERSION };
@@ -366,7 +381,7 @@ async function startLocked(
     }
     const node = prunedMatch(ev);
     if (node) return finish('deny', newId(), `pruned: ${node.label}`, 'agentcity');
-    const evaluated = policies.evaluate(ev);
+    const evaluated = evaluatePolicies(ev);
     const policyId = evaluated.policyId;
     // Protocol 0.4: an explicit approval request turns a policy 'allow' into 'ask'; 'deny' still denies.
     const decision = requireHuman && evaluated.decision === 'allow' ? 'ask' : evaluated.decision;
@@ -571,6 +586,13 @@ async function startLocked(
       return send(res, 200, { ok: true });
     }
     if (m === 'GET' && p === '/policies') return send(res, 200, policies.list());
+    if (m === 'GET' && p === '/packs') return send(res, 200, { packs: packs.packs, invalid: packs.invalid, policies: packPolicies.list() });
+    if (m === 'POST' && p === '/packs/reload') {
+      packs = loadPacks(home);
+      packPolicies.set(packs.policies);
+      return send(res, 200, { packs: packs.packs, invalid: packs.invalid });
+    }
+    if (m === 'GET' && p === '/themes') return send(res, 200, packs.themes);
     if (m === 'PUT' && p === '/policies') {
       const body = await readBody(req);
       if (!isPolicyArray(body)) throw new HttpError(400, 'invalid policies');

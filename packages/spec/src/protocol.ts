@@ -37,6 +37,11 @@
  * Events received from teammates carry `peer: { handle }`, are broadcast to the UI as usual and are never stored,
  * audited or matched against policies. Their sessions are reported with SessionSummary.peer.
  *
+ * Marketplace packs (protocol 0.5, additive; local files in ~/.agentcity/packs):
+ *   GET  /packs                       -> { packs, invalid, policies }   (pack policies: deny/ask only, run after the user's)
+ *   POST /packs/reload                -> { packs, invalid }
+ *   GET  /themes                      -> city theme objects from installed theme packs (validated by the UI)
+ *
  * WebSocket at /ws: server pushes ServerMessage; client may send ClientMessage.
  */
 import type { AgentEvent } from './schema.js';

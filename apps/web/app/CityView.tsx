@@ -1,6 +1,7 @@
 'use client';
 
-import { City } from '@agentcity/city-3d';
+import { useEffect, useState } from 'react';
+import { City, registerCityTheme, type CityThemeInput } from '@agentcity/city-3d';
 import {
   mainAgentId, selectAgents, selectAllCityAgents, selectCityOverview, selectSelectedSession, selectSessionApprovals, toCityAgents,
 } from '@agentcity/ui-core';
@@ -21,6 +22,15 @@ export function CityView({ height = '62vh' }: { height?: string }) {
   const picked = useAgentCity((s) => s.focusAgentId);
   const setFocus = useAgentCity((s) => s.setFocusAgent);
   const theme = useAgentCity((s) => s.cityTheme);
+  const custom = useAgentCity((s) => s.customThemes);
+  // Installed theme packs: registered only if the 3D validator accepts them (otherwise the city keeps its default).
+  const [, setRegistered] = useState(0);
+  useEffect(() => {
+    for (const t of custom) {
+      try { registerCityTheme(t as unknown as CityThemeInput); } catch (e) { console.warn(`[agentcity] theme pack ${t.id} skipped: ${(e as Error).message}`); }
+    }
+    setRegistered((n) => n + 1); // re-render so a selected pack theme is resolved now that it exists
+  }, [custom]);
   const quality = useAgentCity((s) => s.cityQuality);
   const timeOfDay = useAgentCity((s) => s.timeOfDay);
   const city = mode === 'city';

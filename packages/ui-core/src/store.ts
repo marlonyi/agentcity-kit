@@ -3,6 +3,7 @@ import type { AgentEvent, Checkpoint, FileChange, IntegrationStatus, Lesson, Ser
 import { initialState, type AgentCityState, type ConnectionState, type Lang, type LoadStatus, type PlaybackState, type ViewMode } from './state.js';
 import { loadSessionEvents, reduce } from './reducer.js';
 import { sanitizeAppearance, type Appearance } from './appearance.js';
+import type { CustomTheme } from './state.js';
 
 export type AgentCityActions = {
   dispatch: (msg: ServerMessage) => void;
@@ -34,6 +35,8 @@ export type AgentCityActions = {
   setFocusAgent: (id: string | undefined) => void;
   /** Appearance: any subset of cityTheme / cityQuality / timeOfDay (invalid values are ignored). */
   setAppearance: (a: Partial<Appearance>) => void;
+  /** Installed theme packs; malformed entries are dropped. */
+  setCustomThemes: (themes: unknown[]) => void;
 };
 
 export type AgentCityStore = StoreApi<AgentCityState & AgentCityActions>;
@@ -87,9 +90,28 @@ export function createAgentCityStore(init?: Partial<AgentCityState>): AgentCityS
     setViewMode: (viewMode) => set({ viewMode }),
     setFocusAgent: (focusAgentId) => set({ focusAgentId }),
     setAppearance: (a) => set(sanitizeAppearance(a)),
+    setCustomThemes: (themes) => set({ customThemes: sanitizeCustomThemes(themes) }),
     setPlayback: (p) => set((s) => ({ playback: { ...s.playback, ...p } })),
   }));
 }
 
 /** Default shared store. */
 export const agentCityStore: AgentCityStore = createAgentCityStore();
+
+/** Same id rule as @agentcity/city-3d's theme validator and the engine's theme packs. */
+const THEME_SLUG = /^[a-z0-9][a-z0-9-]{1,40}$/;
+const BUILTIN = new Set(['pueblo', 'neon', 'isla', 'invierno']);
+/** Keeps themes with a slug id (never a built-in one) and a short es/en name; at most 50. */
+export function sanitizeCustomThemes(list: unknown[]): CustomTheme[] {
+  const out: CustomTheme[] = [];
+  for (const t of Array.isArray(list) ? list : []) {
+    if (!t || typeof t !== 'object') continue;
+    const o = t as Record<string, unknown>;
+    const name = o.name as Record<string, unknown> | undefined;
+    const ok = typeof o.id === 'string' && THEME_SLUG.test(o.id) && !BUILTIN.has(o.id) && !out.some((x) => x.id === o.id) &&
+      !!name && typeof name.es === 'string' && typeof name.en === 'string' && name.es.length <= 60 && name.en.length <= 60;
+    if (ok) out.push(o as CustomTheme);
+    if (out.length >= 50) break;
+  }
+  return out;
+}

@@ -1,0 +1,17 @@
+{
+  "agentcityPack": 1,
+  "kind": "policies",
+  "id": "git-cuidadoso",
+  "name": "Git cuidadoso",
+  "version": "1.0.0",
+  "description": "Pide permiso antes de reescribir historia o descartar cambios: push --force, reset --hard, clean -f, rebase y borrado de ramas.",
+  "author": "AgentCity",
+  "license": "MIT",
+  "policies": [
+    { "id": "force-push", "description": "git push --force / -f / --force-with-lease", "category": "execute", "target": "git\\s+push\\b.*(--force|\\s-f\\b)", "decision": "ask" },
+    { "id": "reset-hard", "description": "git reset --hard", "category": "execute", "target": "git\\s+reset\\b.*--hard", "decision": "ask" },
+    { "id": "clean", "description": "git clean -f (borra archivos sin seguimiento)", "category": "execute", "target": "git\\s+clean\\b.*\\s-[a-z]*f", "decision": "ask" },
+    { "id": "rebase", "description": "git rebase", "category": "execute", "target": "git\\s+rebase\\b", "decision": "ask" },
+    { "id": "branch-delete", "description": "git branch -D / git push --delete", "category": "execute", "target": "git\\s+(branch\\s+-D\\b|push\\b.*--delete)", "decision": "ask" }
+  ]
+}

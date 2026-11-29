@@ -47,7 +47,12 @@ export type AgentCityState = {
   cityTheme: string;
   cityQuality: CityQuality;
   timeOfDay: TimeOfDay;
+  /** City themes from installed marketplace packs (GET /themes). The 3D view validates them before use. */
+  customThemes: CustomTheme[];
 };
+
+/** A theme pack's theme as received from the engine: only id and name are checked here. */
+export type CustomTheme = { id: string; name: { es: string; en: string } } & Record<string, unknown>;
 
 export type CityQuality = 'auto' | 'high' | 'saver';
 export type TimeOfDay = 'auto' | 'day' | 'night';
@@ -64,5 +69,5 @@ export const MAX_EVENTS_PER_SESSION = 5000;
 export function initialState(lang: Lang = 'es'): AgentCityState {
   return { connection: { status: 'closed', attempts: 0 }, sessions: {}, events: {}, approvals: {}, followLive: true, cursor: null, lang, lessons: [], lessonsStatus: 'idle', playback: { playing: false, speed: 1 },
     files: {}, filesStatus: {}, checkpoints: {}, integrations: [], integrationsStatus: 'idle', viewMode: 'focus',
-    cityTheme: 'pueblo', cityQuality: 'auto', timeOfDay: 'auto' };
+    cityTheme: 'pueblo', cityQuality: 'auto', timeOfDay: 'auto', customThemes: [] };
 }
