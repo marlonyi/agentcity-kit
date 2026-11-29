@@ -23,7 +23,7 @@ const hasGit = (() => {
 })();
 
 beforeEach(() => {
-  root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'agentcity-tt-')));
+  root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'agentcity-tt-')));
   home = path.join(root, 'home');
   cwd = path.join(root, 'proj');
   fs.mkdirSync(path.join(cwd, 'src'), { recursive: true });

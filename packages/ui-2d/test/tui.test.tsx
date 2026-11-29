@@ -82,8 +82,8 @@ describe('TUI', () => {
     expect(client.lessonFeedback).toHaveBeenCalledWith(demoLessons()[0]!.id, true);
     r.stdin.write('/'); await tick();
     r.stdin.write('x'); await tick();
-    r.stdin.write('\r'); await tick();
-    expect(client.listLessons).toHaveBeenLastCalledWith('x', undefined);
+    r.stdin.write('\r');
+    await vi.waitFor(() => expect(client.listLessons).toHaveBeenLastCalledWith('x', undefined));
   });
 
   it('replay: play, speed, scrub and save Markdown', async () => {
