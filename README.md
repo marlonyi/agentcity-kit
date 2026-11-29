@@ -33,7 +33,7 @@ Cada agente es un **avatar** que camina por una **ciudad 3D viva** (día/noche, 
 <td width="33%" align="center">
 
 ### 🕹️ Controlar
-**Aprueba, pausa, poda, rebobina o bifurca.** Las políticas bloquean *de verdad*: un `rm -rf` espera tu permiso. Y con la **máquina del tiempo** vuelves a cualquier punto. También **desde el móvil**, escaneando un QR.
+**Aprueba, pausa, poda, rebobina o bifurca.** Las políticas bloquean *de verdad*: un `rm -rf` espera tu permiso. Y con la **máquina del tiempo** vuelves a cualquier punto. También **desde el móvil** (QR) o **desde Slack**.
 
 </td>
 <td width="33%" align="center">
@@ -181,6 +181,7 @@ Requisito: Node 22.13 o superior. Con `npm install -g @agentcity/cli` el comando
 | `agentcity memory` | Consulta, añade o edita las lecciones aprendidas |
 | `agentcity memory share <id>` · `pull` | Comparte lecciones con tu equipo a través del repositorio (git) |
 | `agentcity start --team` · `agentcity team add <enlace>` | Ciudad de equipo: comparte tus agentes y ve los de tus compañeros en la red local |
+| `agentcity slack setup --channel C… --approver U…` | Aprueba o deniega desde Slack con botones (Socket Mode: sin URL pública) |
 | `agentcity policy` | Gestiona políticas: `allow`, `deny` o `ask` por acción, categoría o destino |
 | `agentcity approve <id>` · `deny <id>` | Decide una aprobación pendiente desde la terminal |
 | `agentcity start --mobile` | Muestra un QR para aprobar o denegar desde el móvil en tu red local (desactivado por defecto) |
@@ -308,7 +309,7 @@ timeline
     Fase 0 · Validar ✅ : Spec de eventos v0.1 : Engine mínimo : Adaptador Claude Code : Vista 2D + puerta de aprobación
     Fase 1 · Lanzar ✅ : Ciudad 3D con avatares : Cursor : Memoria verificada : Instalación probada en Windows, macOS y Linux : Demo web
     Fase 2 · Controlar ✅ : Podar, rebobinar y bifurcar : Políticas : Codex y Gemini CLI : Repeticiones y tarjetas
-    Fase 3 · Equipos 🚧 : Aprobar desde el móvil ✅ : Memoria de equipo vía git ✅ : Ciudad de equipo en red local ✅ : Aprobaciones por Slack
+    Fase 3 · Equipos ✅ : Aprobar desde el móvil : Memoria de equipo vía git : Ciudad de equipo en red local : Aprobar desde Slack
     Fase 4 · Plataforma 🚧 : Auditoría encadenada ✅ : App de escritorio ✅ : VS Code ✅ : SSO y autohospedado
 ```
 

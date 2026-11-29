@@ -16,6 +16,7 @@ import { auditRoute, createAuditLog } from './audit.js';
 import { createLessonRoutes } from './lessons.js';
 import { createIntegrations, type IntegrationDeps } from './integrations/index.js';
 import { startMobileApprovals, type MobileHandle, type MobileOptions } from './mobile.js';
+import { startSlackApprovals, validateSlackOptions, type SlackApprovals, type SlackApprovalsOptions, type SlackDeps } from './slack.js';
 import { followPeer, startTeamShare, type PeerFollower, type TeamPeer, type TeamShareHandle, type TeamShareOptions } from './team.js';
 
 export const ENGINE_VERSION = '0.1.0';
@@ -37,6 +38,10 @@ export type EngineOptions = {
   mobile?: MobileOptions | boolean;
   /** Team city (opt-in): share a reduced stream on the LAN and/or follow teammates' streams. */
   team?: { share?: TeamShareOptions | boolean; peers?: TeamPeer[] };
+  /** Approve or deny from Slack through Socket Mode (opt-in; outbound connection only). */
+  slack?: SlackApprovalsOptions;
+  /** Testing aid for Slack (fetch, API base, WebSocket factory). */
+  slackDeps?: SlackDeps;
 };
 export type EngineHandle = {
   port: number; storeKind: 'sqlite' | 'memory'; mobile?: MobileHandle; team?: TeamShareHandle; close(): Promise<void>;
@@ -175,6 +180,7 @@ async function startLocked(
   const recent: AgentEvent[] = store.recent(RECENT);
   // Team city: teammates' sessions and events live only in memory (never stored, audited or policy-checked).
   let teamShare: TeamShareHandle | undefined;
+  let slack: SlackApprovals | undefined;
   const followers: PeerFollower[] = [];
   const peerSessions = new Map<string, SessionSummary>();
   const peerRecent: AgentEvent[] = [];
@@ -385,9 +391,11 @@ async function startLocked(
       engineEvent(ev, 'approval.request', { approval: { requestId, ...(requireHuman ? { reason: EXPLICIT_REASON } : {}) } });
       broadcast({ type: 'approval.pending', approval });
       integrations.onApprovalPending(approval);
+      slack?.notifyPending(approval);
     });
     signal?.removeEventListener('abort', onAbort);
     broadcast({ type: 'approval.resolved', requestId, decision: d.decision, ...(d.by ? { by: d.by } : {}) });
+    slack?.notifyResolved(requestId, d);
     return finish(d.decision, requestId, d.reason, d.by, policyId);
   };
 
@@ -548,6 +556,7 @@ async function startLocked(
     if (m === 'GET' && p === '/sessions') {
       return send(res, 200, [...sessions.values(), ...peerSessions.values()].sort((a, b) => b.lastEventAt.localeCompare(a.lastEventAt)));
     }
+    if (m === 'GET' && p === '/slack') return send(res, 200, slack ? { enabled: true, ...slack.status() } : { enabled: false });
     if (m === 'GET' && p === '/team') {
       return send(res, 200, {
         sharing: teamShare ? { handle: teamShare.handle, port: teamShare.port } : null,
@@ -661,7 +670,13 @@ async function startLocked(
     }
     if (opts.team?.share) teamShare = await startTeamShare(() => recent, opts.team.share === true ? {} : opts.team.share);
     for (const peer of opts.team?.peers ?? []) followers.push(followPeer(peer, ingestPeer));
+    if (opts.slack) {
+      const bad = validateSlackOptions(opts.slack);
+      if (bad) throw new Error(bad);
+      slack = startSlackApprovals(opts.slack, decide, opts.slackDeps);
+    }
   } catch (err) {
+    slack?.close();
     for (const f of followers) f.close();
     await teamShare?.close();
     await mobile?.close();
@@ -678,6 +693,7 @@ async function startLocked(
     ...(mobile ? { mobile } : {}),
     ...(teamShare ? { team: teamShare } : {}),
     async close() {
+      slack?.close();
       for (const f of followers) f.close();
       await teamShare?.close();
       await mobile?.close();

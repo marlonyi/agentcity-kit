@@ -10,6 +10,7 @@ Commands:
                             --mobile adds a phone approval page on your local network
                             --team [--team-name N] [--team-port P] shares your agents with teammates (LAN)
   team add <link> | list | rm <name>   follow teammates' agents in your city (team city)
+  slack setup --channel C… --approver U… | status | off   approve or deny from Slack (Socket Mode)
   status                    engine health, sessions and pending approvals
   memory list | search <q> | add <text> --evidence <e> [--project p] [--tag t]
   memory share <id> [--dir repo] | pull [--dir repo] [--yes]   team memory through git (.agentcity/team-lessons.jsonl)
@@ -50,6 +51,17 @@ Commands:
   teamConfirm: 'Import these {0} lesson(s)? Agents will be able to read them.',
   teamImported: 'Imported {0} team lesson(s) (tag "team").',
   evidence: 'evidence',
+  slackOn: 'Slack approvals ON: posting to {0}; {1} approver(s) can decide (outbound connection, no public URL).',
+  slackNoTokens: 'Slack approvals are configured but {0} / {1} are not set: starting without Slack.',
+  slackBadChannel: 'Use the channel id (C…), not its name: in Slack, channel details → bottom of the About tab.',
+  slackBadApprover: 'Give at least one --approver with a Slack member id (U…): profile → ⋮ → Copy member ID.',
+  slackSaved: 'Slack approvals: channel {0}, approvers {1}.',
+  slackTokensHint: 'Set {0} (xapp-…, connections:write) and {1} (xoxb-…, chat:write) in your environment, then run "agentcity start". Tokens are never written to disk.',
+  slackOff: 'Slack approvals turned off.',
+  slackInvalid: 'Slack approvals settings are not valid ({0}): starting without Slack.',
+  slackNotConfigured: 'Slack approvals are not configured ("agentcity slack setup --channel C… --approver U…").',
+  slackState: 'Engine connection to Slack: {0} {1}',
+  slackEngineOff: 'Engine not running, or started without Slack.',
   teamShareOn: 'Team city: sharing your agents as "{0}" on the local network. Teammates run:',
   teamShareWarn: 'Only the kind of step, tool, project and agent are shared (never commands, paths, content or lessons). Plain HTTP: trusted networks only.',
   teamFollowing: 'Following teammates: {0}',
@@ -118,6 +130,7 @@ Comandos:
                             --mobile añade una página de aprobación para el móvil en tu red local
                             --team [--team-name N] [--team-port P] comparte tus agentes con tu equipo (red local)
   team add <enlace> | list | rm <nombre>   ve los agentes de tus compañeros en tu ciudad
+  slack setup --channel C… --approver U… | status | off   aprueba o deniega desde Slack (Socket Mode)
   status                    salud del motor, sesiones y aprobaciones pendientes
   memory list | search <q> | add <texto> --evidence <e> [--project p] [--tag t]
   memory share <id> [--dir repo] | pull [--dir repo] [--yes]   memoria de equipo vía git (.agentcity/team-lessons.jsonl)
@@ -158,6 +171,17 @@ Comandos:
   teamConfirm: '¿Importar estas {0} lección(es)? Los agentes podrán leerlas.',
   teamImported: 'Importadas {0} lección(es) de equipo (etiqueta "team").',
   evidence: 'evidencia',
+  slackOn: 'Aprobación por Slack ACTIVA: publica en {0}; {1} persona(s) pueden decidir (conexión saliente, sin URL pública).',
+  slackNoTokens: 'La aprobación por Slack está configurada pero faltan {0} / {1}: se arranca sin Slack.',
+  slackBadChannel: 'Usa el id del canal (C…), no su nombre: en Slack, detalles del canal → final de la pestaña Acerca de.',
+  slackBadApprover: 'Indica al menos un --approver con el id de miembro de Slack (U…): perfil → ⋮ → Copiar ID de miembro.',
+  slackSaved: 'Aprobación por Slack: canal {0}, aprobadores {1}.',
+  slackTokensHint: 'Define {0} (xapp-…, connections:write) y {1} (xoxb-…, chat:write) en tu entorno y ejecuta "agentcity start". Los tokens nunca se guardan en disco.',
+  slackOff: 'Aprobación por Slack desactivada.',
+  slackInvalid: 'La configuración de aprobación por Slack no es válida ({0}): se arranca sin Slack.',
+  slackNotConfigured: 'La aprobación por Slack no está configurada ("agentcity slack setup --channel C… --approver U…").',
+  slackState: 'Conexión del motor con Slack: {0} {1}',
+  slackEngineOff: 'El motor no está corriendo o arrancó sin Slack.',
   teamShareOn: 'Ciudad de equipo: compartes tus agentes como "{0}" en la red local. Tus compañeros ejecutan:',
   teamShareWarn: 'Solo se comparte el tipo de paso, la herramienta, el proyecto y el agente (nunca comandos, rutas, contenido ni lecciones). HTTP sin cifrar: solo redes de confianza.',
   teamFollowing: 'Siguiendo a: {0}',

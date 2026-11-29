@@ -3,6 +3,7 @@ import { decide, init, memory, policy, start, status, uninstall, type Flags } fr
 import { exportCmd, integrationsCmd, share } from './share.js';
 import { auditCmd } from './audit.js';
 import { teamCmd } from './teamcity.js';
+import { slackCmd } from './slack.js';
 
 export function parseArgs(argv: string[]): { positional: string[]; flags: Flags } {
   const positional: string[] = [];
@@ -41,6 +42,7 @@ export async function run(argv: string[], ctx: Context = createContext()): Promi
     case 'export': return exportCmd(ctx, args, flags);
     case 'audit': return auditCmd(ctx, args, flags);
     case 'team': return teamCmd(ctx, args);
+    case 'slack': return slackCmd(ctx, args, flags);
     case undefined: case 'help':
       ctx.log(ctx.t('usage'));
       return 0;

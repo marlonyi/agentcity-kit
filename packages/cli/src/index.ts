@@ -7,3 +7,4 @@ export { detectLang, makeT, type Lang } from './i18n.js';
 export { integrationsCmd, share, exportCmd } from './share.js';
 export { auditCmd } from './audit.js';
 export { TEAM_FILE, TEAM_TAG, findRepoRoot, toTeamLesson, parseTeamLesson, readTeamFile, writeTeamFile, missingLocally, type TeamLesson } from './team.js';
+export { slackCmd, slackForStart, slackSettings, SLACK_APP_ENV, SLACK_BOT_ENV, type SlackSettings } from './slack.js';

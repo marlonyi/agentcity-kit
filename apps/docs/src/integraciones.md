@@ -67,3 +67,31 @@ Para Cursor, ChatGPT u otros clientes que lanzan servidores stdio, usa `npx -y @
 - **Gemini CLI**: adaptador en desarrollo.
 
 Mientras tanto se pueden conectar mediante el servidor MCP o el proxy.
+
+## Aprobar desde Slack (Socket Mode)
+
+Desactivado por defecto. Publica cada aprobación pendiente en un canal con botones **Permitir** y **Denegar**. Usa
+**Socket Mode**: el motor abre una conexión **saliente** hacia Slack, así que tu PC no necesita URL pública ni túnel.
+
+1. En <https://api.slack.com/apps> crea una app ("From scratch") en tu espacio de trabajo.
+2. **Socket Mode** → actívalo y crea un *app-level token* con el permiso `connections:write` (empieza por `xapp-`).
+3. **Interactivity & Shortcuts** → actívalo (con Socket Mode no hace falta URL).
+4. **OAuth & Permissions** → añade el permiso de bot `chat:write`, instala la app y copia el *Bot User OAuth Token* (`xoxb-`).
+5. Invita al bot al canal (`/invite @tu-app`) y copia el **id** del canal (detalles del canal → final de *Acerca de*).
+6. En tu PC:
+
+```bash
+agentcity slack setup --channel C0123456789 --approver U0AAAAAAA --approver U0BBBBBBB
+export AGENTCITY_SLACK_APP_TOKEN=xapp-…   # PowerShell: $env:AGENTCITY_SLACK_APP_TOKEN="xapp-…"
+export AGENTCITY_SLACK_BOT_TOKEN=xoxb-…
+agentcity start                           # "Aprobación por Slack ACTIVA…"
+agentcity slack status                    # conexión en vivo / error
+```
+
+- **Solo deciden los aprobadores** (`--approver`, id de miembro `U…`): estar en el canal no basta. Los clics de otras
+  personas se ignoran. La decisión se audita como `by: slack:<id>`.
+- Los **tokens solo viven en el entorno**: nunca se escriben en `config.json` ni aparecen en registros o respuestas.
+- A Slack solo llega la herramienta, el proyecto, la acción y el destino **sin secretos y recortado** (300 caracteres);
+  el texto se escapa para que no pueda mencionar a nadie ni crear enlaces.
+- El mensaje se actualiza con el resultado decida quien decida (Slack, el PC, el móvil o el plazo máximo).
+- `agentcity slack off` lo desactiva. Es independiente del aviso por *incoming webhook* de `agentcity integrations`.

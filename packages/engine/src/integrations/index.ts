@@ -7,7 +7,7 @@
  *   Token from GITHUB_TOKEN or `gh auth token`; never stored, logged or returned.
  * - Slack: notifies pending approvals to an incoming webhook (fire-and-forget, 3 s timeout).
  *   https://docs.slack.dev/messaging/sending-messages-using-incoming-webhooks
- *   Approving from Slack would need a public endpoint (interactivity), so it is out of scope: local first.
+ *   Approving FROM Slack is a separate opt-in feature over Socket Mode (outbound only, no public URL): see ../slack.ts.
  * - OTel: exports a session as OTLP/HTTP JSON, only on explicit request.
  */
 import { execFile } from 'node:child_process';

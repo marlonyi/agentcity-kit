@@ -67,3 +67,31 @@ For Cursor, ChatGPT or other clients that launch stdio servers, use `npx -y @age
 - **Gemini CLI**: adapter in development.
 
 Meanwhile they can connect through the MCP server or the proxy.
+
+## Approve from Slack (Socket Mode)
+
+Off by default. Each pending approval is posted to a channel with **Allow** and **Deny** buttons. It uses **Socket
+Mode**: the engine opens an **outbound** connection to Slack, so your PC needs no public URL or tunnel.
+
+1. At <https://api.slack.com/apps> create an app ("From scratch") in your workspace.
+2. **Socket Mode** → enable it and create an *app-level token* with the `connections:write` scope (starts with `xapp-`).
+3. **Interactivity & Shortcuts** → enable it (no URL needed with Socket Mode).
+4. **OAuth & Permissions** → add the bot scope `chat:write`, install the app and copy the *Bot User OAuth Token* (`xoxb-`).
+5. Invite the bot to the channel (`/invite @your-app`) and copy the channel **id** (channel details → bottom of *About*).
+6. On your PC:
+
+```bash
+agentcity slack setup --channel C0123456789 --approver U0AAAAAAA --approver U0BBBBBBB
+export AGENTCITY_SLACK_APP_TOKEN=xapp-…   # PowerShell: $env:AGENTCITY_SLACK_APP_TOKEN="xapp-…"
+export AGENTCITY_SLACK_BOT_TOKEN=xoxb-…
+agentcity start                           # "Slack approvals ON…"
+agentcity slack status                    # live / error
+```
+
+- **Only approvers decide** (`--approver`, member id `U…`): being in the channel is not enough. Clicks from anyone else
+  are ignored. The decision is audited as `by: slack:<id>`.
+- **Tokens live only in the environment**: never written to `config.json`, never in logs or responses.
+- Slack only receives the tool, project, action and target **redacted and clipped** (300 characters); the text is
+  escaped so it can never mention anyone or create links.
+- The message is updated with the outcome whoever decides (Slack, the PC, the phone or the timeout).
+- `agentcity slack off` turns it off. It is independent from the *incoming webhook* notice in `agentcity integrations`.

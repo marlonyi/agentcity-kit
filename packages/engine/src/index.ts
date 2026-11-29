@@ -9,3 +9,8 @@ export { createAuditLog, verifyAuditLines, readAnchor, csvCell, AUDIT_ANCHOR_FIL
 export { createLessonRoutes, parseLessonPatch, applyLessonPatch } from './lessons.js';
 export { startMobileApprovals, toMobileApproval, lanAddresses, type MobileOptions, type MobileHandle, type MobileApproval } from './mobile.js';
 export { startTeamShare, followPeer, toTeamEvent, fromPeerEvent, parseInvite, isValidHandle, createSseParser, type TeamShareOptions, type TeamShareHandle, type TeamPeer, type PeerStatus, type PeerState, type PeerFollower } from './team.js';
+export {
+  startSlackApprovals, validateSlackOptions, approvalBlocks, escapeMrkdwn, SLACK_ALLOW, SLACK_DENY,
+  SLACK_APP_TOKEN_RE, SLACK_BOT_TOKEN_RE, SLACK_CHANNEL_RE, SLACK_USER_RE,
+  type SlackApprovalsOptions, type SlackApprovals, type SlackDeps, type SlackState, type SlackOutcome,
+} from './slack.js';
