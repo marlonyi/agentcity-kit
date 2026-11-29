@@ -211,3 +211,37 @@ nuevas no la oculten; la numeración continúa tras el ancla. `brokenAt` es siem
 - Seguir (`agentcity team add <enlace>`): el engine se conecta al flujo, valida cada evento con el esquema, lo marca con
   `peer`, prefija el id de sesión (`peer:<handle>:<id>`) y lo difunde a la interfaz. **No** se guarda en `memory.db`, no va
   a la auditoría, no genera instantáneas y no pasa por las políticas.
+
+## Estándar abierto: JSON Schema y kit de conformidad
+
+La especificación de eventos es un estándar abierto (MIT): cualquier herramienta puede emitir eventos AgentCity sin usar
+nuestro código.
+
+- **JSON Schema** (2019-09), generado desde la fuente de verdad (`packages/spec/src/schema.ts`):
+  `packages/spec/schema/agent-event.schema.json`, publicado como `@agentcity/spec/schema.json`, con
+  `$id: urn:agentcity:schema:agent-event:<versión>`. Un test falla si el archivo y los tipos dejan de coincidir;
+  se regenera con `pnpm --filter @agentcity/spec schema`.
+- **Kit de conformidad**: graba lo que emite tu herramienta (JSON Lines, un evento por línea, o un array JSON) y compruébalo:
+
+```bash
+agentcity spec check eventos.jsonl     # sale con 1 si hay errores
+mi-herramienta --emit | agentcity spec check -
+agentcity spec schema                  # imprime el JSON Schema
+```
+
+| Regla | Nivel | Qué comprueba |
+|---|---|---|
+| `json` | error | cada línea es JSON |
+| `schema` | error | el evento cumple el esquema |
+| `duplicate-id` | error | los `id` no se repiten |
+| `secret` | error | nada parece un token, clave o secreto (principio 7) |
+| `reserved-peer` | error | no usa `peer` ni el prefijo `peer:` (reservados a la ciudad de equipo) |
+| `session-start` | aviso | la sesión empieza con `session.start` |
+| `time-order` | aviso | `ts` no retrocede dentro de una sesión |
+| `end-without-start` | aviso | cada `step.end` tiene su `step.start` |
+
+Ejemplos de referencia: `packages/spec/conformance/valid/` y `packages/spec/conformance/invalid/`. Desde código:
+`checkEventStream(texto)` o `checkEvents(eventos)` de `@agentcity/spec`.
+
+Nota: los patrones con `\p{L}` (por ejemplo el `handle` de `peer`) necesitan un validador con soporte de Unicode
+(`u` en ECMAScript).

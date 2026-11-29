@@ -182,6 +182,7 @@ Requisito: Node 22.13 o superior. Con `npm install -g @agentcity/cli` el comando
 | `agentcity memory share <id>` · `pull` | Comparte lecciones con tu equipo a través del repositorio (git) |
 | `agentcity start --team` · `agentcity team add <enlace>` | Ciudad de equipo: comparte tus agentes y ve los de tus compañeros en la red local |
 | `agentcity slack setup --channel C… --approver U…` | Aprueba o deniega desde Slack con botones (Socket Mode: sin URL pública) |
+| `agentcity spec check <eventos.jsonl>` | Comprueba que una herramienta emite eventos válidos (estándar abierto) |
 | `agentcity policy` | Gestiona políticas: `allow`, `deny` o `ask` por acción, categoría o destino |
 | `agentcity approve <id>` · `deny <id>` | Decide una aprobación pendiente desde la terminal |
 | `agentcity start --mobile` | Muestra un QR para aprobar o denegar desde el móvil en tu red local (desactivado por defecto) |
@@ -297,6 +298,8 @@ apps/
 
 Tipos de evento: `session.*` · `plan.update` · `step.*` · `approval.*` · `lesson.*` · `handoff` · `metric`. Especificación completa en [docs/spec/eventos.md](docs/spec/eventos.md).
 
+**Estándar abierto:** la especificación se publica como JSON Schema (`@agentcity/spec/schema.json`) con un kit de conformidad: `agentcity spec check eventos.jsonl` dice si una herramienta cumple el contrato (esquema, ids únicos, sin secretos, campos reservados).
+
 </details>
 
 ---
@@ -310,7 +313,7 @@ timeline
     Fase 1 · Lanzar ✅ : Ciudad 3D con avatares : Cursor : Memoria verificada : Instalación probada en Windows, macOS y Linux : Demo web
     Fase 2 · Controlar ✅ : Podar, rebobinar y bifurcar : Políticas : Codex y Gemini CLI : Repeticiones y tarjetas
     Fase 3 · Equipos ✅ : Aprobar desde el móvil : Memoria de equipo vía git : Ciudad de equipo en red local : Aprobar desde Slack
-    Fase 4 · Plataforma 🚧 : Auditoría encadenada ✅ : App de escritorio ✅ : VS Code ✅ : SSO y autohospedado
+    Fase 4 · Plataforma 🚧 : Auditoría encadenada ✅ : App de escritorio ✅ : VS Code ✅ : Estándar abierto (JSON Schema + conformidad) ✅ : Marketplace : SSO y autohospedado
 ```
 
 ---

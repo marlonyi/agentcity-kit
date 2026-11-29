@@ -1,0 +1,5 @@
+{"v":"0.1","id":"bad-1","ts":"2026-11-29T10:00:00.000Z","source":{"tool":"my-agent"},"session":{"id":"s1"},"agent":{"id":"main"},"kind":"session.start"}
+{"v":"0.1","id":"bad-1","ts":"2026-11-29T10:00:01.000Z","source":{"tool":"my-agent"},"session":{"id":"s1"},"agent":{"id":"main"},"kind":"step.start","step":{"action":"Bash","category":"execute","target":"curl -H 'Authorization: Bearer sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123456789'"}}
+{"v":"0.1","id":"bad-3","ts":"not a date","source":{"tool":"my-agent"},"session":{"id":"s1"},"agent":{"id":"main"},"kind":"step.end"}
+{"v":"0.1","id":"bad-4","ts":"2026-11-29T10:00:02.000Z","source":{"tool":"my-agent"},"session":{"id":"s1"},"agent":{"id":"main"},"kind":"metric","peer":{"handle":"ana"}}
+this line is not json

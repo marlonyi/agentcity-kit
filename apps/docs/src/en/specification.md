@@ -58,3 +58,35 @@ type PlanNode = {
 ## Version
 
 Current version: `0.1` (field `v`). Planned for v0.2: correlation across sessions of different AIs on the same project, diff events (files and lines) and event signing for audit.
+
+## Open standard: JSON Schema and conformance kit
+
+The event specification is an open standard (MIT): any tool can emit AgentCity events without using our code.
+
+- **JSON Schema** (2019-09), generated from the source of truth (`packages/spec/src/schema.ts`):
+  `packages/spec/schema/agent-event.schema.json`, published as `@agentcity/spec/schema.json`, with
+  `$id: urn:agentcity:schema:agent-event:<version>`. A test fails if the file and the types drift apart; regenerate it
+  with `pnpm --filter @agentcity/spec schema`.
+- **Conformance kit**: record what your tool emits (JSON Lines, one event per line, or a JSON array) and check it:
+
+```bash
+agentcity spec check events.jsonl      # exits 1 when there are errors
+my-tool --emit | agentcity spec check -
+agentcity spec schema                  # prints the JSON Schema
+```
+
+| Rule | Level | Checks |
+|---|---|---|
+| `json` | error | every line is JSON |
+| `schema` | error | the event matches the schema |
+| `duplicate-id` | error | `id`s are unique |
+| `secret` | error | nothing looks like a token, key or secret (principle 7) |
+| `reserved-peer` | error | no `peer` field or `peer:` prefix (reserved for team city) |
+| `session-start` | warning | the session starts with `session.start` |
+| `time-order` | warning | `ts` never goes back within a session |
+| `end-without-start` | warning | every `step.end` has its `step.start` |
+
+Reference examples: `packages/spec/conformance/valid/` and `packages/spec/conformance/invalid/`. From code:
+`checkEventStream(text)` or `checkEvents(events)` from `@agentcity/spec`.
+
+Note: patterns with `\p{L}` (e.g. the `peer` handle) need a validator with Unicode support (`u` in ECMAScript).

@@ -11,6 +11,7 @@ Commands:
                             --team [--team-name N] [--team-port P] shares your agents with teammates (LAN)
   team add <link> | list | rm <name>   follow teammates' agents in your city (team city)
   slack setup --channel C… --approver U… | status | off   approve or deny from Slack (Socket Mode)
+  spec check <events.jsonl|-> | spec schema   check that a tool emits valid AgentCity events (open standard)
   status                    engine health, sessions and pending approvals
   memory list | search <q> | add <text> --evidence <e> [--project p] [--tag t]
   memory share <id> [--dir repo] | pull [--dir repo] [--yes]   team memory through git (.agentcity/team-lessons.jsonl)
@@ -51,6 +52,9 @@ Commands:
   teamConfirm: 'Import these {0} lesson(s)? Agents will be able to read them.',
   teamImported: 'Imported {0} team lesson(s) (tag "team").',
   evidence: 'evidence',
+  specRead: 'Could not read the events: {0}',
+  specOk: 'Conforms to the AgentCity event spec: {0} event(s), {1} error(s), {2} warning(s).',
+  specFail: 'Does NOT conform: {0} event(s), {1} error(s), {2} warning(s).',
   slackOn: 'Slack approvals ON: posting to {0}; {1} approver(s) can decide (outbound connection, no public URL).',
   slackNoTokens: 'Slack approvals are configured but {0} / {1} are not set: starting without Slack.',
   slackBadChannel: 'Use the channel id (C…), not its name: in Slack, channel details → bottom of the About tab.',
@@ -131,6 +135,7 @@ Comandos:
                             --team [--team-name N] [--team-port P] comparte tus agentes con tu equipo (red local)
   team add <enlace> | list | rm <nombre>   ve los agentes de tus compañeros en tu ciudad
   slack setup --channel C… --approver U… | status | off   aprueba o deniega desde Slack (Socket Mode)
+  spec check <eventos.jsonl|-> | spec schema   comprueba que una herramienta emite eventos AgentCity válidos (estándar abierto)
   status                    salud del motor, sesiones y aprobaciones pendientes
   memory list | search <q> | add <texto> --evidence <e> [--project p] [--tag t]
   memory share <id> [--dir repo] | pull [--dir repo] [--yes]   memoria de equipo vía git (.agentcity/team-lessons.jsonl)
@@ -171,6 +176,9 @@ Comandos:
   teamConfirm: '¿Importar estas {0} lección(es)? Los agentes podrán leerlas.',
   teamImported: 'Importadas {0} lección(es) de equipo (etiqueta "team").',
   evidence: 'evidencia',
+  specRead: 'No se pudieron leer los eventos: {0}',
+  specOk: 'Cumple la especificación de eventos de AgentCity: {0} evento(s), {1} error(es), {2} aviso(s).',
+  specFail: 'NO cumple: {0} evento(s), {1} error(es), {2} aviso(s).',
   slackOn: 'Aprobación por Slack ACTIVA: publica en {0}; {1} persona(s) pueden decidir (conexión saliente, sin URL pública).',
   slackNoTokens: 'La aprobación por Slack está configurada pero faltan {0} / {1}: se arranca sin Slack.',
   slackBadChannel: 'Usa el id del canal (C…), no su nombre: en Slack, detalles del canal → final de la pestaña Acerca de.',
