@@ -15,3 +15,5 @@ export {
   type SlackApprovalsOptions, type SlackApprovals, type SlackDeps, type SlackState, type SlackOutcome,
 } from './slack.js';
 export { validatePack, loadPacks, summarizePack, packsDir, PACK_FORMAT, MAX_PACK_BYTES, type Pack, type PackKind, type PackSummary, type LoadedPacks } from './packs.js';
+export { openSqliteFile, type Db } from './sqlite.js';
+export { createLanGuard, hardenServer, setSafeHeaders, sendJson, readSmallJson, listenOn, closeServer, newLanToken, type LanGuard } from './lan.js';
