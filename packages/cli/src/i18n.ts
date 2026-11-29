@@ -5,7 +5,9 @@ const en = {
 
 Commands:
   init                      detect agents, back up their config and install AgentCity hooks
-  start [--port N] [--open] start the local engine (and the web UI if available)
+  start [--port N] [--open] [--mobile [--mobile-port N]]
+                            start the local engine (and the web UI if available);
+                            --mobile adds a phone approval page on your local network
   status                    engine health, sessions and pending approvals
   memory list | search <q> | add <text> --evidence <e> [--project p] [--tag t]
   memory edit <id> [--text t] [--tags a,b] [--project p] | rm <id> [--yes]   (evidence is never editable)
@@ -36,6 +38,11 @@ Commands:
   uiAt: 'Control room: {0}',
   noUi: 'Web UI not found; engine only.',
   stopHint: 'Press Ctrl+C to stop.',
+  badMobilePort: 'Invalid --mobile-port "{0}": use a number from 1 to 65535.',
+  mobileOn: 'Phone approvals ON (same Wi-Fi). Scan to open:',
+  mobileUrl: '  {0}',
+  mobileNoLan: 'Phone approvals ON on port {0}, but no local network address was found.',
+  mobileWarn: 'Anyone with this link can approve or deny. The token changes on every start. Plain HTTP: use only on networks you trust.',
   engineMissing: 'Could not load @agentcity/engine: {0}',
   noBackup: 'No backups found; nothing to restore.',
   restored: 'Restored {0}',
@@ -78,7 +85,9 @@ const es: Messages = {
 
 Comandos:
   init                      detecta agentes, respalda su config e instala los hooks de AgentCity
-  start [--port N] [--open] arranca el motor local (y la UI web si está disponible)
+  start [--port N] [--open] [--mobile [--mobile-port N]]
+                            arranca el motor local (y la UI web si está disponible);
+                            --mobile añade una página de aprobación para el móvil en tu red local
   status                    salud del motor, sesiones y aprobaciones pendientes
   memory list | search <q> | add <texto> --evidence <e> [--project p] [--tag t]
   memory edit <id> [--text t] [--tags a,b] [--project p] | rm <id> [--yes]   (la evidencia nunca se edita)
@@ -109,6 +118,11 @@ Comandos:
   uiAt: 'Sala de control: {0}',
   noUi: 'UI web no encontrada; solo motor.',
   stopHint: 'Pulsa Ctrl+C para detener.',
+  badMobilePort: '--mobile-port "{0}" no es válido: usa un número entre 1 y 65535.',
+  mobileOn: 'Aprobación desde el móvil ACTIVA (misma red Wi-Fi). Escanea para abrir:',
+  mobileUrl: '  {0}',
+  mobileNoLan: 'Aprobación desde el móvil activa en el puerto {0}, pero no se encontró ninguna dirección de red local.',
+  mobileWarn: 'Quien tenga este enlace puede aprobar o denegar. El token cambia en cada arranque. HTTP sin cifrar: úsalo solo en redes de confianza.',
   engineMissing: 'No se pudo cargar @agentcity/engine: {0}',
   noBackup: 'No hay backups; nada que restaurar.',
   restored: 'Restaurado {0}',

@@ -25,13 +25,14 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@agentcity/spec": "workspace:*",
     "@agentcity/adapter-claude-code": "workspace:*",
-    "@agentcity/engine": "workspace:*",
-    "@agentcity/adapter-cursor": "workspace:*",
     "@agentcity/adapter-codex": "workspace:*",
+    "@agentcity/adapter-cursor": "workspace:*",
     "@agentcity/adapter-gemini": "workspace:*",
-    "@agentcity/mcp-server": "workspace:*"
+    "@agentcity/engine": "workspace:*",
+    "@agentcity/mcp-server": "workspace:*",
+    "@agentcity/spec": "workspace:*",
+    "uqr": "0.1.3"
   },
   "devDependencies": {
     "@agentcity/web": "workspace:*"

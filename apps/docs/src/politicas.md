@@ -38,3 +38,21 @@ agentcity policy add --decision deny --action "^Bash$" --target "curl .*[|] *sh"
 agentcity policy add --decision ask --category "^write$" --target "package[.]json$"
 agentcity policy rm <id>
 ```
+
+## Aprobar desde el móvil
+
+Desactivado por defecto. Para aprobar o denegar desde el teléfono, conectado a la misma red Wi-Fi que el PC:
+
+```bash
+agentcity start --mobile                 # puerto libre al azar
+agentcity start --mobile-port 47999      # puerto fijo
+```
+
+La terminal muestra un código QR y el enlace. Al abrirlo en el móvil se ven solo las acciones que esperan decisión, con botones **Permitir** y **Denegar**. La decisión queda registrada en la auditoría como `by: mobile`.
+
+Seguridad:
+
+- Es un servidor aparte. El motor sigue escuchando solo en `127.0.0.1`; la página móvil **no** da acceso a eventos, memoria, políticas ni hooks.
+- Cada arranque genera un token aleatorio de 32 bytes que va en el QR (en el `#` del enlace, que el navegador no envía al servidor). Sin él, la API responde 401; tras 10 intentos fallidos se bloquea un minuto.
+- Es HTTP sin cifrar: úsalo solo en redes de confianza (casa u oficina), no en una Wi-Fi pública.
+- En Windows, la primera vez el firewall puede preguntar si Node.js puede aceptar conexiones de la red: hay que permitirlo en redes **privadas** para que el móvil llegue.

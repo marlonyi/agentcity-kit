@@ -154,6 +154,7 @@ Con `npm install -g @agentcity/cli` el comando queda como `agentcity`.
 | `agentcity memory` | Consulta las lecciones aprendidas |
 | `agentcity policy` | Gestiona políticas: `allow`, `deny` o `ask` por acción, categoría o destino |
 | `agentcity approve <id>` · `deny <id>` | Decide una aprobación pendiente desde la terminal |
+| `agentcity start --mobile` | Muestra un QR para aprobar o denegar desde el móvil en tu red local (desactivado por defecto) |
 | `agentcity integrations` | Activa o desactiva GitHub, Slack u OTel (**desactivadas por defecto**) |
 | `agentcity share github <sesión> --pr <n>` | Publica la tarjeta de sesión como comentario en el PR |
 | `agentcity export otel <sesión>` | Envía la sesión como trazas OTLP |

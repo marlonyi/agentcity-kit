@@ -206,7 +206,8 @@ export function findStaticDir(from = path.dirname(fileURLToPath(import.meta.url)
   return candidates.find((c) => fs.existsSync(path.join(c, 'index.html')));
 }
 
-export type StartEngine = (o: { port?: number; home?: string; staticDir?: string }) => Promise<{ port: number; close(): Promise<void> | void }>;
+export type StartEngine = (o: { port?: number; home?: string; staticDir?: string; mobile?: { port?: number } }) =>
+  Promise<{ port: number; mobile?: { port: number; urls: string[] }; close(): Promise<void> | void }>;
 
 export async function loadEngine(): Promise<StartEngine> {
   const spec = '@agentcity/engine';
@@ -220,6 +221,19 @@ function openBrowser(url: string): void {
   try { spawn(cmd, args, { stdio: 'ignore', detached: true }).unref(); } catch { /* ignore */ }
 }
 
+async function printMobile(ctx: Context, m: { port: number; urls: string[] }): Promise<void> {
+  if (!m.urls.length) { ctx.log(ctx.t('mobileNoLan', m.port)); return; }
+  ctx.log(ctx.t('mobileOn'));
+  try {
+    const { renderUnicodeCompact } = await import('uqr');
+    ctx.log(renderUnicodeCompact(m.urls[0]!, { border: 2 }));
+  } catch {
+    // no QR renderer: the URLs below are enough
+  }
+  for (const u of m.urls) ctx.log(ctx.t('mobileUrl', u));
+  ctx.log(ctx.t('mobileWarn'));
+}
+
 export async function start(ctx: Context, f: Flags, deps: { startEngine?: StartEngine; staticDir?: string | null; wait?: boolean } = {}): Promise<number> {
   // The packaged engine runs in production mode: only its own origin may control it (no dev-server ports).
   process.env.NODE_ENV ??= 'production';
@@ -231,7 +245,16 @@ export async function start(ctx: Context, f: Flags, deps: { startEngine?: StartE
   const staticDir = deps.staticDir === null ? undefined : deps.staticDir ?? findStaticDir();
   let eng: Awaited<ReturnType<StartEngine>>;
   try {
-    eng = await startEngine({ port, home: ctx.home, ...(staticDir ? { staticDir } : {}) });
+    const rawPort = flag(f, 'mobile-port');
+    const mobilePort = rawPort === undefined ? undefined : Number(rawPort);
+    if (mobilePort !== undefined && !(Number.isInteger(mobilePort) && mobilePort >= 1 && mobilePort <= 65535)) {
+      ctx.error(ctx.t('badMobilePort', String(rawPort)));
+      return 1;
+    }
+    eng = await startEngine({
+      port, home: ctx.home, ...(staticDir ? { staticDir } : {}),
+      ...(f.mobile || mobilePort ? { mobile: mobilePort ? { port: mobilePort } : {} } : {}),
+    });
   } catch (e) {
     const err = e as { code?: string; pid?: number; lockPort?: number };
     if (err?.code === 'ENGINE_LOCKED') { ctx.error(ctx.t('engineLocked', ctx.home, err.pid ?? '?', err.lockPort ?? '?')); return 1; }
@@ -240,6 +263,7 @@ export async function start(ctx: Context, f: Flags, deps: { startEngine?: StartE
   const url = engineUrl(eng.port);
   ctx.log(ctx.t('started', url));
   if (staticDir) ctx.log(ctx.t('uiAt', url + '/')); else ctx.log(ctx.t('noUi'));
+  if (eng.mobile) await printMobile(ctx, eng.mobile);
   if (f.open && staticDir) openBrowser(url + '/');
   if (deps.wait === false) { await eng.close(); return 0; }
   ctx.log(ctx.t('stopHint'));

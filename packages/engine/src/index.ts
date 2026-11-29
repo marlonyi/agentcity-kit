@@ -7,3 +7,4 @@ export { planRewind, applyPlan, forkSession, TimeTravelError } from './timetrave
 export { createIntegrations, sessionCardMarkdown, summarizeSession, validateTarget, maskTarget, loadIntegrations, type Integrations, type IntegrationDeps, type SessionCard } from './integrations/index.js';
 export { createAuditLog, verifyAuditLines, readAnchor, csvCell, AUDIT_ANCHOR_FILE, type AuditAnchor, formatAudit, auditFields, actorOf, hashRow, AUDIT_FILE, AUDIT_COLUMNS, GENESIS_HASH, type AuditLog, type AuditQuery } from './audit.js';
 export { createLessonRoutes, parseLessonPatch, applyLessonPatch } from './lessons.js';
+export { startMobileApprovals, toMobileApproval, lanAddresses, type MobileOptions, type MobileHandle, type MobileApproval } from './mobile.js';

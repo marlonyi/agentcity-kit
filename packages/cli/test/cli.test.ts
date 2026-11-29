@@ -65,6 +65,37 @@ describe('start', () => {
     expect(got).toEqual({ port: 5000, home: ctx.home, staticDir: '/static' });
     expect(out.join('\n')).toContain('http://127.0.0.1:5000');
   });
+  it('--mobile asks for the phone page and prints a QR code, the link and a warning', async () => {
+    const { ctx, out } = tmpCtx();
+    let got: { mobile?: unknown } = {};
+    const url = 'http://192.168.1.20:43210/#t=abc';
+    const code = await start(ctx, { mobile: true, 'mobile-port': '43210' }, {
+      startEngine: async (o) => { got = o; return { port: 4317, mobile: { port: 43210, urls: [url] }, close: () => undefined }; },
+      staticDir: null, wait: false,
+    });
+    expect(code).toBe(0);
+    expect(got.mobile).toEqual({ port: 43210 });
+    const text = out.join('\n');
+    expect(text).toContain(url);
+    expect(text).toMatch(/[▀▄█]/); // QR drawn with block characters
+    expect(text).toMatch(/Anyone with this link/);
+  });
+  it('rejects an invalid --mobile-port instead of picking a random one', async () => {
+    const { ctx, out } = tmpCtx();
+    let called = false;
+    const code = await start(ctx, { 'mobile-port': 'abc' }, {
+      startEngine: async () => { called = true; return { port: 4317, close: () => undefined }; }, staticDir: null, wait: false,
+    });
+    expect(code).toBe(1);
+    expect(called).toBe(false);
+    expect(out.join('\n')).toMatch(/Invalid --mobile-port "abc"/);
+  });
+  it('without --mobile the phone page is not requested', async () => {
+    const { ctx } = tmpCtx();
+    let got: { mobile?: unknown } = {};
+    await start(ctx, {}, { startEngine: async (o) => { got = o; return { port: 4317, close: () => undefined }; }, staticDir: null, wait: false });
+    expect(got.mobile).toBeUndefined();
+  });
   it('shows a friendly error when another engine owns the home', async () => {
     const { ctx, out } = tmpCtx();
     const code = await start(ctx, {}, {

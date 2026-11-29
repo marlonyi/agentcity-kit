@@ -15,6 +15,7 @@ import { createTimeTravelRoutes } from './timetravel.js';
 import { auditRoute, createAuditLog } from './audit.js';
 import { createLessonRoutes } from './lessons.js';
 import { createIntegrations, type IntegrationDeps } from './integrations/index.js';
+import { startMobileApprovals, type MobileHandle, type MobileOptions } from './mobile.js';
 
 export const ENGINE_VERSION = '0.1.0';
 const MAX_BODY = 5 * 1024 * 1024;
@@ -29,8 +30,10 @@ export type EngineOptions = {
   forceMemoryStore?: boolean;
   /** Testing aid for opt-in integrations (fetch, GitHub API base, token resolver). */
   integrations?: IntegrationDeps;
+  /** Opt-in phone approval page on the local network (off by default). */
+  mobile?: MobileOptions | boolean;
 };
-export type EngineHandle = { port: number; storeKind: 'sqlite' | 'memory'; close(): Promise<void> };
+export type EngineHandle = { port: number; storeKind: 'sqlite' | 'memory'; mobile?: MobileHandle; close(): Promise<void> };
 
 class HttpError extends Error {
   constructor(public status: number, message: string) {
@@ -598,10 +601,28 @@ async function startLocked(
   boundPort = actualPort;
   lock.setPort(actualPort);
 
+  let mobile: MobileHandle | undefined;
+  if (opts.mobile) {
+    try {
+      mobile = await startMobileApprovals(
+        { list: () => [...pending.values()].map((x) => x.approval), decide },
+        opts.mobile === true ? {} : opts.mobile,
+      );
+    } catch (err) {
+      await new Promise<void>((r) => { server.closeAllConnections(); server.close(() => r()); });
+      store.close();
+      snapshots.close();
+      lock.release();
+      throw err;
+    }
+  }
+
   return {
     port: actualPort,
     storeKind: store.kind,
+    ...(mobile ? { mobile } : {}),
     async close() {
+      await mobile?.close();
       for (const id of [...pending.keys()]) decide(id, { decision: 'deny', by: 'agentcity', reason: 'shutdown' });
       for (const set of pauseWaiters.values()) for (const w of [...set]) w.resolve(false);
       for (const c of clients) c.terminate();

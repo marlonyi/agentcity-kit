@@ -38,3 +38,21 @@ agentcity policy add --decision deny --action "^Bash$" --target "curl .*[|] *sh"
 agentcity policy add --decision ask --category "^write$" --target "package[.]json$"
 agentcity policy rm <id>
 ```
+
+## Approve from your phone
+
+Off by default. To allow or deny from a phone on the same Wi-Fi as the PC:
+
+```bash
+agentcity start --mobile                 # random free port
+agentcity start --mobile-port 47999      # fixed port
+```
+
+The terminal prints a QR code and the link. On the phone you see only the actions waiting for a decision, with **Allow** and **Deny** buttons. The decision is recorded in the audit log as `by: mobile`.
+
+Security:
+
+- It is a separate server. The engine still listens on `127.0.0.1` only; the phone page gives **no** access to events, memory, policies or hooks.
+- Every start creates a random 32-byte token carried by the QR code (in the link's `#`, which browsers never send to the server). Without it the API answers 401; after 10 failed attempts it locks for a minute.
+- It is plain HTTP: use it only on networks you trust (home or office), never on public Wi-Fi.
+- On Windows, the firewall may ask the first time whether Node.js can accept network connections: allow it on **private** networks so the phone can reach it.
