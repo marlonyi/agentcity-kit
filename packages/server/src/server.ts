@@ -142,7 +142,7 @@ export async function startTeamServer(opts: ServerOptions): Promise<ServerHandle
     }
 
     // Engines: device token (Bearer), never a browser session. The handle is always the server's.
-    if (p === '/api/events' || p === '/api/stream') {
+    if (p === '/api/events' || p === '/api/stream' || p === '/api/whoami') {
       const dev = bearer(req);
       if (!dev) return sendJson(res, 401, { error: 'invalid or revoked device token' });
       if (m === 'POST' && p === '/api/events') {
@@ -156,6 +156,7 @@ export async function startTeamServer(opts: ServerOptions): Promise<ServerHandle
         const accepted = hub.publish({ userId: dev.id, handle: dev.handle }, list);
         return sendJson(res, 200, { accepted, rejected: list.length - accepted });
       }
+      if (m === 'GET' && p === '/api/whoami') return sendJson(res, 200, { handle: dev.handle, name: dev.name, protocol: SERVER_PROTOCOL });
       if (m === 'GET' && p === '/api/stream') {
         if (!hub.subscribe(res, { userId: dev.id, tokenId: dev.tokenId, handle: dev.handle })) return sendJson(res, 429, { error: 'too many streams' });
         return;

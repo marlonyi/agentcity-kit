@@ -60,7 +60,7 @@ export function startSync(opts: SyncOptions, onPeerEvent: (ev: AgentEvent) => vo
     const batch = queue.slice(0, BATCH);
     try {
       const res = await doFetch(`${base}/api/events`, {
-        method: 'POST', headers: { ...auth, 'content-type': 'application/json' }, body: JSON.stringify(batch),
+        method: 'POST', headers: { ...auth, 'content-type': 'application/json' }, body: JSON.stringify(batch), redirect: 'error',
         signal: AbortSignal.any([sendAbort.signal, AbortSignal.timeout(5_000)]),
       });
       if (res.status === 401) { unauthorized(); return; }
@@ -100,7 +100,8 @@ export function startSync(opts: SyncOptions, onPeerEvent: (ev: AgentEvent) => vo
     if (closed) return;
     ac = new AbortController();
     try {
-      const res = await doFetch(`${base}/api/stream`, { headers: { ...auth, accept: 'text/event-stream' }, signal: ac.signal });
+      // redirect: 'error' everywhere: the device token is only ever sent to the configured origin
+      const res = await doFetch(`${base}/api/stream`, { headers: { ...auth, accept: 'text/event-stream' }, signal: ac.signal, redirect: 'error' });
       if (res.status === 401) { unauthorized(); retry(UNAUTHORIZED_RETRY_MS); return; }
       if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
       Object.assign(status, { state: 'live', error: undefined });

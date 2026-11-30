@@ -9,6 +9,7 @@ import type { Context } from './context.js';
 import { adapterBackups, integrations } from './integrations.js';
 import { defaultHandle, teamPeers } from './teamcity.js';
 import { slackForStart } from './slack.js';
+import { syncSettings } from './sync.js';
 import { TEAM_FILE, TEAM_TAG, findRepoRoot, missingLocally, readTeamFile, toTeamLesson, writeTeamFile } from './team.js';
 
 export type Flags = Record<string, string | boolean | string[]>;
@@ -249,6 +250,7 @@ export type StartEngine = (o: {
   port?: number; home?: string; staticDir?: string; mobile?: { port?: number };
   team?: { share?: { port?: number; handle?: string }; peers?: { handle: string; url: string; token: string }[] };
   slack?: { appToken: string; botToken: string; channel: string; approvers: string[] };
+  sync?: { url: string; token: string };
 }) => Promise<{
   port: number; mobile?: { port: number; urls: string[] }; team?: { handle: string; urls: string[] }; close(): Promise<void> | void;
 }>;
@@ -304,6 +306,7 @@ export async function start(ctx: Context, f: Flags, deps: { startEngine?: StartE
     const sharing = f.team === true || flag(f, 'team-name') !== undefined || teamPort !== undefined;
     const peers = teamPeers(ctx);
     const slack = slackForStart(ctx);
+    const syncTo = syncSettings(ctx);
     if (slack.warning) ctx.log(slack.warning);
     eng = await startEngine({
       port, home: ctx.home, ...(staticDir ? { staticDir } : {}),
@@ -315,7 +318,9 @@ export async function start(ctx: Context, f: Flags, deps: { startEngine?: StartE
         },
       } : {}),
       ...(slack.options ? { slack: slack.options } : {}),
+      ...(syncTo ? { sync: syncTo } : {}),
     });
+    if (syncTo) ctx.log(ctx.t('syncOn', syncTo.url));
     if (slack.options) ctx.log(ctx.t('slackOn', slack.options.channel, slack.options.approvers.length));
   } catch (e) {
     const err = e as { code?: string; pid?: number; lockPort?: number };

@@ -13,6 +13,8 @@ Commands:
   slack setup --channel C… --approver U… | status | off   approve or deny from Slack (Socket Mode)
   spec check <events.jsonl|-> | spec schema   check that a tool emits valid AgentCity events (open standard)
   pack search [q] | install <id|file|https-url> [--yes] | list | remove <id>   policy and theme packs (marketplace)
+  sync join <url> --token <t> | status | leave   connect to your team's self-hosted server (SSO)
+  server start                run the self-hosted team server (@agentcity/server)
   status                    engine health, sessions and pending approvals
   memory list | search <q> | add <text> --evidence <e> [--project p] [--tag t]
   memory share <id> [--dir repo] | pull [--dir repo] [--yes]   team memory through git (.agentcity/team-lessons.jsonl)
@@ -53,6 +55,20 @@ Commands:
   teamConfirm: 'Import these {0} lesson(s)? Agents will be able to read them.',
   teamImported: 'Imported {0} team lesson(s) (tag "team").',
   evidence: 'evidence',
+  syncBadUrl: 'Invalid server URL: {0}',
+  syncBadToken: 'The server rejected that token: create a new one on the server page (Devices).',
+  syncUnreachable: 'Could not reach {0}: {1}',
+  syncJoined: 'Joined {0}. Your teammates will see you as "{1}".',
+  syncShares: 'Only the kind of step, tool, project and agent are shared (never commands, paths, content or lessons).',
+  syncLeft: 'Left the team server: nothing is sent any more.',
+  syncNone: 'Not connected to a team server ("agentcity sync join <url> --token <t>").',
+  syncConfigured: 'Team server: {0}',
+  syncState: 'Connection: {0} · sent {1} · dropped {2} {3}',
+  syncOn: 'Team server sync ON: {0}',
+  serverMissing: 'The team server is a separate package: npm install -g @agentcity/server',
+  serverConfig: 'Configuration problems: {0} (see the "Team server" docs).',
+  serverStarted: 'AgentCity team server on port {0}, public URL {1}',
+  serverFailed: 'Could not start the team server: {0}',
   packNone: 'No packs found.',
   packNoneInstalled: 'No packs installed ("agentcity pack search").',
   packHttpsOnly: 'only https:// URLs are allowed',
@@ -154,6 +170,8 @@ Comandos:
   slack setup --channel C… --approver U… | status | off   aprueba o deniega desde Slack (Socket Mode)
   spec check <eventos.jsonl|-> | spec schema   comprueba que una herramienta emite eventos AgentCity válidos (estándar abierto)
   pack search [q] | install <id|archivo|url-https> [--yes] | list | remove <id>   paquetes de políticas y temas (marketplace)
+  sync join <url> --token <t> | status | leave   conéctate al servidor autohospedado de tu equipo (SSO)
+  server start                arranca el servidor de equipo autohospedado (@agentcity/server)
   status                    salud del motor, sesiones y aprobaciones pendientes
   memory list | search <q> | add <texto> --evidence <e> [--project p] [--tag t]
   memory share <id> [--dir repo] | pull [--dir repo] [--yes]   memoria de equipo vía git (.agentcity/team-lessons.jsonl)
@@ -194,6 +212,20 @@ Comandos:
   teamConfirm: '¿Importar estas {0} lección(es)? Los agentes podrán leerlas.',
   teamImported: 'Importadas {0} lección(es) de equipo (etiqueta "team").',
   evidence: 'evidencia',
+  syncBadUrl: 'URL del servidor no válida: {0}',
+  syncBadToken: 'El servidor rechazó ese token: crea uno nuevo en la página del servidor (Dispositivos).',
+  syncUnreachable: 'No se pudo conectar con {0}: {1}',
+  syncJoined: 'Conectado a {0}. Tu equipo te verá como "{1}".',
+  syncShares: 'Solo se comparte el tipo de paso, la herramienta, el proyecto y el agente (nunca comandos, rutas, contenido ni lecciones).',
+  syncLeft: 'Desconectado del servidor de equipo: ya no se envía nada.',
+  syncNone: 'No estás conectado a un servidor de equipo ("agentcity sync join <url> --token <t>").',
+  syncConfigured: 'Servidor de equipo: {0}',
+  syncState: 'Conexión: {0} · enviados {1} · descartados {2} {3}',
+  syncOn: 'Sincronización con el servidor de equipo ACTIVA: {0}',
+  serverMissing: 'El servidor de equipo es un paquete aparte: npm install -g @agentcity/server',
+  serverConfig: 'Problemas de configuración: {0} (mira la documentación "Servidor de equipo").',
+  serverStarted: 'Servidor de equipo de AgentCity en el puerto {0}, URL pública {1}',
+  serverFailed: 'No se pudo arrancar el servidor de equipo: {0}',
   packNone: 'No se encontraron paquetes.',
   packNoneInstalled: 'No hay paquetes instalados ("agentcity pack search").',
   packHttpsOnly: 'solo se permiten URLs https://',

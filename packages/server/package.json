@@ -27,5 +27,8 @@
   },
   "devDependencies": {
     "jose": "6.2.18"
+  },
+  "bin": {
+    "agentcity-server": "dist/bin.js"
   }
 }

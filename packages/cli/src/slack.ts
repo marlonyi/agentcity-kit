@@ -20,7 +20,9 @@ function readConfig(ctx: Context): Record<string, unknown> {
 }
 function writeConfig(ctx: Context, cfg: Record<string, unknown>): void {
   fs.mkdirSync(ctx.home, { recursive: true });
-  fs.writeFileSync(cfgPath(ctx), JSON.stringify(cfg, null, 2) + '\n');
+  // config.json may hold device and invite tokens: always owner-only
+  fs.writeFileSync(cfgPath(ctx), JSON.stringify(cfg, null, 2) + '\n', { mode: 0o600 });
+  try { fs.chmodSync(cfgPath(ctx), 0o600); } catch { /* best effort (no effect on Windows ACLs) */ }
 }
 
 export function slackSettings(ctx: Context): SlackSettings | null {

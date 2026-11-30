@@ -10,3 +10,4 @@ export { TEAM_FILE, TEAM_TAG, findRepoRoot, toTeamLesson, parseTeamLesson, readT
 export { slackCmd, slackForStart, slackSettings, SLACK_APP_ENV, SLACK_BOT_ENV, type SlackSettings } from './slack.js';
 export { specCmd } from './spec.js';
 export { packCmd, readCatalog, catalogDir, type CatalogEntry } from './packs.js';
+export { syncCmd, serverCmd, syncSettings, type SyncSettings } from './sync.js';

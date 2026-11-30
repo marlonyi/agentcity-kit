@@ -3,3 +3,4 @@ export { createServerStore, handleFrom, hashToken, TOKEN_PREFIX, type ServerStor
 export { createOidc, type Oidc, type OidcOptions, type OidcIdentity } from './oidc.js';
 export { newSession, verifySession, signLogin, verifyLogin, csrfFor, csrfOk, readCookies, SESSION_COOKIE, LOGIN_COOKIE } from './session.js';
 export { createHub, type Hub, type TeamMessage } from './hub.js';
+export { serverOptionsFromEnv } from './config.js';
