@@ -1,0 +1,34 @@
+# Example: AgentCity team server behind Caddy (automatic HTTPS with Let's Encrypt).
+# 1. Point agentcity.example.com at this machine (DNS) and open ports 80/443.
+# 2. Copy this file next to a Caddyfile containing:
+#      agentcity.example.com {
+#        reverse_proxy agentcity:8443
+#      }
+# 3. Fill in the variables below (or an .env file) and run: docker compose up -d
+services:
+  agentcity:
+    image: agentcity-server   # docker build -f packages/server/Dockerfile -t agentcity-server .
+    restart: unless-stopped
+    environment:
+      AGENTCITY_PUBLIC_URL: https://agentcity.example.com
+      AGENTCITY_OIDC_ISSUER: https://accounts.google.com          # or your Okta / Entra ID / Keycloak issuer
+      AGENTCITY_OIDC_CLIENT_ID: ${AGENTCITY_OIDC_CLIENT_ID}
+      AGENTCITY_OIDC_CLIENT_SECRET: ${AGENTCITY_OIDC_CLIENT_SECRET}
+      AGENTCITY_ADMIN_EMAILS: ana@example.com
+      AGENTCITY_ALLOWED_DOMAINS: example.com
+    volumes:
+      - agentcity-data:/data
+    expose:
+      - "8443"                # only reachable through Caddy, never published directly
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+volumes:
+  agentcity-data:
+  caddy-data:

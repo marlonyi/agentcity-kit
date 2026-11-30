@@ -83,3 +83,8 @@ export function sessionLabel(s: { id: string; project?: string; peer?: string })
   const base = s.project ?? (s.peer ? s.id.replace(`peer:srv:${s.peer}:`, '').replace(`peer:${s.peer}:`, '') : s.id);
   return s.peer ? `${s.peer} · ${base}` : base;
 }
+
+/** An agent id as people should read it: teammates' ids drop their internal `peer:[srv:]<handle>:` prefix. */
+export function agentDisplayId(id: string): string {
+  return id.replace(/^peer:(?:srv:)?[^:]+:/, '');
+}

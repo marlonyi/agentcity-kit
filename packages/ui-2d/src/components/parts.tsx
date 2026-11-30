@@ -3,7 +3,7 @@ import type { StepCategory } from '@agentcity/spec';
 import {
   CATEGORY_TEXT_COLORS, LANGS, safeCategory, selectAgents, selectAllSelectedEvents, selectPlanTree, selectReplay, selectSelectedSession,
   selectSessionApprovals, sessionsOf, type AgentView, type PlanTreeNode,
-  checkpointLabel, sessionLabel,
+  checkpointLabel, sessionLabel, agentDisplayId,
 } from '@agentcity/ui-core';
 import { useActions, useCtx, useSel, useT } from '../context.js';
 import { Avatar, moodOf } from './avatar.js';
@@ -107,7 +107,7 @@ export function AgentList() {
                 <button type="button" className="ac-agent-btn" aria-pressed={focus === a.id} onClick={() => store.getState().setFocusAgent(focus === a.id ? undefined : a.id)}>
                   <Avatar size={34} role={a.role} tool={session?.tool} mood={moodOf(a.activity, a.lastStatus)} category={cat} />
                   <span className="ac-agent-body">
-                    <span><strong>{a.id}</strong>{a.role ? <span className="ac-muted"> · {a.role}</span> : null}</span>
+                    <span><strong>{agentDisplayId(a.id)}</strong>{a.role ? <span className="ac-muted"> · {a.role}</span> : null}</span>
                     <span className="ac-agent-doing">
                       {cat ? <CategoryIcon category={cat} size={13} /> : null} {agentLabel(a, tr)}
                       {a.activity.kind === 'step' ? <span className="ac-muted"> · {a.activity.action}{a.activity.target ? ` ${a.activity.target}` : ''}</span> : null}

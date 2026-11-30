@@ -1,4 +1,4 @@
-import { CATEGORY_TEXT_COLORS, mainAgentId, selectAgents, selectCityOverview, selectSelectedSession, type ViewMode, sessionLabel } from '@agentcity/ui-core';
+import { CATEGORY_TEXT_COLORS, mainAgentId, selectAgents, selectCityOverview, selectSelectedSession, type ViewMode, sessionLabel, agentDisplayId } from '@agentcity/ui-core';
 import { useCtx, useSel, useT } from '../context.js';
 import { Avatar, moodOf } from './avatar.js';
 import { CategoryIcon, Icon, ToolIcon } from './icons.js';
@@ -66,9 +66,9 @@ export function FocusStage() {
           <ul className="ac-crew-list">
             {crew.map((a) => (
               <li key={a.id}>
-                <button type="button" className="ac-crew-btn" onClick={() => store.getState().setFocusAgent(a.id)} aria-label={tr('focus.follow', { id: a.id })}>
+                <button type="button" className="ac-crew-btn" onClick={() => store.getState().setFocusAgent(a.id)} aria-label={tr('focus.follow', { id: agentDisplayId(a.id) })}>
                   <Avatar size={36} role={a.role} tool={session.tool} mood={moodOf(a.activity, a.lastStatus)} category={a.activity.kind === 'step' ? a.activity.category : undefined} />
-                  <span><strong>{a.id}</strong><span className="ac-muted ac-small">{agentLabel(a, tr)}</span></span>
+                  <span><strong>{agentDisplayId(a.id)}</strong><span className="ac-muted ac-small">{agentLabel(a, tr)}</span></span>
                 </button>
               </li>
             ))}
@@ -104,9 +104,9 @@ export function CityOverview() {
               </div>
               <ul className="ac-ov-agents">
                 {agents.map((a) => (
-                  <li key={a.id} title={`${a.id}: ${doingLabel(a, tr)}`}>
+                  <li key={a.id} title={`${agentDisplayId(a.id)}: ${doingLabel(a, tr)}`}>
                     <Avatar size={30} role={a.role} tool={session.tool} mood={moodOf(a.activity, a.lastStatus)} category={a.activity.kind === 'step' ? a.activity.category : undefined} />
-                    <span className="ac-small">{a.id}</span>
+                    <span className="ac-small">{agentDisplayId(a.id)}</span>
                   </li>
                 ))}
               </ul>

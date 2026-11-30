@@ -92,3 +92,23 @@ Ejemplos de referencia: `packages/spec/conformance/valid/` y `packages/spec/conf
 
 Nota: los patrones con `\p{L}` (por ejemplo el `handle` de `peer`) necesitan un validador con soporte de Unicode
 (`u` en ECMAScript).
+
+## Servidor de equipo
+
+API del servidor autohospedado (`@agentcity/server`), con versión propia `SERVER_PROTOCOL = '0.1'`:
+
+| Ruta | Autenticación | Qué hace |
+|---|---|---|
+| `GET /healthz` | — | `{ ok, name, protocol }` |
+| `GET /auth/login` · `GET /auth/callback` | — | SSO por OIDC (PKCE, `state` en cookie firmada `acs_login`, `nonce`) |
+| `POST /auth/logout` | sesión + CSRF | invalida todas las sesiones de la persona |
+| `GET /` | — | página de cuenta (dispositivos; miembros y accesos para administradores) |
+| `GET /api/me` · `GET/POST /api/tokens` · `DELETE /api/tokens/:id` | sesión (+ CSRF al modificar) | cuenta y tokens de dispositivo |
+| `GET /api/users` · `POST /api/users/:id/active` · `GET /api/access-log` | sesión de administrador | miembros y auditoría de accesos |
+| `GET /api/whoami` | token de dispositivo | `{ handle, name, protocol }` |
+| `POST /api/events` | token de dispositivo | 1-200 eventos (máx. 512 KB); el servidor los reduce de nuevo (`toTeamEvent`) |
+| `GET /api/stream` | token de dispositivo | SSE: `data: { handle, event }` de los **demás** miembros; primero su historial reciente |
+
+Reglas: los eventos con `peer` o ids `peer:` se rechazan; el `handle` siempre lo pone el servidor; nada de eventos en
+disco. El engine marca lo recibido con ids `peer:srv:<handle>:…`, separados de la ciudad LAN (`peer:<handle>:…`).
+Sesión web y token de dispositivo nunca se sustituyen entre sí.

@@ -38,6 +38,7 @@ export default defineConfig({
             items: [
               { text: 'Agent Activity Protocol v0.1', link: '/especificacion' },
               { text: 'Protocolo del engine', link: '/protocolo-engine' },
+              { text: 'Servidor de equipo', link: '/servidor' },
               { text: 'Privacidad y seguridad', link: '/privacidad' },
               { text: 'Contribuir y adaptadores', link: '/contribuir' },
             ],
@@ -67,6 +68,7 @@ export default defineConfig({
             items: [
               { text: 'Agent Activity Protocol v0.1', link: '/en/specification' },
               { text: 'Engine protocol', link: '/en/engine-protocol' },
+              { text: 'Team server', link: '/en/team-server' },
               { text: 'Privacy and security', link: '/en/privacy' },
               { text: 'Contributing and adapters', link: '/en/contributing' },
             ],

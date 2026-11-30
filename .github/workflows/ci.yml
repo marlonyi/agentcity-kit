@@ -40,3 +40,18 @@ jobs:
       - run: pnpm build
         env: { AGENTCITY_SKIP_CARGO: "1" }
       - run: node scripts/smoke-pack.mjs
+
+  # Builds the self-hosted team server image and checks that it starts and validates its configuration.
+  server-image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f packages/server/Dockerfile -t agentcity-server .
+      - name: refuses to start without configuration
+        run: |
+          set +e
+          out=$(docker run --rm agentcity-server 2>&1); code=$?
+          echo "$out"
+          test "$code" -eq 1 && echo "$out" | grep -q "Missing configuration: AGENTCITY_PUBLIC_URL"
+      - name: runs as an unprivileged user
+        run: test "$(docker run --rm --entrypoint id agentcity-server -u)" != "0"

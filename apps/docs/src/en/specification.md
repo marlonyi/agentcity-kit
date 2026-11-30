@@ -90,3 +90,23 @@ Reference examples: `packages/spec/conformance/valid/` and `packages/spec/confor
 `checkEventStream(text)` or `checkEvents(events)` from `@agentcity/spec`.
 
 Note: patterns with `\p{L}` (e.g. the `peer` handle) need a validator with Unicode support (`u` in ECMAScript).
+
+## Team server
+
+API of the self-hosted server (`@agentcity/server`), versioned separately as `SERVER_PROTOCOL = '0.1'`:
+
+| Route | Auth | What it does |
+|---|---|---|
+| `GET /healthz` | — | `{ ok, name, protocol }` |
+| `GET /auth/login` · `GET /auth/callback` | — | OIDC SSO (PKCE, `state` in the signed `acs_login` cookie, `nonce`) |
+| `POST /auth/logout` | session + CSRF | invalidates every session of the person |
+| `GET /` | — | account page (devices; members and access log for admins) |
+| `GET /api/me` · `GET/POST /api/tokens` · `DELETE /api/tokens/:id` | session (+ CSRF to change) | account and device tokens |
+| `GET /api/users` · `POST /api/users/:id/active` · `GET /api/access-log` | admin session | members and access log |
+| `GET /api/whoami` | device token | `{ handle, name, protocol }` |
+| `POST /api/events` | device token | 1-200 events (max 512 KB); the server reduces them again (`toTeamEvent`) |
+| `GET /api/stream` | device token | SSE: `data: { handle, event }` from the **other** members; their recent backlog first |
+
+Rules: events with `peer` or `peer:` ids are rejected; the `handle` is always the server's; no events on disk. The
+engine tags what it receives with `peer:srv:<handle>:…` ids, kept apart from the LAN team city (`peer:<handle>:…`). A
+web session and a device token never stand in for each other.

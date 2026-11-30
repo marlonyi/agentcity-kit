@@ -5,7 +5,7 @@ import {
   CATEGORY_TEXT_COLORS, PLAYBACK_SPEEDS, createReplayPlayer, diffHunks, diffLines, diffStats, formatDuration, formatUsd, narrate,
   openReplay, refreshFiles, refreshLessons, refreshSessions, safeCategory, selectAgents, selectAllSelectedEvents, selectPendingApprovals,
   selectPlan, selectReplay, selectSelectedSession, selectTimeline, sendLessonFeedback, sessionCardMarkdown, sessionsOf, summarizeSession,
-  t, toolColor, type AgentCityStore, type AgentView, type EngineClient, type ReplayPlayer, sessionLabel,
+  t, toolColor, type AgentCityStore, type AgentView, type EngineClient, type ReplayPlayer, sessionLabel, agentDisplayId,
 } from '@agentcity/ui-core';
 import { useAgentCity } from '@agentcity/ui-core/react';
 import { CATEGORY_ICON } from '../components/parts.js';
@@ -244,7 +244,7 @@ export function TuiApp({ store, client, initialTab = 'control', readOnly, saveMa
                 const ic = agentIcon(a);
                 return (
                   <Text key={a.id} wrap="truncate">
-                    <Text color={ic.color}>{ic.icon}</Text> {a.id}: {a.activity.kind === 'step' ? tr('agent.step', { category: tr(`cat.${safeCategory(a.activity.category)}`) }) : tr(`agent.${a.activity.kind}`)}
+                    <Text color={ic.color}>{ic.icon}</Text> {agentDisplayId(a.id)}: {a.activity.kind === 'step' ? tr('agent.step', { category: tr(`cat.${safeCategory(a.activity.category)}`) }) : tr(`agent.${a.activity.kind}`)}
                   </Text>
                 );
               })}

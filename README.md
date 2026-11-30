@@ -118,6 +118,20 @@ agentcity pack install desierto        # nuevo tema para la ciudad (Ajustes → 
 Los paquetes de políticas **solo pueden endurecer** (`deny` o `ask`) y se evalúan **después** de tus políticas con
 condiciones (pero antes del «permitir todo» final): un paquete de terceros nunca puede abrir lo que tú bloqueas. Se muestra todo antes de instalar y el catálogo se verifica con `sha256`.
 
+### 🏢 Servidor de equipo autohospedado (SSO)
+
+Para ver al equipo **desde cualquier sitio**: un servidor que instalas tú (Docker + HTTPS con Caddy), con entrada por
+la cuenta de la empresa (OIDC: Google Workspace, Okta, Entra ID, Keycloak…). Nada pasa por servidores de AgentCity.
+
+```bash
+docker build -f packages/server/Dockerfile -t agentcity-server .   # y docker-compose.example.yml
+AGENTCITY_SYNC_TOKEN=acs_… agentcity sync join https://agentcity.tu-empresa.com
+```
+
+Se comparte lo mismo que en la ciudad de equipo (nunca comandos, rutas ni contenido); el servidor no guarda eventos en
+disco, cada persona aparece con su identidad SSO y revocar un dispositivo lo corta al momento. Ver
+[docs: Servidor de equipo](apps/docs/src/servidor.md).
+
 ### 🏙️ Ciudad de equipo, en tu red local
 
 Ve en tu ciudad a los agentes de tus compañeros mientras trabajan, como avatares con su nombre (`ana · coder`):
@@ -195,6 +209,7 @@ Requisito: Node 22.13 o superior. Con `npm install -g @agentcity/cli` el comando
 | `agentcity slack setup --channel C… --approver U…` | Aprueba o deniega desde Slack con botones (Socket Mode: sin URL pública) |
 | `agentcity spec check <eventos.jsonl>` | Comprueba que una herramienta emite eventos válidos (estándar abierto) |
 | `agentcity pack search` · `install <id>` | Marketplace: paquetes de políticas (solo endurecen) y temas de ciudad |
+| `agentcity sync join <url>` · `status` · `leave` | Conecta tu PC al servidor de equipo autohospedado (SSO) |
 | `agentcity policy` | Gestiona políticas: `allow`, `deny` o `ask` por acción, categoría o destino |
 | `agentcity approve <id>` · `deny <id>` | Decide una aprobación pendiente desde la terminal |
 | `agentcity start --mobile` | Muestra un QR para aprobar o denegar desde el móvil en tu red local (desactivado por defecto) |
@@ -272,6 +287,7 @@ packages/
   engine/        hub WebSocket, políticas, memoria (SQLite), repeticiones, instantáneas,
                  máquina del tiempo (rewind/fork) e integraciones opt-in
   adapters/      claude-code · cursor · codex · gemini · proxy · sdk
+  server/        servidor de equipo autohospedado (SSO por OIDC, tokens de dispositivo, hub)
   mcp-server/    herramientas MCP para memoria, aprobación y pasos
   cli/           init | start | status | memory | policy | uninstall
   ui-core/       estado compartido de la UI (store, suscripción, línea de tiempo)
@@ -325,7 +341,7 @@ timeline
     Fase 1 · Lanzar ✅ : Ciudad 3D con avatares : Cursor : Memoria verificada : Instalación probada en Windows, macOS y Linux : Demo web
     Fase 2 · Controlar ✅ : Podar, rebobinar y bifurcar : Políticas : Codex y Gemini CLI : Repeticiones y tarjetas
     Fase 3 · Equipos ✅ : Aprobar desde el móvil : Memoria de equipo vía git : Ciudad de equipo en red local : Aprobar desde Slack
-    Fase 4 · Plataforma 🚧 : Auditoría encadenada ✅ : App de escritorio ✅ : VS Code ✅ : Estándar abierto (JSON Schema + conformidad) ✅ : Marketplace de políticas y temas ✅ : SSO y autohospedado
+    Fase 4 · Plataforma ✅ : Auditoría encadenada ✅ : App de escritorio ✅ : VS Code ✅ : Estándar abierto (JSON Schema + conformidad) ✅ : Marketplace de políticas y temas ✅ : Servidor autohospedado con SSO ✅
 ```
 
 ---
