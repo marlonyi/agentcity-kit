@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
 import { engineUrl } from '@agentcity/spec';
+import { uninstallModelTeam } from '@agentcity/adapter-claude-code';
 import type { HealthResponse, Lesson, PendingApproval, Policy, PolicyAction, SessionSummary } from '@agentcity/spec';
 import { coveredFiles, createBackup, pendingBackups, recordWritten, restoreBackup } from './backup.js';
 import type { Context } from './context.js';
@@ -53,6 +54,8 @@ export async function init(ctx: Context): Promise<number> {
 }
 
 export async function uninstall(ctx: Context): Promise<number> {
+  // the model team subagents are AgentCity's own files: always removed (user files with the same name are kept)
+  uninstallModelTeam(path.dirname(ctx.claudeSettingsPath), ctx.home);
   const dirs = pendingBackups(ctx.home);
   if (dirs.length === 0) {
     ctx.log(ctx.t('noBackup'));

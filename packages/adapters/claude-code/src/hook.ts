@@ -1,9 +1,14 @@
 import http from 'node:http';
 import { APPROVAL_TIMEOUT_MS, DEFAULT_HOST, DEFAULT_PORT, HOOK_CONNECT_TIMEOUT_MS, type PreToolResponse } from '@agentcity/spec';
 import { translate, type HookInput } from './translate.js';
+import { modelTeamEnabled, sessionStartOutput } from './models.js';
 
 export type HookResult = { exitCode: 0; stdout: string };
-export type HookOptions = { port?: number; host?: string; connectTimeoutMs?: number; responseTimeoutMs?: number };
+export type HookOptions = {
+  port?: number; host?: string; connectTimeoutMs?: number; responseTimeoutMs?: number;
+  /** ~/.agentcity by default; tests point it elsewhere. */
+  agentcityHome?: string;
+};
 
 const FIRE_AND_FORGET_TIMEOUT_MS = 300;
 
@@ -112,6 +117,8 @@ export async function runHook(eventName: string, stdinText: string, opts: HookOp
       return { exitCode: 0, stdout: JSON.stringify(decisionOutput(res)) };
     }
     await postJson({ host, port, path: '/events' }, events, connect, opts.responseTimeoutMs ?? FIRE_AND_FORGET_TIMEOUT_MS);
+    // Model team (opt-in): a local flag file, works even when the engine is not running.
+    if (name === 'SessionStart' && modelTeamEnabled(opts.agentcityHome)) return { exitCode: 0, stdout: JSON.stringify(sessionStartOutput()) };
     return silent;
   } catch {
     return silent;

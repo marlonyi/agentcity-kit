@@ -27,7 +27,20 @@ export type ServerOptions = {
 type Identity = { tool: string; sessionId: string; agentId: string; project?: string };
 
 const text = (s: string, isError = false): CallToolResult => ({ content: [{ type: 'text', text: s }], ...(isError ? { isError: true } : {}) });
-const jsonResult = (o: unknown): CallToolResult => text(JSON.stringify(o, null, 2));
+/** Lessons returned by consultar_memoria when no limit is given: enough to help, cheap in tokens. */
+export const DEFAULT_RECALL = 5;
+
+/** One line per lesson (score, text, tags, first line of the evidence). Far cheaper than pretty JSON. */
+export function compactLessons(lessons: readonly Lesson[], limit = DEFAULT_RECALL): string {
+  const cut = (v: string, n: number) => (v.length > n ? `${v.slice(0, n - 1)}…` : v);
+  const lines = lessons.slice(0, limit).map((l) => {
+    const tags = l.tags.length ? ` [${l.tags.join(', ')}]` : '';
+    return `- (${l.score}★ ${l.source.tool}) ${cut(l.text, 300)}${tags} | proof: ${cut(l.evidence.split('\n')[0] ?? '', 100)} | id ${l.id}`;
+  });
+  if (lessons.length > limit) lines.push(`(+${lessons.length - limit} more; raise limit)`);
+  return lines.join('\n');
+}
+
 const unreachable = (base: string) =>
   text(`AgentCity engine unreachable at ${base}. Start it with "agentcity start". / El motor de AgentCity no responde; inícialo con "agentcity start".`, true);
 
@@ -75,13 +88,13 @@ export function createServer(opts: ServerOptions = {}): { server: McpServer; ide
 
   server.registerTool('consultar_memoria', {
     description:
-      'Search AgentCity shared memory for verified lessons learned (by any AI) relevant to the current task. Call before starting non-trivial work. ' +
-      '/ Busca en la memoria compartida de AgentCity lecciones verificadas (de cualquier IA) relevantes para la tarea. Úsala antes de empezar trabajo no trivial.',
+      'Search AgentCity shared memory for verified lessons learned (by any AI) relevant to the current task. Call before starting non-trivial work.',
     inputSchema: {
-      query: z.string().min(1).describe('What you are about to do / Lo que vas a hacer'),
-      project: z.string().optional().describe('Project name to scope the search / Proyecto para acotar la búsqueda'),
+      query: z.string().min(1).describe('What you are about to do'),
+      project: z.string().optional().describe('Project name to scope the search'),
+      limit: z.number().int().min(1).max(20).optional().describe('Max lessons (default 5)'),
     },
-  }, async ({ query, project: p }) => {
+  }, async ({ query, project: p, limit }) => {
     const qs = new URLSearchParams({ q: query });
     const proj = p ?? id.project;
     if (proj) qs.set('project', proj);
@@ -90,25 +103,23 @@ export function createServer(opts: ServerOptions = {}): { server: McpServer; ide
     if (r.status >= 400 || !Array.isArray(r.body)) return text(`Engine error ${r.status}: ${JSON.stringify(r.body)}`, true);
     const lessons = redactDeep(r.body as Lesson[]);
     if (lessons[0]) void postEvents([event('lesson.recall', { lesson: { id: lessons[0].id, text: lessons[0].text, score: lessons[0].score } }, proj)]);
-    if (lessons.length === 0) return text('No lessons found. / No se encontraron lecciones.');
-    return jsonResult(lessons.map((l) => ({ id: l.id, text: l.text, tags: l.tags, score: l.score, evidence: l.evidence, source: l.source.tool })));
+    if (lessons.length === 0) return text('No lessons found.');
+    return text(compactLessons(lessons, limit ?? DEFAULT_RECALL));
   });
 
   server.registerTool('recordar', {
     description:
-      'Save a lesson to AgentCity shared memory. ONLY verified lessons are stored: the fix must have passed tests, `verified` must be true and `evidence` must describe the passing test run (command + result). Unverified lessons are rejected. ' +
-      '/ Guarda una lección en la memoria compartida. SOLO se guardan lecciones verificadas: la corrección debe haber pasado pruebas, `verified` debe ser true y `evidence` debe describir la ejecución de pruebas exitosa (comando + resultado). Las no verificadas se rechazan.',
+      'Save a lesson to AgentCity shared memory. ONLY verified lessons are stored: the fix must have passed tests, `verified` must be true and `evidence` must describe the passing test run (command + result). Unverified lessons are rejected. AgentCity also checks it recorded a passing test run of this project in the last hour.',
     inputSchema: {
-      text: z.string().min(1).describe('The lesson, short and actionable / La lección, breve y accionable'),
-      evidence: z.string().min(1).describe('Passing test run: command + result / Prueba que pasó: comando + resultado'),
-      verified: z.boolean().describe('Must be true: tests passed / Debe ser true: las pruebas pasaron'),
+      text: z.string().min(1).describe('The lesson, short and actionable'),
+      evidence: z.string().min(1).describe('Passing test run: command + result'),
+      verified: z.boolean().describe('Must be true: tests passed'),
       tags: z.array(z.string()).optional(),
       project: z.string().optional(),
     },
   }, async ({ text: t, evidence, verified, tags, project: p }) => {
     if (verified !== true) {
-      return text('Rejected: only lessons verified by passing tests are stored. Run the tests, then call again with verified=true and the evidence. ' +
-        '/ Rechazada: solo se guardan lecciones verificadas por pruebas. Ejecuta las pruebas y vuelve a llamar con verified=true y la evidencia.', true);
+      return text('Rejected: only lessons verified by passing tests are stored. Run the tests, then call again with verified=true and the evidence.', true);
     }
     const proj = p ?? id.project;
     const input: LessonInput = redactDeep({
@@ -125,12 +136,11 @@ export function createServer(opts: ServerOptions = {}): { server: McpServer; ide
 
   server.registerTool('pedir_aprobacion', {
     description:
-      'Ask the human (via AgentCity policies / approval gate) for permission before a risky action. Returns "allow" or "deny"; respect the answer. ' +
-      '/ Pide permiso al humano (políticas / puerta de aprobación de AgentCity) antes de una acción riesgosa. Devuelve "allow" o "deny"; respeta la respuesta.',
+      'Ask the human (via AgentCity policies / approval gate) for permission before a risky action. Returns "allow" or "deny"; respect the answer.',
     inputSchema: {
-      action: z.string().min(1).describe('Tool or action name, e.g. Bash / Herramienta o acción'),
-      target: z.string().min(1).describe('File, command or URL affected / Archivo, comando o URL'),
-      reason: z.string().optional().describe('Why it is needed / Por qué es necesario'),
+      action: z.string().min(1).describe('Tool or action name, e.g. Bash'),
+      target: z.string().min(1).describe('File, command or URL affected'),
+      reason: z.string().optional().describe('Why it is needed'),
     },
   }, async ({ action, target, reason }) => {
     const ev = event('approval.request', {
@@ -147,13 +157,12 @@ export function createServer(opts: ServerOptions = {}): { server: McpServer; ide
 
   server.registerTool('reportar_paso', {
     description:
-      'Report a step you are doing or just did so it shows in AgentCity (city, 2D view, timeline). ' +
-      '/ Reporta un paso que haces o acabas de hacer para que aparezca en AgentCity (ciudad, vista 2D, línea de tiempo).',
+      'Report a step you are doing or just did so it shows in AgentCity (city, 2D view, timeline).',
     inputSchema: {
-      action: z.string().min(1).describe('Action name, e.g. Edit, Bash / Nombre de la acción'),
+      action: z.string().min(1).describe('Action name, e.g. Edit, Bash'),
       category: z.enum(STEP_CATEGORIES).optional(),
       target: z.string().optional(),
-      status: z.enum(STEP_STATUSES).optional().describe('Omit for a started step; set when finished / Omite si empieza; indica al terminar'),
+      status: z.enum(STEP_STATUSES).optional().describe('Omit for a started step; set when finished'),
       summary: z.string().optional(),
     },
   }, async ({ action, category, target, status, summary }) => {
@@ -168,8 +177,7 @@ export function createServer(opts: ServerOptions = {}): { server: McpServer; ide
 
   server.registerTool('reportar_plan', {
     description:
-      'Publish or update your plan as a tree of nodes so the human can follow and prune it in AgentCity. ' +
-      '/ Publica o actualiza tu plan como árbol de nodos para que el humano lo siga y lo pode en AgentCity.',
+      'Publish or update your plan as a tree of nodes so the human can follow and prune it in AgentCity.',
     inputSchema: {
       nodes: z.array(z.object({
         id: z.string(),

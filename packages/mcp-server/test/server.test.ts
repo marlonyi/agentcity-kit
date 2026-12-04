@@ -4,7 +4,7 @@ import type { AddressInfo } from 'node:net';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { AgentEventSchema, type AgentEvent } from '@agentcity/spec';
-import { createServer } from '../src/index.js';
+import { compactLessons, createServer } from '../src/index.js';
 
 type State = { events: AgentEvent[]; lessons: unknown[]; preTool: { event: AgentEvent; requireHuman?: boolean }[]; queries: string[]; decision: 'allow' | 'deny'; cut?: boolean };
 let state: State;
@@ -44,13 +44,22 @@ async function connect(u = url) {
 const textOf = (r: unknown) => ((r as { content: { text: string }[] }).content[0]!.text);
 
 describe('mcp-server', () => {
-  it('lists the five tools with bilingual descriptions', async () => {
+  it('lists the five tools with short English descriptions (they travel with every request)', async () => {
     const { client } = await connect();
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual(['consultar_memoria', 'pedir_aprobacion', 'recordar', 'reportar_paso', 'reportar_plan']);
-    expect(tools.find((t) => t.name === 'recordar')!.description).toMatch(/verified.*verificadas/s);
+    expect(tools.find((t) => t.name === 'recordar')!.description).toMatch(/verified/);
+    // token budget: all tool schemas together stay small
+    expect(JSON.stringify(tools).length).toBeLessThan(4500);
     // An agent must never be able to edit or delete memory (only people, from the UI or CLI).
     expect(tools.some((t) => /borrar|olvidar|delete|remove|forget|edit|editar/i.test(t.name))).toBe(false);
+  });
+
+  it('compactLessons gives one short line per lesson and caps the count', () => {
+    const l = (i: number) => ({ id: `L${i}`, text: `lesson ${i}`, tags: ['t'], score: 3, uses: 0, evidence: `pnpm test ok
+— sealed ${i}`, verified: true, source: { tool: 'cursor' }, createdAt: '', updatedAt: '' });
+    const out = compactLessons([l(1), l(2), l(3)], 2);
+    expect(out.split('\n')).toEqual(['- (3★ cursor) lesson 1 [t] | proof: pnpm test ok | id L1', '- (3★ cursor) lesson 2 [t] | proof: pnpm test ok | id L2', '(+1 more; raise limit)']);
   });
 
   it('consultar_memoria queries /lessons', async () => {

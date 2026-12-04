@@ -11,6 +11,7 @@ Commands:
                             --team [--team-name N] [--team-port P] shares your agents with teammates (LAN)
   team add <link> | list | rm <name>   follow teammates' agents in your city (team city)
   slack setup --channel C… --approver U… | status | off   approve or deny from Slack (Socket Mode)
+  models on | off | status   model team in Claude Code: Opus orchestrates, Sonnet works, Haiku reads
   spec check <events.jsonl|-> | spec schema   check that a tool emits valid AgentCity events (open standard)
   pack search [q] | install <id|file|https-url> [--yes] | list | remove <id>   policy and theme packs (marketplace)
   sync join <url> --token <t> | status | leave   connect to your team's self-hosted server (SSO)
@@ -95,6 +96,10 @@ Commands:
   slackSaved: 'Slack approvals: channel {0}, approvers {1}.',
   slackTokensHint: 'Set {0} (xapp-…, connections:write) and {1} (xoxb-…, chat:write) in your environment, then run "agentcity start". Tokens are never written to disk.',
   slackOff: 'Slack approvals turned off.',
+  modelsOn: 'Model team ON: Opus orchestrates, Sonnet works (agentcity-trabajador), Haiku reads (agentcity-lector). Start Claude Code with "claude --model opus". Wrote: {0}',
+  modelsSkipped: 'Left your own file untouched (same name, not AgentCity): {0}',
+  modelsOff: 'Model team OFF. Removed: {0}',
+  modelsStatus: 'Model team: {0}',
   slackInvalid: 'Slack approvals settings are not valid ({0}): starting without Slack.',
   slackNotConfigured: 'Slack approvals are not configured ("agentcity slack setup --channel C… --approver U…").',
   slackState: 'Engine connection to Slack: {0} {1}',
@@ -168,6 +173,7 @@ Comandos:
                             --team [--team-name N] [--team-port P] comparte tus agentes con tu equipo (red local)
   team add <enlace> | list | rm <nombre>   ve los agentes de tus compañeros en tu ciudad
   slack setup --channel C… --approver U… | status | off   aprueba o deniega desde Slack (Socket Mode)
+  models on | off | status   equipo de modelos en Claude Code: Opus orquesta, Sonnet trabaja, Haiku lee
   spec check <eventos.jsonl|-> | spec schema   comprueba que una herramienta emite eventos AgentCity válidos (estándar abierto)
   pack search [q] | install <id|archivo|url-https> [--yes] | list | remove <id>   paquetes de políticas y temas (marketplace)
   sync join <url> --token <t> | status | leave   conéctate al servidor autohospedado de tu equipo (SSO)
@@ -252,6 +258,10 @@ Comandos:
   slackSaved: 'Aprobación por Slack: canal {0}, aprobadores {1}.',
   slackTokensHint: 'Define {0} (xapp-…, connections:write) y {1} (xoxb-…, chat:write) en tu entorno y ejecuta "agentcity start". Los tokens nunca se guardan en disco.',
   slackOff: 'Aprobación por Slack desactivada.',
+  modelsOn: 'Equipo de modelos ACTIVADO: Opus orquesta, Sonnet trabaja (agentcity-trabajador), Haiku lee (agentcity-lector). Abre Claude Code con "claude --model opus". Escrito: {0}',
+  modelsSkipped: 'Dejé intacto tu archivo (mismo nombre, no es de AgentCity): {0}',
+  modelsOff: 'Equipo de modelos DESACTIVADO. Eliminado: {0}',
+  modelsStatus: 'Equipo de modelos: {0}',
   slackInvalid: 'La configuración de aprobación por Slack no es válida ({0}): se arranca sin Slack.',
   slackNotConfigured: 'La aprobación por Slack no está configurada ("agentcity slack setup --channel C… --approver U…").',
   slackState: 'Conexión del motor con Slack: {0} {1}',

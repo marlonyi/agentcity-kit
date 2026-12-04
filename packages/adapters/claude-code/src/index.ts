@@ -3,3 +3,7 @@ export { runHook, decisionOutput, askOutput, postJson, postJsonDetailed, readStd
 export {
   installHooks, uninstallHooks, verifyHooks, hookBinPath, hookCommand, defaultSettingsPath, HOOK_EVENTS, HOOK_MARKER,
 } from './install.js';
+export {
+  installModelTeam, uninstallModelTeam, modelTeamEnabled, sessionStartOutput, agentcityHome, MODEL_TEAM_AGENTS, MODEL_TEAM_MARKER,
+  ORCHESTRATOR_CONTEXT,
+} from './models.js';
