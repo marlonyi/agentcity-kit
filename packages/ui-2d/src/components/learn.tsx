@@ -5,6 +5,7 @@ import {
   openReplay, refreshLessons, refreshSessions, selectAllSelectedEvents, selectReplay, selectSelectedSession,
   sendLessonFeedback, sessionCardMarkdown, sessionsOf, shareSessionGithub, submitLesson, summarizeSession, integrationActive,
   refreshIntegrations, deleteLesson, editDraftToPatch, editLesson, lessonToEditDraft, type LessonDraft, type LessonEditDraft, sessionLabel,
+  type LessonProposal, type MemoryImpact,
 } from '@agentcity/ui-core';
 import type { Lesson } from '@agentcity/spec';
 import { useCtx, useSel, useT } from '../context.js';
@@ -45,6 +46,70 @@ export function MemoryMetricsPanel() {
           </div>
         ))}
       </dl>
+    </section>
+  );
+}
+
+export function MemoryImpactPanel() {
+  const tr = useT();
+  const { client } = useDeps();
+  const [impact, setImpact] = useState<MemoryImpact | undefined>();
+  useEffect(() => { void client?.memoryImpact?.().then(setImpact).catch(() => undefined); }, [client]);
+  if (!impact) return null;
+  const row = (label: string, g: MemoryImpact['withMemory']) => (
+    <div className="ac-stat">
+      <dt>{label}</dt>
+      <dd>{g.avgTokens !== undefined ? g.avgTokens.toLocaleString() : '—'}</dd>
+      <p className="ac-muted ac-help">{`${tr('memory.avgTokens')} · ${g.avgFailedTests} ${tr('memory.avgFails')} · ${g.sessions} ${tr('memory.sessions')}`}</p>
+    </div>
+  );
+  return (
+    <section className="ac-panel" aria-labelledby="ac-impact-h">
+      <h2 id="ac-impact-h">{tr('memory.impact')}</h2>
+      <p className="ac-muted ac-help">{tr('memory.impactHelp')}</p>
+      <dl className="ac-stats">{row(tr('memory.with'), impact.withMemory)}{row(tr('memory.without'), impact.withoutMemory)}</dl>
+      <p role="status">{impact.enough && impact.tokenSavingPct !== undefined
+        ? tr('memory.saving', { 0: impact.tokenSavingPct }) : tr('memory.notEnough', { 0: 5 })}</p>
+    </section>
+  );
+}
+
+export function ProposalsPanel() {
+  const tr = useT();
+  const deps = useDeps();
+  const [list, setList] = useState<LessonProposal[]>([]);
+  const [texts, setTexts] = useState<Record<string, string>>({});
+  const [msg, setMsg] = useState('');
+  const load = () => { void deps.client?.listProposals?.().then(setList).catch(() => undefined); };
+  useEffect(load, [deps.client]);
+  const accept = async (p: LessonProposal) => {
+    try {
+      await deps.client?.acceptProposal?.(p.id, (texts[p.id] ?? p.text).trim());
+      setMsg(tr('memory.accepted'));
+      load(); void refreshLessons(undefined, undefined, deps);
+    } catch (e) { setMsg((e as Error).message); }
+  };
+  const discard = async (p: LessonProposal) => { await deps.client?.discardProposal?.(p.id).catch(() => undefined); load(); };
+  return (
+    <section className="ac-panel" aria-labelledby="ac-proposals-h">
+      <h2 id="ac-proposals-h">{tr('memory.proposals')}</h2>
+      <p className="ac-muted ac-help">{tr('memory.proposalsHelp')}</p>
+      {list.length === 0 ? <p className="ac-muted">{tr('memory.noProposals')}</p> : null}
+      <ul className="ac-list">
+        {list.map((p) => (
+          <li key={p.id} className="ac-card">
+            <label className="ac-sr" htmlFor={`prop-${p.id}`}>{tr('memory.proposals')}</label>
+            <textarea id={`prop-${p.id}`} className="ac-input" rows={3} value={texts[p.id] ?? p.text}
+              onChange={(e) => setTexts({ ...texts, [p.id]: e.target.value })} />
+            <p className="ac-muted ac-help">{redactSecrets(p.evidence)}</p>
+            <div className="ac-row">
+              <button type="button" className="ac-btn" onClick={() => void accept(p)}>{tr('memory.accept')}</button>
+              <button type="button" className="ac-btn ac-btn-ghost" onClick={() => void discard(p)}>{tr('memory.discard')}</button>
+            </div>
+          </li>
+        ))}
+      </ul>
+      {msg ? <p role="status" className="ac-muted">{msg}</p> : null}
     </section>
   );
 }
@@ -248,7 +313,7 @@ export function MemoryPanel() {
   return (
     <main className="ac-grid ac-grid-2">
       <div className="ac-col"><LessonList /></div>
-      <div className="ac-col"><MemoryMetricsPanel /><AddLessonForm /></div>
+      <div className="ac-col"><MemoryMetricsPanel /><MemoryImpactPanel /><ProposalsPanel /><AddLessonForm /></div>
     </main>
   );
 }

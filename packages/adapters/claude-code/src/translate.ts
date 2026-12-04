@@ -70,6 +70,7 @@ export function translate(h: HookInput, eventName: string = h.hook_event_name ??
     },
   };
   const tool = str(h.tool_name) ?? 'unknown';
+  const transcript = str(h.transcript_path) ? { transcriptPath: str(h.transcript_path) } : {};
   const target = toolTarget(h.tool_input);
   const stepBase = {
     action: tool,
@@ -98,9 +99,10 @@ export function translate(h: HookInput, eventName: string = h.hook_event_name ??
     case 'SessionStart':
       return [createEvent({ ...base, kind: 'session.start', step: { action: 'SessionStart', category: 'other', summary: `session ${str(h.source) ?? 'startup'}` } })];
     case 'SessionEnd':
-      return [createEvent({ ...base, kind: 'session.end', step: { action: 'SessionEnd', category: 'other', summary: str(h.reason) ?? 'ended' } })];
+      return [createEvent({ ...base, kind: 'session.end', ...transcript, step: { action: 'SessionEnd', category: 'other', summary: str(h.reason) ?? 'ended' } })];
     case 'Stop':
-      return [createEvent({ ...base, kind: 'metric', step: { action: 'Stop', category: 'other', status: 'ok', summary: 'turn finished' } })];
+      // transcriptPath: the engine reads token usage from it (only inside ~/.claude) to measure what memory saves
+      return [createEvent({ ...base, kind: 'metric', ...transcript, step: { action: 'Stop', category: 'other', status: 'ok', summary: 'turn finished' } })];
     case 'SubagentStop':
       return [createEvent({ ...base, kind: 'handoff', step: { action: 'SubagentStop', category: 'communicate', status: 'ok', summary: short(`subagent ${str(h.agent_type) ?? str(h.agent_id) ?? ''} finished`.trim()) } })];
     case 'UserPromptSubmit':

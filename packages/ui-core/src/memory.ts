@@ -46,6 +46,16 @@ export function memoryMetrics(lessons: Lesson[], eventsBySession: Record<string,
   return { lessonCount, avgScore, totalUses, repeatedErrorsAvoided: avoided.size };
 }
 
+/** A lesson the engine proposes from what it observed (test failed -> files changed -> test passed). */
+export type LessonProposal = {
+  id: string; project?: string; sessionId: string; text: string; evidence: string; command: string; files: string[]; createdAt: string;
+};
+export type MemoryImpactGroup = { sessions: number; avgTokens?: number; avgFailedTests: number; avgSteps: number };
+/** Sessions that used memory vs sessions that did not (GET /memory/impact). */
+export type MemoryImpact = {
+  withMemory: MemoryImpactGroup; withoutMemory: MemoryImpactGroup; enough: boolean; tokenSavingPct?: number;
+};
+
 export type LessonDraft = { text: string; evidence: string; verified: boolean; project?: string; tags?: string };
 export type LessonProblem = 'text' | 'evidence' | 'verified';
 

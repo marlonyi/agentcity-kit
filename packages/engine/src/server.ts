@@ -16,6 +16,7 @@ import { createTimeTravelRoutes } from './timetravel.js';
 import { auditRoute, createAuditLog } from './audit.js';
 import { createLessonRoutes } from './lessons.js';
 import { sealEvidence, verifyFromEvents } from './verify.js';
+import { ARCHIVED, createLearner } from './learning.js';
 import { createIntegrations, type IntegrationDeps } from './integrations/index.js';
 import { startMobileApprovals, type MobileHandle, type MobileOptions } from './mobile.js';
 import { startSlackApprovals, validateSlackOptions, type SlackApprovals, type SlackApprovalsOptions, type SlackDeps } from './slack.js';
@@ -253,6 +254,7 @@ async function startLocked(
     const ev = redactDeep(local);
     try {
       if (!store.addEvent(ev)) return ev; // duplicate id: already known
+      learner.onEvent(ev); // scoring, proposals, transcripts (never throws)
       audit.append(ev);
       recent.push(ev);
       if (recent.length > RECENT) recent.splice(0, recent.length - RECENT);
@@ -488,6 +490,11 @@ async function startLocked(
   };
 
   const lessonRoutes = createLessonRoutes({ store, emit: (ev) => void ingest(ev) });
+  const learner = createLearner({ home, store, emit: (ev) => void ingest(ev) });
+  const runMaintenance = () => { try { learner.maintain(); } catch { /* best effort */ } };
+  runMaintenance();
+  const maintenanceTimer = setInterval(runMaintenance, 24 * 60 * 60 * 1000);
+  maintenanceTimer.unref?.();
 
   const timeTravel = createTimeTravelRoutes({
     snapshots,
@@ -630,8 +637,35 @@ async function startLocked(
       return send(res, 200, { ok: true });
     }
     if (m === 'GET' && p === '/lessons') {
-      return send(res, 200, store.searchLessons(url.searchParams.get('q') || undefined, url.searchParams.get('project') || undefined));
+      const list = store.searchLessons(url.searchParams.get('q') || undefined, url.searchParams.get('project') || undefined);
+      // active=1 (agents): archived lessons (duplicates, low score, stale) are left out; people see them all
+      return send(res, 200, url.searchParams.get('active') === '1' ? list.filter((l) => !l.tags.includes(ARCHIVED)) : list);
     }
+    if (m === 'POST' && p === '/lessons/brief') {
+      const b = ((await readBody(req)) ?? {}) as { project?: unknown; sessionId?: unknown; tool?: unknown };
+      if (typeof b.sessionId !== 'string' || !b.sessionId) throw new HttpError(400, 'sessionId required');
+      return send(res, 200, learner.brief(typeof b.project === 'string' && b.project ? b.project : undefined, b.sessionId,
+        typeof b.tool === 'string' ? b.tool : undefined));
+    }
+    if (m === 'GET' && p === '/lessons/proposals') return send(res, 200, learner.proposals());
+    if (m === 'POST' && (mm = p.match(/^\/lessons\/proposals\/([^/]+)\/accept$/))) {
+      const prop = learner.proposals().find((x) => x.id === param(mm!));
+      if (!prop) throw new HttpError(404, 'proposal not found');
+      const b = ((await readBody(req)) ?? {}) as { text?: unknown };
+      const text = typeof b.text === 'string' && b.text.trim() ? b.text.trim() : prop.text;
+      // the proof is what the engine itself observed (failed run, edits, passing run); a person accepts it
+      const lesson = addLesson({
+        text, verified: true, tags: ['propuesta'], ...(prop.project ? { project: prop.project } : {}),
+        evidence: `${prop.evidence}\n— propuesta por AgentCity a partir de eventos observados`, source: { tool: 'agentcity' },
+      });
+      learner.takeProposal(prop.id);
+      return send(res, 200, lesson);
+    }
+    if (m === 'DELETE' && (mm = p.match(/^\/lessons\/proposals\/([^/]+)$/))) {
+      return send(res, learner.takeProposal(param(mm)) ? 200 : 404, { ok: true });
+    }
+    if (m === 'POST' && p === '/lessons/maintain') return send(res, 200, learner.maintain());
+    if (m === 'GET' && p === '/memory/impact') return send(res, 200, learner.impact());
     if (m === 'POST' && p === '/lessons') return send(res, 200, addLesson(await readBody(req)));
     if (m === 'POST' && (mm = p.match(/^\/lessons\/([^/]+)\/feedback$/))) {
       return send(res, 200, lessonFeedback(param(mm), await readBody(req)));
@@ -746,6 +780,7 @@ async function startLocked(
     ...(mobile ? { mobile } : {}),
     ...(teamShare ? { team: teamShare } : {}),
     async close() {
+      clearInterval(maintenanceTimer);
       sync?.close();
       slack?.close();
       for (const f of followers) f.close();

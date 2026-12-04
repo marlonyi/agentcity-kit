@@ -11,6 +11,8 @@ export type HookOptions = {
 };
 
 const FIRE_AND_FORGET_TIMEOUT_MS = 300;
+/** The brief is one indexed query; past this the session starts without it. */
+const BRIEF_TIMEOUT_MS = 400;
 
 export type PostResult = { connected: boolean; value: unknown };
 
@@ -117,8 +119,15 @@ export async function runHook(eventName: string, stdinText: string, opts: HookOp
       return { exitCode: 0, stdout: JSON.stringify(decisionOutput(res)) };
     }
     await postJson({ host, port, path: '/events' }, events, connect, opts.responseTimeoutMs ?? FIRE_AND_FORGET_TIMEOUT_MS);
-    // Model team (opt-in): a local flag file, works even when the engine is not running.
-    if (name === 'SessionStart' && modelTeamEnabled(opts.agentcityHome)) return { exitCode: 0, stdout: JSON.stringify(sessionStartOutput()) };
+    if (name === 'SessionStart') {
+      // the project's best verified lessons, in a few lines, so the agent does not re-discover them (fewer tokens)
+      const brief = await postJson({ host, port, path: '/lessons/brief' },
+        { sessionId: events[0]!.session.id, project: events[0]!.session.project, tool: 'claude-code' }, connect, BRIEF_TIMEOUT_MS);
+      const memory = typeof (brief as { text?: unknown } | undefined)?.text === 'string' ? (brief as { text: string }).text : '';
+      // model team (opt-in): a local flag file, works even when the engine is not running
+      const out = sessionStartOutput(modelTeamEnabled(opts.agentcityHome), memory);
+      if (out) return { exitCode: 0, stdout: JSON.stringify(out) };
+    }
     return silent;
   } catch {
     return silent;

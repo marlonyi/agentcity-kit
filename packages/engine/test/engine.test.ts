@@ -77,6 +77,24 @@ describe.each([false, true])('engine (memory store: %s)', (forceMemoryStore) => 
     expect(stored).toContain('[REDACTED]');
   });
 
+  it('learning routes: brief, proposals, maintenance and impact', async () => {
+    await boot({ forceMemoryStore });
+    const l = await post('/lessons', { text: 'Usar pnpm --filter', evidence: 'pnpm test ok', verified: true, project: 'demo', source: { tool: 'cli' } });
+    const b = await post('/lessons/brief', { sessionId: 's9', project: 'demo' });
+    expect(b.json.ids).toEqual([l.json.id]);
+    expect((await post('/lessons/brief', {})).status).toBe(400);
+    const step = (status: string, action = 'Bash', category = 'execute', target = 'pnpm test') =>
+      post('/events', { ...ev(), kind: 'step.end', step: { action, category, target, status } });
+    await step('error'); await step('ok', 'Edit', 'write', 'src/a.ts'); await step('ok');
+    const props = await get('/lessons/proposals');
+    expect(props).toHaveLength(1);
+    const acc = await post(`/lessons/proposals/${props[0].id}/accept`, { text: 'La causa era X' });
+    expect(acc.json).toMatchObject({ text: 'La causa era X', verified: true, project: 'demo' });
+    expect(await get('/lessons/proposals')).toHaveLength(0);
+    expect((await post('/lessons/maintain', {})).json).toMatchObject({ merged: 0 });
+    expect(await get('/memory/impact')).toMatchObject({ enough: false });
+  });
+
   it('lessons: rejects unverified, stores verified, searches and feedback', async () => {
     await boot({ forceMemoryStore });
     const input = { text: 'Use pnpm --filter for package scripts', tags: ['pnpm'], source: { tool: 'claude-code', sessionId: 's1' }, evidence: 'pnpm test: 12 passed' };

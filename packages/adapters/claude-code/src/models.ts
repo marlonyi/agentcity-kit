@@ -53,9 +53,14 @@ export function modelTeamEnabled(home = agentcityHome()): boolean {
   try { return fs.existsSync(path.join(home, FLAG_FILE)); } catch { return false; }
 }
 
-/** SessionStart hook output that hands the orchestrator rules to Claude Code. */
-export function sessionStartOutput(): Record<string, unknown> {
-  return { hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: ORCHESTRATOR_CONTEXT } };
+/**
+ * SessionStart hook output: orchestrator rules (model team on) and/or the memory brief. Undefined when there is
+ * nothing to add, so the session starts with no extra tokens.
+ */
+export function sessionStartOutput(team = true, memory = ''): Record<string, unknown> | undefined {
+  const parts = [team ? ORCHESTRATOR_CONTEXT : '', memory.trim()].filter(Boolean);
+  if (!parts.length) return undefined;
+  return { hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: parts.join('\n\n') } };
 }
 
 /**

@@ -102,14 +102,19 @@ export function createServer(opts: ServerOptions = {}): { server: McpServer; ide
       limit: z.number().int().min(1).max(20).optional().describe('Max lessons (default 5)'),
     },
   }, async ({ query, project: p, limit }) => {
-    const qs = new URLSearchParams({ q: query });
+    // active=1: archived lessons (duplicates, low score, stale) are not handed to agents
+    const qs = new URLSearchParams({ q: query, active: '1' });
     const proj = p ?? id.project;
     if (proj) qs.set('project', proj);
     const r = await call(`/lessons?${qs}`, { method: 'GET' });
     if (!r) return unreachable(base);
     if (r.status >= 400 || !Array.isArray(r.body)) return text(`Engine error ${r.status}: ${JSON.stringify(r.body)}`, true);
     const lessons = redactDeep(r.body as Lesson[]);
-    if (lessons[0]) void postEvents([event('lesson.recall', { lesson: { id: lessons[0].id, text: lessons[0].text, score: lessons[0].score } }, proj)]);
+    // one recall per lesson handed out: the engine scores each by the project's next test results
+    const handed = lessons.slice(0, limit ?? DEFAULT_RECALL);
+    if (handed.length) {
+      void postEvents(handed.map((l) => event('lesson.recall', { lesson: { id: l.id, text: l.text, score: l.score } }, proj)));
+    }
     if (lessons.length === 0) return text('No lessons found.');
     return text(compactLessons(lessons, limit ?? DEFAULT_RECALL));
   });

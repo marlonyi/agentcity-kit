@@ -35,6 +35,14 @@ export interface EngineClient {
   updateLesson?(id: string, patch: import('@agentcity/spec').LessonPatch): Promise<Lesson>;
   /** DELETE /lessons/:id (protocol 0.3). Hard delete. */
   deleteLesson?(id: string): Promise<void>;
+  /** GET /lessons/proposals: lessons the engine proposes from observed fail -> fix -> pass. */
+  listProposals?(): Promise<import('./memory.js').LessonProposal[]>;
+  /** POST /lessons/proposals/:id/accept {text?}: saves it as a lesson (the person may rewrite the text). */
+  acceptProposal?(id: string, text?: string): Promise<Lesson>;
+  /** DELETE /lessons/proposals/:id */
+  discardProposal?(id: string): Promise<void>;
+  /** GET /memory/impact: sessions with memory vs without (tokens, failed tests, steps). */
+  memoryImpact?(): Promise<import('./memory.js').MemoryImpact>;
   /** GET /sessions/:id/files (protocol 0.2). */
   listFiles?(sessionId: string): Promise<FileChange[]>;
   /** GET /sessions/:id/checkpoints (protocol 0.2). */
@@ -187,6 +195,10 @@ export function connectEngine(url?: string, opts: ConnectOptions = {}): EngineCl
     updateLesson: (id, patch) => json<Lesson>(`/lessons/${encodeURIComponent(id)}`,
       { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify(patch) }),
     deleteLesson: async (id) => { await json<{ ok: true }>(`/lessons/${encodeURIComponent(id)}`, { method: 'DELETE' }); },
+    listProposals: () => json('/lessons/proposals'),
+    acceptProposal: (id, text) => postJson<Lesson>(`/lessons/proposals/${encodeURIComponent(id)}/accept`, text ? { text } : {}),
+    discardProposal: async (id) => { await json<{ ok: true }>(`/lessons/proposals/${encodeURIComponent(id)}`, { method: 'DELETE' }); },
+    memoryImpact: () => json('/memory/impact'),
     listFiles: (sid) => json<FileChange[]>(`/sessions/${encodeURIComponent(sid)}/files`),
     listCheckpoints: (sid) => json<Checkpoint[]>(`/sessions/${encodeURIComponent(sid)}/checkpoints`),
     rewind: (sid, req) => postJson<RewindResult>(`/sessions/${encodeURIComponent(sid)}/rewind`, req),
