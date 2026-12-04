@@ -18,7 +18,13 @@ export type WorldAgent = {
   action?: string;
   lastStatus?: 'ok' | 'error' | 'blocked';
   startedAt?: string;
+  /** Model reported by the agent (claude-opus-4-1, gpt-5…), shown next to its name. */
+  model?: string;
+  /** Last tool calls, oldest first: what the console under the town shows. */
+  recent?: RecentStep[];
 };
+
+export type RecentStep = { action: string; target?: string; status: 'running' | 'ok' | 'error' | 'blocked' | 'cancelled' };
 
 export type WorldLang = 'es' | 'en';
 export type WorldTimeOfDay = 'auto' | 'day' | 'night';

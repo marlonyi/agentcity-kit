@@ -57,7 +57,10 @@ describe('agents and text', () => {
     expect(text).toContain('Leyendo config.ts');
     const leak = dialogueText(agent({ category: 'execute', target: 'curl -H "Authorization: Bearer sk-ant-abcdefghijklmnopqrstuvwxyz0123"' }), 'en');
     expect(leak).not.toContain('sk-ant-abcdefghijklmnopqrstuvwxyz0123');
-    expect(agentName({ tool: 'cursor', peer: 'ana' })).toBe('cursor@ana');
+    expect(agentName({ tool: 'cursor', peer: 'ana' })).toBe('ana: Cursor');
+    expect(agentName({ tool: 'claude-code', model: 'claude-opus-4-1' })).toBe('Claude Code · Opus');
+    expect(agentName({ tool: 'claude-code', role: 'agentcity-trabajador', parentId: 'main' })).toBe('trabajador · Sonnet');
+    expect(agentName({ tool: 'claude-code', role: 'Explore', parentId: 'main' })).toBe('Explore');
   });
 
   it('emotes, night and wrapping', () => {
@@ -83,5 +86,16 @@ describe('activity hold', () => {
     expect(holdActivity(held, [idle], 7000)[0]!.status).toBe('idle');
     // approvals never wait for the hold
     expect(holdActivity(held, [agent({ status: 'waiting' })], 7100)[0]!.status).toBe('waiting');
+  });
+});
+
+describe('terminal in the town', () => {
+  it('bubbles say what the agent does now and the console mirrors its tool calls', async () => {
+    const { bubbleText, consoleLine } = await import('../src/index.js');
+    expect(bubbleText(agent({ category: 'read', target: 'C:/repo/README.md' }), 'es')).toBe('Leyendo README.md');
+    expect(bubbleText(agent({ status: 'waiting', target: 'git push --force' }), 'es')).toBe('¿Apruebas? git push --force');
+    expect(bubbleText(agent({ status: 'idle' }), 'es')).toBeUndefined();
+    expect(consoleLine({ action: 'Bash', target: 'pnpm test', status: 'error' })).toBe('> Bash pnpm test  ✗');
+    expect(consoleLine({ action: 'Read', target: 'C:/repo/README.md', status: 'ok' })).toBe('> Read README.md  ✓');
   });
 });

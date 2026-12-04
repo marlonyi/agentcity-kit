@@ -23,7 +23,18 @@ export type AgentView = {
   /** Last action and target, kept after the step ends (for bubbles and narration). */
   lastAction?: string;
   lastTarget?: string;
+  /** Last tool calls, oldest first (at most RECENT_MAX): the "terminal" of the agent. */
+  recent?: RecentStep[];
 };
+
+export type RecentStep = { action: string; target?: string; status: 'running' | 'ok' | 'error' | 'blocked' | 'cancelled' };
+export const RECENT_MAX = 6;
+
+function pushRecent(a: AgentView, step: RecentStep): void {
+  const list = (a.recent ??= []);
+  list.push(step);
+  if (list.length > RECENT_MAX) list.splice(0, list.length - RECENT_MAX);
+}
 
 /** Unknown categories go to the generic station ('other'). */
 export function safeCategory(c: string | undefined): StepCategory {
@@ -51,14 +62,20 @@ export function deriveAgents(events: AgentEvent[], pending: PendingApproval[] = 
         a.activity = { kind: 'step', category: safeCategory(ev.step?.category), action: ev.step?.action ?? '?', target: ev.step?.target, since: ev.ts };
         a.lastAction = ev.step?.action ?? a.lastAction;
         a.lastTarget = ev.step?.target ?? a.lastTarget;
+        pushRecent(a, { action: ev.step?.action ?? '?', ...(ev.step?.target ? { target: ev.step.target } : {}), status: 'running' });
         break;
-      case 'step.end':
+      case 'step.end': {
         if (ev.step?.status === 'error') a.errorCount++;
+        const status = ev.step?.status ?? 'ok';
+        const open = [...(a.recent ?? [])].reverse().find((r) => r.status === 'running' && r.action === ev.step?.action);
+        if (open) open.status = status;
+        else if (status !== 'ok' && ev.step?.action) pushRecent(a, { action: ev.step.action, ...(ev.step.target ? { target: ev.step.target } : {}), status });
         a.lastStatus = ev.step?.status ?? 'ok';
         a.activity = ev.step?.status === 'blocked'
           ? { kind: 'blocked', action: ev.step?.action, reason: ev.step?.summary }
           : { kind: 'idle' };
         break;
+      }
       case 'approval.request':
         a.activity = { kind: 'waiting', requestId: ev.approval?.requestId ?? '', action: ev.step?.action, target: ev.step?.target };
         break;

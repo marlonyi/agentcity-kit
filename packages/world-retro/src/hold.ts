@@ -22,7 +22,10 @@ export function holdActivity(held: Map<string, Held>, agents: readonly WorldAgen
       held.set(a.id, { agent: a, until: changed ? now + ms : prev.until });
       return a;
     }
-    if (prev && prev.until > now && prev.agent.status === 'working') return { ...prev.agent, lastStatus: a.lastStatus };
+    if (prev && prev.until > now && prev.agent.status === 'working') {
+      // keep walking to the house, but the console shows the real, up-to-date terminal
+      return { ...prev.agent, ...(a.lastStatus ? { lastStatus: a.lastStatus } : {}), ...(a.recent ? { recent: a.recent } : {}) };
+    }
     held.delete(a.id);
     return a;
   });

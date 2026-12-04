@@ -13,6 +13,7 @@ export type WorldMessages = {
   agentList: string;
   subagent: string;
   verbs: Record<StepCategory, string>;
+  bubbleWaiting: string; bubbleBlocked: string; bubbleError: string;
   waiting: string; blocked: string; error: string; done: string; doneError: string; idle: string;
 };
 
@@ -34,6 +35,7 @@ export const MESSAGES: Record<WorldLang, WorldMessages> = {
       search: 'Buscando', read: 'Leyendo', write: 'Escribiendo', execute: 'Ejecutando', test: 'Probando',
       plan: 'Planificando', communicate: 'Hablando con', other: 'Trabajando en',
     },
+    bubbleWaiting: '¿Apruebas?', bubbleBlocked: 'Bloqueado', bubbleError: '¡Falló!',
     waiting: '¡Necesito tu aprobación!', blocked: 'Una política me cerró el paso.', error: '¡Vaya! Algo falló…',
     done: '¡Misión cumplida!', doneError: 'Falló… lo reviso.', idle: 'Descansando en la plaza.',
   },
@@ -54,6 +56,7 @@ export const MESSAGES: Record<WorldLang, WorldMessages> = {
       search: 'Searching', read: 'Reading', write: 'Writing', execute: 'Running', test: 'Testing',
       plan: 'Planning', communicate: 'Talking to', other: 'Working on',
     },
+    bubbleWaiting: 'Approve?', bubbleBlocked: 'Blocked', bubbleError: 'Failed!',
     waiting: 'I need your approval!', blocked: 'A policy blocked my way.', error: 'Oops! Something failed…',
     done: 'Mission complete!', doneError: 'It failed… checking.', idle: 'Resting at the plaza.',
   },
@@ -71,10 +74,54 @@ export function shortTarget(target: string | undefined, max = 28): string {
   return seg.length > max ? `${seg.slice(0, max - 1)}…` : seg;
 }
 
-/** Display name: role or tool, plus teammate handle. Secrets are filtered (principle 7). */
-export function agentName(a: Pick<WorldAgent, 'role' | 'tool' | 'peer' | 'parentId'>, lang?: WorldLang): string {
-  const base = a.role || a.tool || (a.parentId ? messages(lang).subagent : 'agent');
-  return redactSecrets(a.peer ? `${base}@${a.peer}` : base).slice(0, 24);
+const TOOL_NAMES: Record<string, string> = {
+  'claude-code': 'Claude Code', cursor: 'Cursor', codex: 'Codex', gemini: 'Gemini', 'gemini-cli': 'Gemini',
+  mcp: 'MCP', proxy: 'Proxy', sdk: 'SDK', langgraph: 'LangGraph', crewai: 'CrewAI',
+};
+/** Subagents installed by `agentcity models on` and the model each one runs on. */
+const TEAM_ROLES: Record<string, { name: string; model: string }> = {
+  'agentcity-lector': { name: 'lector', model: 'Haiku' },
+  'agentcity-trabajador': { name: 'trabajador', model: 'Sonnet' },
+};
+
+/** Short model label: claude-opus-4-1 -> Opus, gpt-5-mini -> gpt-5-mini. */
+export function modelLabel(model: string | undefined): string | undefined {
+  if (!model) return undefined;
+  const m = model.toLowerCase();
+  for (const k of ['opus', 'sonnet', 'haiku', 'fable']) if (m.includes(k)) return k[0]!.toUpperCase() + k.slice(1);
+  return model.replace(/^(?:anthropic|openai|google)[/.]/i, '').slice(0, 14);
+}
+
+/**
+ * Display name, as people say it: "Claude Code · Opus" for a main agent, "trabajador · Sonnet" for a subagent,
+ * teammates prefixed with their handle. Secrets are filtered (principle 7).
+ */
+export function agentName(a: Pick<WorldAgent, 'role' | 'tool' | 'peer' | 'parentId' | 'model'>, lang?: WorldLang): string {
+  const team = a.role ? TEAM_ROLES[a.role] : undefined;
+  const tool = TOOL_NAMES[a.tool] ?? a.tool;
+  const who = team?.name ?? (a.role && a.role !== 'main' ? a.role : a.parentId ? messages(lang).subagent : tool) ?? 'agent';
+  const model = modelLabel(a.model) ?? team?.model;
+  const base = model ? `${who} · ${model}` : who;
+  return redactSecrets(a.peer ? `${a.peer}: ${base}` : base).slice(0, 28);
+}
+
+/** Text of the bubble over the character: what it is doing right now, terminal style ("Leyendo README.md"). */
+export function bubbleText(a: WorldAgent, lang?: WorldLang, max = 26): string | undefined {
+  const m = messages(lang);
+  if (a.status === 'idle') return undefined;
+  if (a.status === 'waiting') return `${m.bubbleWaiting} ${shortTarget(a.target, max - 10)}`.trim();
+  if (a.status === 'blocked') return m.bubbleBlocked;
+  if (a.status === 'error') return m.bubbleError;
+  const cat = stationForCategory(a.category);
+  const target = shortTarget(a.target, Math.max(8, max - m.verbs[cat].length - 1));
+  return target ? `${m.verbs[cat]} ${target}` : `${m.verbs[cat]}…`;
+}
+
+/** One console line per tool call, like the agent's terminal: "> Read README.md  ✓". */
+export function consoleLine(r: { action: string; target?: string; status: string }, max = 44): string {
+  const mark = r.status === 'ok' ? '✓' : r.status === 'error' ? '✗' : r.status === 'blocked' ? '⊘' : r.status === 'cancelled' ? '–' : '…';
+  const body = `${r.action}${r.target ? ` ${shortTarget(r.target, max - r.action.length - 6)}` : ''}`;
+  return `> ${body}  ${mark}`;
 }
 
 /** What the agent says in the dialogue box. Always secret-free. */

@@ -3,10 +3,10 @@ import type { RetroWorldProps, WorldAgent, WorldTimeOfDay } from './types.js';
 import { TILE, findPath, layoutSpots, type Cell, type Facing } from './map.js';
 import { PALETTES, drawCharacter, drawEmote, lookFor, type Emote, type Look, type Palette } from './sprites.js';
 import { WORLD_H, WORLD_W, drawTown } from './render.js';
-import { agentName, dialogueText, messages } from './i18n.js';
+import { agentName, bubbleText, consoleLine, dialogueText, messages } from './i18n.js';
 import { holdActivity, nextExpiry, type Held } from './hold.js';
 
-const BOX_H = 48; // dialogue box height in world pixels
+const BOX_H = 64; // console box height in world pixels (title + 3 terminal lines)
 const SPEED = 5; // tiles per second
 const TYPE_CPS = 40;
 const MAX_AGENTS = 64;
@@ -99,24 +99,27 @@ export function RetroWorld({ agents, pendingApprovals = 0, lang, onSelectAgent, 
   const chosen = useMemo(() => {
     // a selection from another session (switching to focus mode) must not hide the focused agent
     const find = (id: string | undefined) => (id ? list.find((a) => orig.get(a.id) === id) : undefined);
-    return find(selectedAgentId) ?? find(focusAgentId);
+    // nobody picked: follow whoever is working, so the console always shows something live
+    return find(selectedAgentId) ?? find(focusAgentId) ?? list.find((a) => a.status !== 'idle');
   }, [list, orig, selectedAgentId, focusAgentId]);
 
+  // title line (typed) + the agent's last tool calls, like its terminal
   const dialogue = useMemo(() => {
-    if (chosen) return `${agentName(chosen, lang)}: ${dialogueText(chosen, lang)}`;
+    if (chosen) return `${agentName(chosen, lang)} — ${dialogueText(chosen, lang)}`;
     if (pendingApprovals > 0) return `${m.tower}: ${m.pending(pendingApprovals)}`;
     return m.summary(list.length);
   }, [chosen, pendingApprovals, list.length, lang, m]);
+  const consoleLines = useMemo(() => (chosen?.recent ?? []).slice(-3).map((x) => consoleLine(x)), [chosen]);
 
   // live values read by the animation loop without restarting it
-  const live = useRef({ list, spots, dialogue, dialogueAt: 0, chosenId: chosen?.id, pending: pendingApprovals, reduced, timeOfDay });
+  const live = useRef({ list, spots, dialogue, consoleLines, dialogueAt: 0, chosenId: chosen?.id, pending: pendingApprovals, reduced, timeOfDay });
   useEffect(() => {
     const prev = live.current.dialogue;
     live.current = {
-      ...live.current, list, spots, dialogue, chosenId: chosen?.id, pending: pendingApprovals, reduced, timeOfDay,
+      ...live.current, list, spots, dialogue, consoleLines, chosenId: chosen?.id, pending: pendingApprovals, reduced, timeOfDay,
       dialogueAt: prev === dialogue ? live.current.dialogueAt : performance.now(),
     };
-  }, [list, spots, dialogue, chosen?.id, pendingApprovals, reduced, timeOfDay]);
+  }, [list, spots, dialogue, consoleLines, chosen?.id, pendingApprovals, reduced, timeOfDay]);
 
   // whole-number scaling to fit the container
   useEffect(() => {
@@ -200,7 +203,8 @@ export function RetroWorld({ agents, pendingApprovals = 0, lang, onSelectAgent, 
         const bob = !walking && a.status === 'working' && !L.reduced && Math.floor(now / 350 + mv.x) % 2 === 0 ? 1 : 0;
         const sx = Math.round(mv.x * TILE) - 4; const sy = Math.round(mv.y * TILE) - 8 - bob;
         drawCharacter(bctx, sx, sy, mv.face, step, mv.look, pal);
-        const e = emoteFor(a) ?? (a.status === 'working' && !L.reduced && Math.floor(now / 600) % 3 === 0 ? 'busy' : undefined);
+        // working/waiting/blocked agents get a text bubble (drawn later, sharp); the pixel emote is for the rest
+        const e = a.status === 'idle' ? emoteFor(a) : undefined;
         if (e) drawEmote(bctx, sx + 3, sy - 13, e, pal);
         if (a.id === L.chosenId) {
           const by = sy - (e ? 22 : 8) - (L.reduced ? 0 : Math.floor(now / 250) % 2);
@@ -226,7 +230,7 @@ export function RetroWorld({ agents, pendingApprovals = 0, lang, onSelectAgent, 
         if (order.length > 12 && a.id !== L.chosenId) continue;
         const mv = movers.current.get(a.id)!;
         const full = agentName(a, lang);
-        const label = full.length > 12 ? `${full.slice(0, 11)}…` : full;
+        const label = full.length > 22 ? `${full.slice(0, 21)}…` : full;
         const w = ctx.measureText(label).width + 6; const h = fs + 4;
         const cx = (mv.x * TILE + 4) * px;
         let top = (mv.y * TILE + 8) * px + 2;
@@ -239,19 +243,49 @@ export function RetroWorld({ agents, pendingApprovals = 0, lang, onSelectAgent, 
         ctx.fillStyle = a.id === L.chosenId ? pal[3] : pal[0]; ctx.fillText(label, cx, top + fs);
       }
 
-      // dialogue box with typewriter text
+      // speech bubbles: what each agent is doing right now, terminal style
+      const bfs = Math.max(10, Math.round(4.5 * px));
+      ctx.font = `bold ${bfs}px "Courier New", ui-monospace, monospace`;
+      const bubbles = [...order].sort((p, q) => Number(q.id === L.chosenId) - Number(p.id === L.chosenId));
+      for (const a of bubbles) {
+        const text = bubbleText(a, lang);
+        if (!text) continue;
+        const mv = movers.current.get(a.id)!;
+        const w = ctx.measureText(text).width + 10; const h = bfs + 8;
+        const cx = (mv.x * TILE + 4) * px;
+        let top = (mv.y * TILE - 10) * px - h;
+        const clash = (y: number) => placed.some((q) => cx - w / 2 < q.x + q.w && cx + w / 2 > q.x && y < q.y + q.h && y + h > q.y);
+        let tries = 0;
+        while (clash(top) && tries < 4) { top -= h + 2; tries++; }
+        if (clash(top) && a.id !== L.chosenId) continue;
+        placed.push({ x: cx - w / 2, y: top, w, h });
+        const loud = a.status === 'waiting' || a.status === 'error' || a.status === 'blocked';
+        ctx.fillStyle = pal[3]; ctx.fillRect(cx - w / 2 - 1, top - 1, w + 2, h + 2);
+        ctx.fillStyle = loud ? pal[3] : pal[0]; ctx.fillRect(cx - w / 2 + 1, top + 1, w - 2, h - 2);
+        // tail pointing at the head
+        ctx.fillStyle = pal[3]; ctx.beginPath(); ctx.moveTo(cx - 3 * px, top + h); ctx.lineTo(cx + 3 * px, top + h); ctx.lineTo(cx, top + h + 3 * px); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = loud ? pal[0] : pal[3]; ctx.textAlign = 'center'; ctx.fillText(text, cx, top + bfs + 3);
+      }
+
+      // console box: typed title line + the chosen agent's last tool calls
       const bx = 2 * px; const by = (WORLD_H + 2) * px; const bw = (WORLD_W - 4) * px; const bh = (BOX_H - 4) * px;
       ctx.fillStyle = pal[0]; ctx.fillRect(bx, by, bw, bh);
       ctx.strokeStyle = pal[3]; ctx.lineWidth = Math.max(2, px);
       ctx.strokeRect(bx + px, by + px, bw - 2 * px, bh - 2 * px);
       ctx.strokeRect(bx + 3 * px, by + 3 * px, bw - 6 * px, bh - 6 * px);
-      const tfs = Math.round(8 * px);
+      const tfs = Math.round(7 * px);
       ctx.font = `bold ${tfs}px "Courier New", ui-monospace, monospace`;
       ctx.textAlign = 'left';
       ctx.fillStyle = pal[3];
       const cols = Math.max(10, Math.floor((bw - 16 * px) / ctx.measureText('M').width));
       const shown = L.reduced ? L.dialogue : L.dialogue.slice(0, Math.floor(((now - L.dialogueAt) / 1000) * TYPE_CPS));
-      wrap(shown, cols).forEach((line, i) => ctx.fillText(line, bx + 8 * px, by + 8 * px + tfs * (i + 0.85) * 1.25));
+      const title = wrap(shown, cols, L.consoleLines.length ? 1 : 3);
+      const lines = [...title, ...(shown.length >= L.dialogue.length ? L.consoleLines : [])];
+      lines.forEach((line, i) => {
+        ctx.fillStyle = i < title.length ? pal[3] : pal[2];
+        ctx.fillText(line.length > cols ? `${line.slice(0, cols - 1)}…` : line, bx + 8 * px, by + 8 * px + tfs * (i + 0.85) * 1.2);
+      });
+      ctx.fillStyle = pal[3];
       if (shown.length >= L.dialogue.length && (L.reduced || Math.floor(now / 450) % 2 === 0)) {
         const ax = bx + bw - 14 * px; const ay = by + bh - 12 * px;
         ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ax + 6 * px, ay); ctx.lineTo(ax + 3 * px, ay + 4 * px); ctx.closePath(); ctx.fill();

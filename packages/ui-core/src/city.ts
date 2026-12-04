@@ -22,6 +22,10 @@ export type CityAgentInput = {
   startedAt?: string;
   /** Teammate handle (team city): the avatar's name is shown as "ana · coder". */
   peer?: string;
+  /** Model reported by the agent (e.g. claude-opus-4-1), shown next to its name. */
+  model?: string;
+  /** Last tool calls, oldest first, for the town's console. */
+  recent?: { action: string; target?: string; status: 'running' | 'ok' | 'error' | 'blocked' | 'cancelled' }[];
 };
 
 export function toCityAgent(a: AgentView, sessionId: string, tool: string, peer?: string): CityAgentInput {
@@ -32,6 +36,8 @@ export function toCityAgent(a: AgentView, sessionId: string, tool: string, peer?
   const out: CityAgentInput = { id: a.id, tool, sessionId, status, ...(peer ? { peer } : {}) };
   if (a.role) out.role = a.role;
   if (a.parentId) out.parentId = a.parentId;
+  if (a.model) out.model = a.model;
+  if (a.recent?.length) out.recent = a.recent.map((r) => ({ ...r }));
   if (act.kind === 'step') { out.category = act.category; out.action = act.action; out.startedAt = act.since; }
   if ((act.kind === 'step' || act.kind === 'waiting') && act.target) out.target = act.target;
   if (act.kind === 'waiting' && act.action) out.action = act.action;
