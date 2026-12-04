@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { openSqliteFile, type Db } from './sqlite.js';
+import { rankLessons } from './search.js';
 import type { AgentEvent, Lesson, SessionSummary } from '@agentcity/spec';
 
 export type Store = {
@@ -37,14 +38,7 @@ function appendReplay(home: string, ev: AgentEvent): void {
   }
 }
 
-function lessonMatches(l: Lesson, q?: string, project?: string): boolean {
-  if (project && l.project && l.project !== project) return false;
-  if (!q) return true;
-  const needle = q.toLowerCase();
-  return l.text.toLowerCase().includes(needle) || l.tags.some((t) => t.toLowerCase().includes(needle));
-}
-
-const byScore = (a: Lesson, b: Lesson): number => b.score - a.score || b.uses - a.uses;
+const inProject = (l: Lesson, project?: string): boolean => !project || !l.project || l.project === project;
 
 function openSqlite(home: string): Db | null {
   try {
@@ -85,9 +79,6 @@ function sqliteStore(home: string, db: Db): Store {
   const delLesson = db.prepare('DELETE FROM lessons WHERE id = ?');
   const selAll = db.prepare('SELECT data FROM events ORDER BY seq');
   const allLessons = db.prepare('SELECT data FROM lessons ORDER BY score DESC, uses DESC');
-  const searchLessons = db.prepare(
-    "SELECT data FROM lessons WHERE (text LIKE @q ESCAPE '!' OR tags LIKE @q ESCAPE '!') ORDER BY score DESC, uses DESC",
-  );
   const rows = (r: unknown[]): string[] => r.map((x) => (x as { data: string }).data);
   const putLesson = (l: Lesson): void => {
     insLesson.run({ id: l.id, text: l.text, project: l.project ?? null, tags: JSON.stringify(l.tags), score: l.score, uses: l.uses, data: JSON.stringify(l) });
@@ -112,10 +103,7 @@ function sqliteStore(home: string, db: Db): Store {
       return r ? (JSON.parse(r.data) as Lesson) : undefined;
     },
     searchLessons(q, project) {
-      const list = q
-        ? rows(searchLessons.all({ q: `%${q.replace(/[!%_]/g, (c) => '!' + c)}%` }))
-        : rows(allLessons.all());
-      return list.map((d) => JSON.parse(d) as Lesson).filter((l) => lessonMatches(l, undefined, project));
+      return rankLessons(rows(allLessons.all()).map((d) => JSON.parse(d) as Lesson).filter((l) => inProject(l, project)), q);
     },
     close: () => db.close(),
   };
@@ -144,7 +132,7 @@ function memoryStore(home: string): Store {
     getLesson: (id) => lessons.get(id),
     deleteLesson: (id) => lessons.delete(id),
     allEvents: () => [...events],
-    searchLessons: (q, project) => [...lessons.values()].filter((l) => lessonMatches(l, q, project)).sort(byScore),
+    searchLessons: (q, project) => rankLessons([...lessons.values()].filter((l) => inProject(l, project)), q),
     close: () => undefined,
   };
 }

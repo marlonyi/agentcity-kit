@@ -82,10 +82,15 @@ describe.each([false, true])('engine (memory store: %s)', (forceMemoryStore) => 
     const input = { text: 'Use pnpm --filter for package scripts', tags: ['pnpm'], source: { tool: 'claude-code', sessionId: 's1' }, evidence: 'pnpm test: 12 passed' };
     expect((await post('/lessons', { ...input, verified: false })).status).toBe(400);
     expect((await post('/lessons', { ...input, verified: true, evidence: '' })).status).toBe(400);
+    // an agent's lesson needs a passing test run recorded by the engine
+    expect((await post('/lessons', { ...input, verified: true })).status).toBe(422);
+    await post('/events', { ...ev(), kind: 'step.end', step: { action: 'Bash', category: 'execute', target: 'pnpm test', status: 'ok' } });
     const ok = await post('/lessons', { ...input, verified: true });
+    expect(ok.json.evidence).toContain('verificado por AgentCity: `pnpm test` ok');
     expect(ok.status).toBe(200);
     expect(ok.json.verified).toBe(true);
     expect(await get('/lessons?q=PNPM')).toHaveLength(1);
+    expect(await get('/lessons?q=' + encodeURIComponent('cómo usar los scripts de un paquete'))).toHaveLength(1);
     expect(await get('/lessons?q=nothing')).toHaveLength(0);
     const fb = await post(`/lessons/${ok.json.id}/feedback`, { helped: true });
     expect(fb.json).toMatchObject({ score: 2, uses: 1 });

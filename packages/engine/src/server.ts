@@ -15,6 +15,7 @@ import { createSnapshotter } from './snapshots.js';
 import { createTimeTravelRoutes } from './timetravel.js';
 import { auditRoute, createAuditLog } from './audit.js';
 import { createLessonRoutes } from './lessons.js';
+import { sealEvidence, verifyFromEvents } from './verify.js';
 import { createIntegrations, type IntegrationDeps } from './integrations/index.js';
 import { startMobileApprovals, type MobileHandle, type MobileOptions } from './mobile.js';
 import { startSlackApprovals, validateSlackOptions, type SlackApprovals, type SlackApprovalsOptions, type SlackDeps } from './slack.js';
@@ -438,15 +439,27 @@ async function startLocked(
     if (i.tags !== undefined && !(Array.isArray(i.tags) && i.tags.every((t) => typeof t === 'string'))) {
       throw new HttpError(400, 'tags must be strings');
     }
-    const now = new Date().toISOString();
     const src = i.source;
+    // Lessons written by an agent (they carry a session) need proof the engine recorded itself: a passing test run of
+    // the same project or session in the last hour, not followed by a failing one. People (CLI, team imports) vouch.
+    let evidence = i.evidence;
+    if (src.sessionId) {
+      const v = verifyFromEvents(store.recent(5000), { sessionId: src.sessionId, ...(i.project ? { project: i.project } : {}) });
+      if (!v.ok) {
+        throw new HttpError(422, v.reason === 'last-test-failed'
+          ? 'not verified: the latest test run failed; fix it and run the tests again (principle 5)'
+          : 'not verified: AgentCity saw no passing test run in this project in the last hour; run the tests first (principle 5)');
+      }
+      evidence = sealEvidence(i.evidence, v.proof);
+    }
+    const now = new Date().toISOString();
     const lesson: Lesson = redactDeep({
       id: newId(),
       text: i.text,
       ...(i.project ? { project: i.project } : {}),
       tags: i.tags ?? [],
       source: { tool: src.tool, ...(src.sessionId ? { sessionId: src.sessionId } : {}), ...(src.agentId ? { agentId: src.agentId } : {}) },
-      evidence: i.evidence,
+      evidence,
       verified: true,
       score: 1,
       uses: 0,
