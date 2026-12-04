@@ -1,6 +1,8 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { installHooks, uninstallHooks, verifyHooks } from '@agentcity/adapter-claude-code';
+import { registerClaudeMcp, unregisterClaudeMcp } from './claude-mcp.js';
 import type { Context } from './context.js';
 
 /** Hook point for adapters: each integration declares the foreign config files it touches. */
@@ -28,9 +30,19 @@ registerIntegration({
   name: 'Claude Code',
   detect: (ctx) => fs.existsSync(ctx.claudeDir),
   configFiles: (ctx) => [ctx.claudeSettingsPath],
-  install: async (ctx) => { installHooks(ctx.claudeSettingsPath); return true; },
+  install: async (ctx) => {
+    installHooks(ctx.claudeSettingsPath);
+    // memory tools (consultar_memoria, recordar...): registered with Claude Code's own CLI, user scope. Only for the
+    // real ~/.claude (tests and custom dirs never touch the user's Claude Code).
+    if (path.resolve(ctx.claudeDir) !== path.join(os.homedir(), '.claude')) return true;
+    ctx.log(ctx.t(registerClaudeMcp() ? 'claudeMcpOn' : 'claudeMcpManual', 'claude mcp add --scope user agentcity -- node <ruta>/mcp-server/dist/bin.js'));
+    return true;
+  },
   verify: async (ctx) => verifyHooks(ctx.claudeSettingsPath),
-  uninstall: async (ctx) => { uninstallHooks(ctx.claudeSettingsPath); },
+  uninstall: async (ctx) => {
+    uninstallHooks(ctx.claudeSettingsPath);
+    if (path.resolve(ctx.claudeDir) === path.join(os.homedir(), '.claude')) unregisterClaudeMcp();
+  },
 });
 
 type CursorAdapter = {

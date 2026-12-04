@@ -84,7 +84,11 @@ export function createServer(opts: ServerOptions = {}): { server: McpServer; ide
 
   const postEvents = (evs: AgentEvent[]) => call('/events', { method: 'POST', body: JSON.stringify(evs) });
 
-  const server = new McpServer({ name: 'agentcity', version: VERSION });
+  const server = new McpServer({ name: 'agentcity', version: VERSION }, {
+    // shown to the model once per session: when to use the shared memory
+    instructions: 'AgentCity shared memory. Before non-trivial work call consultar_memoria with what you are about to do. ' +
+      'After you fix a bug or learn something non-obvious and the tests pass, call recordar with a short lesson and the test command + result.',
+  });
   // Deliberately no tool edits or deletes lessons (PATCH/DELETE /lessons/:id): memory belongs to the user. An agent that
   // could erase or rewrite lessons could hide its own mistakes or poison what other AIs learn. Only people edit or delete,
   // from the UI or the CLI (`agentcity memory edit|rm`). Keep this list read/append only; the test pins it.
