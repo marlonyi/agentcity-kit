@@ -38,7 +38,7 @@ function City3DTab() {
     <main className="ac-grid ac-grid-map" style={{ gridTemplateColumns: '1fr' }}>
       <div className="ac-col">
         <div className="ac-toolbar"><ModeSwitch /></div>
-        <CityView height="72vh" />
+        <CityView height="max(560px, calc(100vh - 210px))" />
       </div>
     </main>
   );

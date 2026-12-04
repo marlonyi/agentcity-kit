@@ -11,7 +11,7 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@agentcity/city-3d": "workspace:*",
+    "@agentcity/world-retro": "workspace:*",
     "@agentcity/spec": "workspace:*",
     "@agentcity/ui-2d": "workspace:*",
     "@agentcity/ui-core": "workspace:*",

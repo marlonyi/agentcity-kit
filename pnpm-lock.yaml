@@ -78,9 +78,6 @@ importers:
 
   apps/web:
     dependencies:
-      '@agentcity/city-3d':
-        specifier: workspace:*
-        version: link:../../packages/city-3d
       '@agentcity/spec':
         specifier: workspace:*
         version: link:../../packages/spec
@@ -90,6 +87,9 @@ importers:
       '@agentcity/ui-core':
         specifier: workspace:*
         version: link:../../packages/ui-core
+      '@agentcity/world-retro':
+        specifier: workspace:*
+        version: link:../../packages/world-retro
       '@react-three/drei':
         specifier: ^10.0.0
         version: 10.7.9(@react-three/fiber@9.8.2(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.170.0))(@types/react@19.3.3)(@types/three@0.170.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.170.0)
@@ -362,6 +362,25 @@ importers:
       react:
         specifier: ^19.0.0
         version: 19.3.1
+
+  packages/world-retro:
+    dependencies:
+      '@agentcity/spec':
+        specifier: workspace:*
+        version: link:../spec
+    devDependencies:
+      '@types/react':
+        specifier: ^19.0.0
+        version: 19.3.3
+      '@types/react-dom':
+        specifier: ^19.0.0
+        version: 19.3.0(@types/react@19.3.3)
+      react:
+        specifier: ^19.0.0
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.0.0
+        version: 19.3.1(react@19.3.1)
 
 packages:
 
