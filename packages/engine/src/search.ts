@@ -38,10 +38,12 @@ export function rankLessons(lessons: readonly Lesson[], q?: string): Lesson[] {
   }
   const scored: { l: Lesson; r: number }[] = [];
   for (const l of lessons) {
-    const body = new Set(terms(`${l.text} ${l.project ?? ''}`));
-    const tags = new Set(terms(l.tags.join(' ')));
+    const body = terms(`${l.text} ${l.project ?? ''}`);
+    const tags = terms(l.tags.join(' '));
+    // prefix either way: "test" finds "tests"/"testi(ng)", "vite" finds "vitest", "pnp" finds "pnpm"
+    const has = (list: string[], t: string) => list.some((w) => w.startsWith(t) || t.startsWith(w));
     let hit = 0;
-    for (const t of want) hit += tags.has(t) ? 2 : body.has(t) ? 1 : 0;
+    for (const t of want) hit += has(tags, t) ? 2 : has(body, t) ? 1 : 0;
     if (hit > 0) scored.push({ l, r: hit / want.length });
   }
   return scored.sort((a, b) => b.r - a.r || byScore(a.l, b.l)).map((x) => x.l);

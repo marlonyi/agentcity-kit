@@ -84,8 +84,9 @@ export function RetroWorld({ agents, pendingApprovals = 0, lang, onSelectAgent, 
   const [scale, setScale] = useState(2);
 
   const chosen = useMemo(() => {
-    const want = selectedAgentId ?? focusAgentId;
-    return want ? list.find((a) => orig.get(a.id) === want) : undefined;
+    // a selection from another session (switching to focus mode) must not hide the focused agent
+    const find = (id: string | undefined) => (id ? list.find((a) => orig.get(a.id) === id) : undefined);
+    return find(selectedAgentId) ?? find(focusAgentId);
   }, [list, orig, selectedAgentId, focusAgentId]);
 
   const dialogue = useMemo(() => {
@@ -140,7 +141,8 @@ export function RetroWorld({ agents, pendingApprovals = 0, lang, onSelectAgent, 
       last = now;
       const L = live.current;
       const pal: Palette = isNight(L.timeOfDay, new Date().getHours()) ? PALETTES.night : PALETTES.day;
-      drawTown(bctx, pal, now, L.pending);
+      const still = L.reduced ? 0 : now; // reduced motion: no water, flowers, fountain or blinking
+      drawTown(bctx, pal, still, L.pending);
 
       // move agents tile by tile along the roads
       const seen = new Set<string>();
@@ -185,7 +187,7 @@ export function RetroWorld({ agents, pendingApprovals = 0, lang, onSelectAgent, 
         const bob = !walking && a.status === 'working' && !L.reduced && Math.floor(now / 350 + mv.x) % 2 === 0 ? 1 : 0;
         const sx = Math.round(mv.x * TILE) - 4; const sy = Math.round(mv.y * TILE) - 8 - bob;
         drawCharacter(bctx, sx, sy, mv.face, step, mv.look, pal);
-        const e = emoteFor(a) ?? (a.status === 'working' && Math.floor(now / 600) % 3 === 0 ? 'busy' : undefined);
+        const e = emoteFor(a) ?? (a.status === 'working' && !L.reduced && Math.floor(now / 600) % 3 === 0 ? 'busy' : undefined);
         if (e) drawEmote(bctx, sx + 3, sy - 13, e, pal);
         if (a.id === L.chosenId) {
           const by = sy - (e ? 22 : 8) - (L.reduced ? 0 : Math.floor(now / 250) % 2);
@@ -237,7 +239,7 @@ export function RetroWorld({ agents, pendingApprovals = 0, lang, onSelectAgent, 
       const cols = Math.max(10, Math.floor((bw - 16 * px) / ctx.measureText('M').width));
       const shown = L.reduced ? L.dialogue : L.dialogue.slice(0, Math.floor(((now - L.dialogueAt) / 1000) * TYPE_CPS));
       wrap(shown, cols).forEach((line, i) => ctx.fillText(line, bx + 8 * px, by + 8 * px + tfs * (i + 0.85) * 1.25));
-      if (shown.length >= L.dialogue.length && Math.floor(now / 450) % 2 === 0) {
+      if (shown.length >= L.dialogue.length && (L.reduced || Math.floor(now / 450) % 2 === 0)) {
         const ax = bx + bw - 14 * px; const ay = by + bh - 12 * px;
         ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ax + 6 * px, ay); ctx.lineTo(ax + 3 * px, ay + 4 * px); ctx.closePath(); ctx.fill();
       }

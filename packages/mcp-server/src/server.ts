@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
@@ -49,7 +50,8 @@ export function createServer(opts: ServerOptions = {}): { server: McpServer; ide
   const doFetch = opts.fetch ?? globalThis.fetch;
   const reqTimeout = opts.requestTimeoutMs ?? 2000;
   const approvalTimeout = opts.approvalTimeoutMs ?? APPROVAL_TIMEOUT_MS + 5000;
-  const project = opts.project ?? process.env.AGENTCITY_PROJECT;
+  // same default as the hooks (basename of cwd) so lessons and test runs of one project meet
+  const project = opts.project ?? process.env.AGENTCITY_PROJECT ?? (path.basename(process.cwd()) || undefined);
   const id: Identity = {
     tool: opts.source ?? process.env.AGENTCITY_SOURCE ?? 'mcp',
     sessionId: opts.sessionId ?? process.env.AGENTCITY_SESSION_ID ?? newId(),
@@ -72,7 +74,8 @@ export function createServer(opts: ServerOptions = {}): { server: McpServer; ide
     const p = proj ?? id.project;
     return createEvent({
       kind,
-      source: { tool: id.tool },
+      // channel: steps the model reports about itself; never accepted as proof of a test run
+      source: { tool: id.tool, channel: 'mcp' },
       session: { id: id.sessionId, ...(p ? { project: p } : {}) },
       agent: { id: id.agentId },
       ...extra,

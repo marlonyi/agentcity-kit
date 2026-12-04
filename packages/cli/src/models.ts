@@ -17,7 +17,7 @@ export async function modelsCmd(ctx: Context, args: string[]): Promise<number> {
     return 0;
   }
   if (sub === 'status') {
-    ctx.log(ctx.t('modelsStatus', modelTeamEnabled(ctx.home) ? 'on' : 'off'));
+    ctx.log(ctx.t('modelsStatus', ctx.t(modelTeamEnabled(ctx.home) ? 'stateOn' : 'stateOff')));
     return 0;
   }
   ctx.log(ctx.t('usage'));

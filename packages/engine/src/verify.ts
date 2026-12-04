@@ -8,25 +8,44 @@ import type { AgentEvent } from '@agentcity/spec';
 /** How far back a passing test run counts as proof for a new lesson. */
 export const PROOF_WINDOW_MS = 60 * 60 * 1000;
 
-/** Commands that run a test suite, for any language. Matched against the step target (the shell command). */
-const TEST_COMMAND = new RegExp(
-  [
-    String.raw`\b(?:npm|pnpm|yarn|bun)\s+(?:run\s+)?test`, String.raw`\b(?:vitest|jest|mocha|ava|playwright\s+test|cypress\s+run)\b`,
-    String.raw`\b(?:pytest|tox|nox)\b`, String.raw`python3?\s+-m\s+(?:pytest|unittest)`, String.raw`\b(?:cargo|go|dotnet|mix|deno|swift)\s+test\b`,
-    String.raw`\b(?:mvn|gradle|gradlew|\./gradlew)\b[^\n]*\btest\b`, String.raw`\b(?:rspec|phpunit|pest)\b`, String.raw`\bflutter\s+test\b`,
-    String.raw`\bmake\s+(?:test|check)\b`, String.raw`\bturbo\s+(?:run\s+)?test\b`,
-  ].join('|'),
+/** Runner at the start of a command segment, optionally behind env assignments or a launcher (npx, uv run...). */
+const TEST_SEGMENT = new RegExp(
+  String.raw`^(?:[A-Za-z_][A-Za-z0-9_]*=\S*\s+)*(?:(?:npx|bunx|pnpm\s+exec|pnpm\s+dlx|yarn\s+dlx|uv\s+run|poetry\s+run|pipenv\s+run)\s+)?` +
+    '(?:' + [
+      String.raw`(?:npm|pnpm|yarn|bun)\s+(?:run\s+)?test\b`, String.raw`(?:vitest|jest|mocha|ava|cypress\s+run|playwright\s+test)\b`,
+      String.raw`(?:pytest|tox|nox)\b`, String.raw`python3?\s+-m\s+(?:pytest|unittest)\b`,
+      String.raw`(?:cargo|go|dotnet|mix|deno|swift|flutter)\s+test\b`, String.raw`(?:mvn|gradle|\.?/?gradlew)\b.*\btest\b`,
+      String.raw`(?:rspec|phpunit|pest)\b`, String.raw`make\s+(?:test|check)\b`, String.raw`turbo\s+(?:run\s+)?test\b`,
+    ].join('|') + ')',
   'i',
 );
 
+/** A failure would be hidden: `|| true`, `|| exit 0`, `; exit 0`, `|| :`. */
+const MASKED = /\|\|\s*(?:true|:|exit\s+0)\b|;\s*exit\s+0\b/i;
+
+/**
+ * True when the shell command really runs a test suite: some segment (split on && ; || | and new lines) starts with
+ * a test runner, and the exit code is not masked. `grep pytest .` or `echo pnpm test` do not count.
+ */
 export function isTestCommand(target: string | undefined): boolean {
-  return typeof target === 'string' && TEST_COMMAND.test(target);
+  if (typeof target !== 'string' || MASKED.test(target)) return false;
+  return target
+    .split(/&&|\|\||;|\||\n/)
+    .map((seg) => seg.trim().replace(/^cd\s+\S+\s*$/, ''))
+    .some((seg) => TEST_SEGMENT.test(seg));
 }
 
-/** A finished step that ran tests (category `test`, or a shell command that runs a test suite). */
+const SHELL_ACTIONS = /^(?:bash|shell|powershell|exec|run|terminal|command|run_terminal_cmd|run_shell_command|local_shell)/i;
+
+/**
+ * A finished step, observed by a hook or an instrumented agent, that ran tests. Steps the model reports about itself
+ * through the MCP server (`source.channel: 'mcp'`) never count: an agent must not be able to vouch for itself.
+ */
 export function isTestRun(ev: AgentEvent): boolean {
   if (ev.kind !== 'step.end' || !ev.step) return false;
-  return ev.step.category === 'test' || (ev.step.category === 'execute' && isTestCommand(ev.step.target));
+  if ((ev.source as { channel?: unknown }).channel === 'mcp') return false;
+  if (ev.step.category === 'test') return true;
+  return ev.step.category === 'execute' && SHELL_ACTIONS.test(ev.step.action) && isTestCommand(ev.step.target);
 }
 
 export type Proof = { eventId: string; ts: string; sessionId: string; command: string };
@@ -47,8 +66,7 @@ export function verifyFromEvents(
     const t = Date.parse(ev.ts);
     if (!Number.isFinite(t) || now - t > PROOF_WINDOW_MS || t - now > 60_000) return false;
     if (scope.sessionId && ev.session.id === scope.sessionId) return true;
-    if (scope.project) return ev.session.project === scope.project;
-    return !scope.sessionId || ev.session.id === scope.sessionId || !ev.session.project;
+    return !!scope.project && ev.session.project === scope.project;
   });
   if (relevant.length === 0) return { ok: false, reason: 'no-test-run' };
   const last = relevant.reduce((a, b) => (Date.parse(b.ts) >= Date.parse(a.ts) ? b : a));

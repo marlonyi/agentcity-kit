@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const HOOK_EVENTS = [
-  'PreToolUse', 'PostToolUse', 'SessionStart', 'SessionEnd', 'Stop', 'SubagentStop', 'UserPromptSubmit', 'Notification',
+  'PreToolUse', 'PostToolUse', 'PostToolUseFailure', 'SessionStart', 'SessionEnd', 'Stop', 'SubagentStop', 'UserPromptSubmit', 'Notification',
 ] as const;
 /** AgentCity entries are recognized by this marker in their command string. */
 export const HOOK_MARKER = 'agentcity-hook';
@@ -51,7 +51,7 @@ export function installHooks(settingsPath: string, bin = hookBinPath()): void {
     const entry: Matcher = {
       hooks: [{ type: 'command', command: hookCommand(ev, bin), timeout: ev === 'PreToolUse' ? 330 : 10 }],
     };
-    if (ev === 'PreToolUse' || ev === 'PostToolUse') entry.matcher = '*';
+    if (ev === 'PreToolUse' || ev === 'PostToolUse' || ev === 'PostToolUseFailure') entry.matcher = '*';
     (s.hooks[ev] ??= []).push(entry);
   }
   fs.mkdirSync(path.dirname(settingsPath), { recursive: true });

@@ -17,7 +17,10 @@ describe('lesson verification', () => {
     for (const c of ['pnpm test', 'npm run test -- cart', 'npx vitest run', 'pytest -q', 'python -m unittest', 'cargo test', 'go test ./...', './gradlew test', 'flutter test']) {
       expect(isTestCommand(c)).toBe(true);
     }
-    for (const c of ['ls', 'git status', 'echo test-ish', 'pnpm build']) expect(isTestCommand(c)).toBe(false);
+    expect(isTestCommand('cd api && FOO=1 pnpm test')).toBe(true);
+    for (const c of ['ls', 'git status', 'echo pnpm test', 'pnpm build', 'grep -rn pytest .', 'cat package.json | grep vitest', 'pnpm test || true', 'pytest; exit 0']) {
+      expect(isTestCommand(c)).toBe(false);
+    }
   });
 
   it('needs a recent passing run of the same project', () => {
@@ -26,6 +29,13 @@ describe('lesson verification', () => {
     expect(verifyFromEvents([run('pnpm test', 'ok', 5, { project: 'other' })], { project: 'shop' }, NOW).ok).toBe(false);
     const v = verifyFromEvents([run('pnpm test', 'ok', 5, { project: 'shop' })], { sessionId: 'mcp-xyz', project: 'shop' }, NOW);
     expect(v).toMatchObject({ ok: true, proof: { command: 'pnpm test', sessionId: 'hook-1' } });
+  });
+
+  it('never accepts a step the model reports about itself through MCP', () => {
+    const fake = { ...run('pnpm test', 'ok', 1, { project: 'shop' }), source: { tool: 'claude-code', channel: 'mcp' } } as AgentEvent;
+    const testStep = { ...fake, step: { action: 'x', category: 'test', status: 'ok' } } as AgentEvent;
+    expect(verifyFromEvents([fake, testStep], { project: 'shop' }, NOW).ok).toBe(false);
+    expect(verifyFromEvents([run('pnpm test', 'ok', 1)], {}, NOW).ok).toBe(false); // no project, no session: no proof
   });
 
   it('refuses when the latest run failed', () => {
@@ -50,5 +60,8 @@ describe('lesson search', () => {
     const list = [lesson('migraciones de base de datos'), lesson('otra cosa', ['database'], 0)];
     expect(rankLessons(list, 'database')[0]!.id).toBe('otra cosa');
     expect(rankLessons(list).map((l) => l.score)).toEqual([1, 0]);
+    const tests = [lesson('Run tests with --runInBand'), lesson('vitest needs jsdom')];
+    expect(rankLessons(tests, 'test').map((l) => l.id)).toEqual([tests[0]!.id]);
+    expect(rankLessons(tests, 'vite')).toHaveLength(1);
   });
 });

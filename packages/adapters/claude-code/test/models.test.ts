@@ -6,6 +6,15 @@ import { installModelTeam, modelTeamEnabled, runHook, uninstallModelTeam } from 
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'ac-models-'));
 
+import { translate } from '../src/index.js';
+
+describe('failed tools', () => {
+  it('PostToolUseFailure becomes a step.end with status error', () => {
+    const [ev] = translate({ hook_event_name: 'PostToolUseFailure', session_id: 's', cwd: '/x/shop', tool_name: 'Bash', tool_input: { command: 'pnpm test' } } as never, 'PostToolUseFailure');
+    expect(ev).toMatchObject({ kind: 'step.end', step: { action: 'Bash', target: 'pnpm test', status: 'error' }, session: { project: 'shop' } });
+  });
+});
+
 describe('model team', () => {
   it('installs haiku reader and sonnet worker, keeps foreign files, uninstalls only ours', () => {
     const claude = tmp(); const home = tmp();

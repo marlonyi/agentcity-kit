@@ -79,7 +79,7 @@ function drawTower(ctx: CanvasRenderingContext2D, pal: Palette, pending: number,
   for (let r = y + 4; r < y + 16; r += 4) rect(ctx, pal[3], x + 1, r, w - 2, 1);
   rect(ctx, pal[0], x + 1, y + 16, w - 2, h - 17);
   // antenna light
-  const blink = pending > 0 && Math.floor(t / 300) % 2 === 0;
+  const blink = pending > 0 && t > 0 && Math.floor(t / 300) % 2 === 0;
   rect(ctx, pal[3], x + w / 2 - 1, y - 6, 2, 6);
   rect(ctx, blink ? pal[0] : pal[3], x + w / 2 - 2, y - 9, 4, 4);
   // banner: "!" when approvals wait, a check otherwise

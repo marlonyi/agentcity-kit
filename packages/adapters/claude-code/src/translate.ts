@@ -90,6 +90,11 @@ export function translate(h: HookInput, eventName: string = h.hook_event_name ??
       if (tool === 'TodoWrite') out.push(createEvent({ ...base, kind: 'plan.update', plan: { nodes: todoNodes(h.tool_input) } }));
       return out;
     }
+    case 'PostToolUseFailure':
+      // a tool that failed (e.g. a test command exiting non-zero): recorded so a later lesson cannot lean on an older pass
+      return [createEvent({
+        ...base, kind: 'step.end', step: { ...stepBase, status: 'error', summary: short(`${tool}${target ? ' ' + target : ''} (error)`) },
+      })];
     case 'SessionStart':
       return [createEvent({ ...base, kind: 'session.start', step: { action: 'SessionStart', category: 'other', summary: `session ${str(h.source) ?? 'startup'}` } })];
     case 'SessionEnd':
