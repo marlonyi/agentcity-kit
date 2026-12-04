@@ -15,16 +15,12 @@
     "@agentcity/spec": "workspace:*",
     "@agentcity/ui-2d": "workspace:*",
     "@agentcity/ui-core": "workspace:*",
-    "@react-three/drei": "^10.0.0",
-    "@react-three/fiber": "^9.0.0",
     "next": "^15.5.0",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0",
-    "three": "^0.170.0"
+    "react-dom": "^19.0.0"
   },
   "devDependencies": {
     "@types/react": "^19.0.0",
-    "@types/react-dom": "^19.0.0",
-    "@types/three": "^0.170.0"
+    "@types/react-dom": "^19.0.0"
   }
 }

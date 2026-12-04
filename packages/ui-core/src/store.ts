@@ -98,7 +98,7 @@ export function createAgentCityStore(init?: Partial<AgentCityState>): AgentCityS
 /** Default shared store. */
 export const agentCityStore: AgentCityStore = createAgentCityStore();
 
-/** Same id rule as @agentcity/city-3d's theme validator and the engine's theme packs. */
+/** Same id rule as the engine's theme packs. */
 const THEME_SLUG = /^[a-z0-9][a-z0-9-]{1,40}$/;
 const BUILTIN = new Set(['pueblo', 'neon', 'isla', 'invierno']);
 /** Keeps themes with a slug id (never a built-in one) and a short es/en name; at most 50. */

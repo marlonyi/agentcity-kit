@@ -4,7 +4,7 @@ import { useCtx, useSel, useT } from '../context.js';
 
 type ThemeSwatch = { sky: string; ground: string; road: string; a: string; b: string; c: string; water?: string; extra?: 'trees' | 'palms' | 'neon' | 'snow' };
 
-/** Colours of the SVG thumbnails (mirror the palettes of @agentcity/city-3d; ui-2d does not load three.js). */
+/** Colours of the SVG thumbnails (built-in theme palettes). */
 const SWATCH: Record<(typeof BUILTIN_CITY_THEMES)[number], ThemeSwatch> = {
   pueblo: { sky: '#8fb7cf', ground: '#86b46a', road: '#d9cdb3', a: '#f0d9c4', b: '#9c4f2e', c: '#d9534f', extra: 'trees' },
   neon: { sky: '#120c2a', ground: '#1d1a2c', road: '#29f0ff', a: '#3b3560', b: '#ff4fd8', c: '#29f0ff', extra: 'neon' },

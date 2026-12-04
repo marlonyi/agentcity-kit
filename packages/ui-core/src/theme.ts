@@ -2,7 +2,7 @@ import type { StepCategory } from '@agentcity/spec';
 import { STEP_CATEGORIES } from '@agentcity/spec';
 import { safeCategory } from './derive.js';
 
-/** Same palette as the 3D city stations (city-3d STATION_COLORS), so 2D and 3D read alike. */
+/** Station palette shared by the 2D views. */
 export const CATEGORY_COLORS: Record<StepCategory, string> = {
   search: '#5b8def', read: '#c9a227', write: '#e07a3f', execute: '#7a7f8c',
   test: '#3fb68b', plan: '#4aa3c7', communicate: '#b15fd1', other: '#9aa0a6',
@@ -27,7 +27,7 @@ export function hashString(s: string): number {
   return h >>> 0;
 }
 
-/** Colour per tool; unknown tools get a stable hue derived from the name (matches city-3d colorForTool). */
+/** Colour per tool; unknown tools get a stable hue derived from the name. */
 export function toolColor(tool: string | undefined): string {
   const t = (tool ?? 'unknown').toLowerCase();
   return TOOL_COLORS[t] ?? `hsl(${hashString(t) % 360}, 55%, 55%)`;

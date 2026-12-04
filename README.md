@@ -27,7 +27,7 @@ AgentCity es una **sala de control local** que se conecta a cualquiera de ellos 
 <td width="33%" align="center">
 
 ### 👀 Ver
-Cada agente es un **avatar** que camina por una **ciudad 3D viva** (día/noche, bocadillos, estaciones por tarea), o por un **mapa 2D** con línea de tiempo narrativa, o en la **terminal (TUI)**.
+Cada agente es un **avatar** que camina por un **pueblo retro de 4 tonos** (casas por tarea, fila de aprobación, cuadro de diálogo, día/noche), o por un **mapa 2D** con línea de tiempo narrativa, o en la **terminal (TUI)**.
 
 </td>
 <td width="33%" align="center">
@@ -70,7 +70,7 @@ sequenceDiagram
     E-->>H: approval.result
     H-->>A: continúa
     A->>H: PostToolUse (ok)
-    H->>E: step.end → línea de tiempo + ciudad 3D
+    H->>E: step.end → línea de tiempo + pueblo
 ```
 
 ---
@@ -272,7 +272,7 @@ flowchart TB
     MCP[mcp-server] --> EN
     CLI[cli] --> EN
     EN --> UC[ui-core]
-    UC --> C3[🏙️ city-3d<br/>React Three Fiber]
+    UC --> C3[🏘️ world-retro<br/>canvas 2D, 4 tonos]
     UC --> U2[🗺️ ui-2d<br/>web + TUI Ink]
     C3 & U2 --> WEB[apps/web · Next.js]
     SPEC -.-> AD & EN & UC
@@ -291,11 +291,11 @@ packages/
   mcp-server/    herramientas MCP para memoria, aprobación y pasos
   cli/           init | start | status | memory | policy | uninstall
   ui-core/       estado compartido de la UI (store, suscripción, línea de tiempo)
-  city-3d/       ciudad low-poly en React Three Fiber: avatares por rol, día/noche,
-                 bocadillos es/en, modo enfoque (~123 draw calls con 10 agentes)
+  world-retro/   pueblo retro en canvas 2D: casas por tarea, fila de aprobación,
+                 cuadro de diálogo es/en, paleta de noche, sin three.js
   ui-2d/         vista 2D web y TUI (Ink)
 apps/
-  web/           Next.js (export estático) que sirve city-3d y ui-2d
+  web/           Next.js (export estático) que sirve world-retro y ui-2d
   docs/          sitio de documentación
 ```
 

@@ -2,7 +2,7 @@
 
 La sala de control de los agentes de código. AgentCity se conecta a cualquier agente
 (Claude Code, Cursor, Codex, Gemini CLI, ChatGPT, agentes propios), muestra lo que hace en vivo
-(ciudad 3D, vista 2D y TUI), deja controlarlo (aprobar, pausar, podar, rebobinar) y demuestra
+(pueblo retro, vista 2D y TUI), deja controlarlo (aprobar, pausar, podar, rebobinar) y demuestra
 que aprende (memoria verificada y compartida entre IAs). Local primero; open core (MIT).
 
 Plan de producto: https://claude.ai/artifact/9QD13NBd9nkLdYYZmcWDTU
@@ -36,13 +36,13 @@ packages/
     gemini/      (fase 2)
     proxy/       proxy compatible con APIs de OpenAI y Anthropic
     sdk/         SDK para agentes propios + exportador OpenTelemetry
-  mcp-server/    herramientas MCP: consultar_memoria, recordar, pedir_aprobacion, reportar_paso
-  cli/           agentcity init | start | status | memory | policy | uninstall
+  mcp-server/    herramientas MCP: consultar_memoria, recordar, pedir_aprobacion, reportar_paso, reportar_plan
+  cli/           agentcity init | start | status | memory | policy | models | uninstall
   ui-core/       estado compartido de la UI (store, suscripción al engine, línea de tiempo)
-  city-3d/       React Three Fiber + drei, low-poly, render bajo demanda
+  world-retro/   pueblo retro de 4 tonos en canvas 2D (mapa de casillas, sprites, cuadro de diálogo)
   ui-2d/         vista 2D web y TUI (Ink)
 apps/
-  web/           Next.js (export estático) que sirve city-3d y ui-2d; lo empaqueta el cli
+  web/           Next.js (export estático) que sirve world-retro y ui-2d; lo empaqueta el cli
   docs/          sitio de documentación
 ```
 
@@ -77,5 +77,6 @@ pnpm build
 
 ## Estado actual
 
-Fase 0 (Validar): especificación de eventos v0.1, engine mínimo, adaptador de Claude Code
-y vista 2D con línea de tiempo y puerta de aprobación. El 3D llega en la fase 1.
+Fases 0 a 4 completas. La ciudad 3D se reemplazó por el pueblo retro (`world-retro`).
+La memoria solo acepta lecciones de agentes con una ejecución de tests aprobada registrada
+por el engine, y `agentcity models on` reparte el trabajo: Opus orquesta, Sonnet trabaja, Haiku lee.

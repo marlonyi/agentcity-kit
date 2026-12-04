@@ -8,14 +8,14 @@ import { isPolicyArray } from './policies.js';
  *
  * - `policies` packs can only TIGHTEN control: every policy must be `deny` or `ask`, and pack policies are
  *   evaluated AFTER the user's own policies. A third-party pack can never allow what the user blocks.
- * - `theme` packs carry a city theme (open format of @agentcity/city-3d). The engine only checks size and
+ * - `theme` packs carry a city theme (open theme format, shared with ui-core). The engine only checks size and
  *   shape; the web UI validates the theme fully before using it.
  */
 export const PACK_FORMAT = 1;
 export const MAX_PACK_BYTES = 256 * 1024;
 const MAX_PACK_POLICIES = 100;
 const ID_RE = /^[a-z0-9][a-z0-9-]{1,47}$/;
-/** Same rule as the 3D theme validator (@agentcity/city-3d validateCityTheme), minus built-in ids. */
+/** Same id rule as ui-core custom themes, minus built-in ids. */
 export const THEME_ID_RE = /^[a-z0-9][a-z0-9-]{1,40}$/;
 export const BUILTIN_THEME_IDS = ['pueblo', 'neon', 'isla', 'invierno'] as const;
 const VERSION_RE = /^\d+\.\d+\.\d+$/;

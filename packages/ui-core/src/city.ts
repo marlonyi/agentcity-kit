@@ -5,7 +5,7 @@ import { selectSessions } from './selectors.js';
 
 export type CityAgentStatusLike = 'idle' | 'working' | 'waiting' | 'blocked' | 'error';
 
-/** Shape of `CityAgent` (city-3d) plus the fields the city may use (action, lastStatus, startedAt). Built here so
+/** Shape of the town agent (`WorldAgent` in world-retro) plus the fields the city may use (action, lastStatus, startedAt). Built here so
  * renderers never talk to adapters, only to ui-core state. */
 export type CityAgentInput = {
   id: string;
