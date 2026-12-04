@@ -1,4 +1,5 @@
 export { RetroWorld, emoteFor, isNight, worldAgents, wrap } from './RetroWorld.js';
+export { HOLD_MS, holdActivity } from './hold.js';
 export {
   BUILDINGS, CATEGORIES, COLS, ROWS, TILE, TOWER, FOUNTAIN, MAP, findPath, isWalkable, layoutSpots, stationForAgent, stationForCategory,
 } from './map.js';

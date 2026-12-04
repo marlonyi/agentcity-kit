@@ -69,3 +69,19 @@ describe('agents and text', () => {
     expect(wrap('uno dos tres cuatro cinco seis', 9)).toEqual(['uno dos', 'tres…']);
   });
 });
+
+describe('activity hold', () => {
+  it('keeps a short step on screen so the character reaches the house', async () => {
+    const { holdActivity } = await import('../src/index.js');
+    const held = new Map();
+    const read = agent({ category: 'read', target: 'README.md' });
+    expect(holdActivity(held, [read], 0)[0]!.status).toBe('working');
+    // the Read ended 0.3 s later: still shown working at the Archive
+    const idle = agent({ status: 'idle', lastStatus: 'ok' });
+    expect(holdActivity(held, [idle], 300)[0]).toMatchObject({ status: 'working', category: 'read', lastStatus: 'ok' });
+    // after the hold it goes back to the plaza
+    expect(holdActivity(held, [idle], 7000)[0]!.status).toBe('idle');
+    // approvals never wait for the hold
+    expect(holdActivity(held, [agent({ status: 'waiting' })], 7100)[0]!.status).toBe('waiting');
+  });
+});

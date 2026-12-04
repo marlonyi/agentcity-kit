@@ -4,7 +4,7 @@
 
 <a href="#-inicio-rápido"><img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=20&pause=900&color=C084FC&center=true&vCenter=true&width=640&lines=La+sala+de+control+de+tus+agentes+de+c%C3%B3digo;Ver+%E2%86%92+Controlar+%E2%86%92+Aprender;Local+primero.+Neutral.+Open+core+(MIT)" alt="Ver, controlar, aprender"/></a>
 
-![Node](https://img.shields.io/badge/Node-20%2B-339933?logo=node.js&logoColor=white)
+![Node](https://img.shields.io/badge/Node-22.13%2B-339933?logo=node.js&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-estricto-3178C6?logo=typescript&logoColor=white)
 ![pnpm](https://img.shields.io/badge/pnpm-workspaces-F69220?logo=pnpm&logoColor=white)
 ![Licencia](https://img.shields.io/badge/licencia-MIT-c084fc)
@@ -112,7 +112,7 @@ agentcity memory pull         # tus compañeros la importan: se muestran todas y
 ```bash
 agentcity pack search                  # catálogo oficial, sin internet
 agentcity pack install git-cuidadoso   # pide permiso antes de push --force, reset --hard…
-agentcity pack install desierto        # nuevo tema para la ciudad (Ajustes → Apariencia)
+agentcity pack install desierto        # nuevo tema para el pueblo (Ajustes → Apariencia)
 ```
 
 Los paquetes de políticas **solo pueden endurecer** (`deny` o `ask`) y se evalúan **después** de tus políticas con
@@ -208,9 +208,10 @@ Requisito: Node 22.13 o superior. Con `npm install -g @agentcity/cli` el comando
 | `agentcity start --team` · `agentcity team add <enlace>` | Ciudad de equipo: comparte tus agentes y ve los de tus compañeros en la red local |
 | `agentcity slack setup --channel C… --approver U…` | Aprueba o deniega desde Slack con botones (Socket Mode: sin URL pública) |
 | `agentcity spec check <eventos.jsonl>` | Comprueba que una herramienta emite eventos válidos (estándar abierto) |
-| `agentcity pack search` · `install <id>` | Marketplace: paquetes de políticas (solo endurecen) y temas de ciudad |
+| `agentcity pack search` · `install <id>` | Marketplace: paquetes de políticas (solo endurecen) y temas del pueblo |
 | `agentcity sync join <url>` · `status` · `leave` | Conecta tu PC al servidor de equipo autohospedado (SSO) |
 | `agentcity policy` | Gestiona políticas: `allow`, `deny` o `ask` por acción, categoría o destino |
+| `agentcity models on` | Reparte el trabajo por modelo: Opus orquesta, Sonnet trabaja, Haiku lee |
 | `agentcity approve <id>` · `deny <id>` | Decide una aprobación pendiente desde la terminal |
 | `agentcity start --mobile` | Muestra un QR para aprobar o denegar desde el móvil en tu red local (desactivado por defecto) |
 | `agentcity integrations` | Activa o desactiva GitHub, Slack u OTel (**desactivadas por defecto**) |
@@ -238,7 +239,7 @@ Requisito: Node 22.13 o superior. Con `npm install -g @agentcity/cli` el comando
 
 </div>
 
-Herramientas MCP incluidas: `consultar_memoria`, `recordar`, `pedir_aprobacion`, `reportar_paso`.
+Herramientas MCP incluidas: `consultar_memoria`, `recordar`, `pedir_aprobacion`, `reportar_paso`, `reportar_plan`.
 
 **Integraciones opcionales** (solo si las activas; nunca se guarda el token):
 💬 comentario en PR de GitHub · 🔔 avisos de Slack · 📈 exportación OpenTelemetry.
@@ -289,7 +290,7 @@ packages/
   adapters/      claude-code · cursor · codex · gemini · proxy · sdk
   server/        servidor de equipo autohospedado (SSO por OIDC, tokens de dispositivo, hub)
   mcp-server/    herramientas MCP para memoria, aprobación y pasos
-  cli/           init | start | status | memory | policy | uninstall
+  cli/           init | start | status | memory | policy | models | uninstall
   ui-core/       estado compartido de la UI (store, suscripción, línea de tiempo)
   world-retro/   pueblo retro en canvas 2D: casas por tarea, fila de aprobación,
                  cuadro de diálogo es/en, paleta de noche, sin three.js

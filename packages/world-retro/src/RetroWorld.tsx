@@ -4,6 +4,7 @@ import { TILE, findPath, layoutSpots, type Cell, type Facing } from './map.js';
 import { PALETTES, drawCharacter, drawEmote, lookFor, type Emote, type Look, type Palette } from './sprites.js';
 import { WORLD_H, WORLD_W, drawTown } from './render.js';
 import { agentName, dialogueText, messages } from './i18n.js';
+import { holdActivity, nextExpiry, type Held } from './hold.js';
 
 const BOX_H = 48; // dialogue box height in world pixels
 const SPEED = 5; // tiles per second
@@ -78,7 +79,19 @@ export function RetroWorld({ agents, pendingApprovals = 0, lang, onSelectAgent, 
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const reduced = useReducedMotion();
-  const { list, orig } = useMemo(() => worldAgents(agents), [agents]);
+  const held = useRef(new Map<string, Held>());
+  const [tick, setTick] = useState(0);
+  const { list, orig } = useMemo(() => {
+    const w = worldAgents(agents);
+    return { list: holdActivity(held.current, w.list, Date.now()), orig: w.orig };
+    // tick: re-evaluate when a hold expires
+  }, [agents, tick]);
+  useEffect(() => {
+    const at = nextExpiry(held.current, Date.now());
+    if (at === undefined) return undefined;
+    const t = setTimeout(() => setTick((n) => n + 1), at - Date.now() + 20);
+    return () => clearTimeout(t);
+  }, [list]);
   const spots = useMemo(() => layoutSpots(list), [list]);
   const movers = useRef(new Map<string, Mover>());
   const [scale, setScale] = useState(2);
