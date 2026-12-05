@@ -5,7 +5,7 @@ import {
   openReplay, refreshLessons, refreshSessions, selectAllSelectedEvents, selectReplay, selectSelectedSession,
   sendLessonFeedback, sessionCardMarkdown, sessionsOf, shareSessionGithub, submitLesson, summarizeSession, integrationActive,
   refreshIntegrations, deleteLesson, editDraftToPatch, editLesson, lessonToEditDraft, type LessonDraft, type LessonEditDraft, sessionLabel,
-  type LessonProposal, type MemoryImpact,
+  type LessonProposal, type MemoryImpact, savings, sessionsOf as sessionsList,
 } from '@agentcity/ui-core';
 import type { Lesson } from '@agentcity/spec';
 import { useCtx, useSel, useT } from '../context.js';
@@ -46,6 +46,30 @@ export function MemoryMetricsPanel() {
           </div>
         ))}
       </dl>
+    </section>
+  );
+}
+
+export function SavingsPanel() {
+  const tr = useT();
+  const sessions = useSel(sessionsList);
+  const session = useSel(selectSelectedSession);
+  const all = useMemo(() => savings(sessions.map((s) => s.usage)), [sessions]);
+  const one = session?.usage ? savings([session.usage]) : undefined;
+  const row = (label: string, s: ReturnType<typeof savings>) => (
+    <div className="ac-stat">
+      <dt>{label}</dt>
+      <dd>{s.savedUsd > 0 ? `${s.savedPct} %` : '—'}</dd>
+      <p className="ac-muted ac-help">{s.savedUsd > 0
+        ? `${tr('savings.line', { actual: formatUsd(s.actualUsd), opus: formatUsd(s.allOpusUsd), saved: formatUsd(s.savedUsd), pct: s.savedPct })}. ${tr('savings.delegated', { pct: s.delegatedPct })}.`
+        : tr('savings.none')}</p>
+    </div>
+  );
+  return (
+    <section className="ac-panel" aria-labelledby="ac-savings-h">
+      <h2 id="ac-savings-h">{tr('savings.title')}</h2>
+      <dl className="ac-stats">{one ? row(tr('savings.session'), one) : null}{row(tr('savings.all'), all)}</dl>
+      <p className="ac-muted ac-help">{tr('savings.help')}</p>
     </section>
   );
 }
@@ -313,7 +337,7 @@ export function MemoryPanel() {
   return (
     <main className="ac-grid ac-grid-2">
       <div className="ac-col"><LessonList /></div>
-      <div className="ac-col"><MemoryMetricsPanel /><MemoryImpactPanel /><ProposalsPanel /><AddLessonForm /></div>
+      <div className="ac-col"><SavingsPanel /><MemoryMetricsPanel /><MemoryImpactPanel /><ProposalsPanel /><AddLessonForm /></div>
     </main>
   );
 }

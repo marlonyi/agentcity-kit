@@ -5,7 +5,7 @@ import {
   CATEGORY_TEXT_COLORS, PLAYBACK_SPEEDS, createReplayPlayer, diffHunks, diffLines, diffStats, formatDuration, formatUsd, narrate,
   openReplay, refreshFiles, refreshLessons, refreshSessions, safeCategory, selectAgents, selectAllSelectedEvents, selectPendingApprovals,
   selectPlan, selectReplay, selectSelectedSession, selectTimeline, sendLessonFeedback, sessionCardMarkdown, sessionsOf, summarizeSession,
-  t, toolColor, agentUsage, formatTokens, tierSummary, TIER_LABEL, type AgentCityStore, type AgentView, type EngineClient, type ReplayPlayer, sessionLabel, agentDisplayId,
+  t, toolColor, agentUsage, formatTokens, tierSummary, TIER_LABEL, savings, type AgentCityStore, type AgentView, type EngineClient, type ReplayPlayer, sessionLabel, agentDisplayId,
 } from '@agentcity/ui-core';
 import { useAgentCity } from '@agentcity/ui-core/react';
 import { CATEGORY_ICON } from '../components/parts.js';
@@ -242,6 +242,12 @@ export function TuiApp({ store, client, initialTab = 'control', readOnly, saveMa
             <Box marginTop={1} flexDirection="column">
               <Text underline>{tr('agents.title')}</Text>
               {usage ? <Text color="magenta" wrap="truncate">Σ {formatTokens(usage.total)} tokens · {tierSummary(usage)}</Text> : null}
+              {usage ? (() => {
+                const s = savings([usage]);
+                return s.savedUsd > 0
+                  ? <Text color="green" wrap="truncate">{tr('savings.line', { actual: formatUsd(s.actualUsd), opus: formatUsd(s.allOpusUsd), saved: formatUsd(s.savedUsd), pct: s.savedPct })}</Text>
+                  : <Text dimColor wrap="truncate">{tr('savings.none')}</Text>;
+              })() : null}
               {agents.map((a) => {
                 const ic = agentIcon(a);
                 const u = agentUsage(usage, a.id);
