@@ -2,7 +2,7 @@
 
 <img src="docs/assets/hero.svg" alt="AgentCity" width="100%"/>
 
-<a href="#-inicio-rápido"><img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=20&pause=900&color=C084FC&center=true&vCenter=true&width=640&lines=La+sala+de+control+de+tus+agentes+de+c%C3%B3digo;Ver+%E2%86%92+Controlar+%E2%86%92+Aprender;Local+primero.+Neutral.+Open+core+(MIT)" alt="Ver, controlar, aprender"/></a>
+<a href="#-inicio-rápido"><img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=20&pause=900&color=C084FC&center=true&vCenter=true&width=640&lines=Tus+agentes+de+Claude+Code+gastando+menos+tokens;Ver+%E2%86%92+Medir+%E2%86%92+Frenar+el+desperdicio;Local+primero.+Open+core+(MIT)" alt="Ver, controlar, aprender"/></a>
 
 ![Node](https://img.shields.io/badge/Node-22.13%2B-339933?logo=node.js&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-estricto-3178C6?logo=typescript&logoColor=white)
@@ -10,9 +10,31 @@
 ![Licencia](https://img.shields.io/badge/licencia-MIT-c084fc)
 ![Local](https://img.shields.io/badge/datos-100%25%20locales-22c55e)
 ![Spec](https://img.shields.io/badge/spec%20de%20eventos-v0.1-f472b6)
-![Protocolo](https://img.shields.io/badge/protocolo%20engine-v0.2-7dd3fc)
+![Protocolo](https://img.shields.io/badge/protocolo%20engine-v0.6-7dd3fc)
 
 </div>
+
+---
+
+## 💰 En una frase
+
+**AgentCity hace que tus agentes de Claude Code gasten menos tokens:** usa el modelo justo para cada fase
+(Opus planifica, Sonnet ejecuta), frena los bucles y los excesos, y te muestra en vivo qué hace cada agente y
+cuánto cuesta. Todo local.
+
+```bash
+agentcity models on      # opusplan: −36 % medido frente a solo Opus, mismo resultado
+agentcity budget 500k    # el agente se detiene y resume al llegar al límite
+agentcity tui            # tokens por agente y modelo, y ahorro, en vivo en tu terminal
+```
+
+| Medido en este repo | Coste | Calidad |
+|---|---|---|
+| Solo Opus | $0,99 | tests 14/14 |
+| **`opusplan` (`models on`)** | **$0,63 (−36 %)** | tests 14/14 |
+| Opus orquestando subagentes (`--team`) | $0,98 | tests 14/14 |
+
+Detalle y método en [Gastar menos tokens](apps/docs/src/tokens.md).
 
 ---
 
@@ -200,24 +222,63 @@ Requisito: Node 22.13 o superior. Con `npm install -g @agentcity/cli` el comando
 
 | Comando | Qué hace |
 |---|---|
-| `agentcity init` | Detecta agentes instalados, **respalda** sus configs y conecta los hooks |
-| `agentcity start` | Arranca el engine y la interfaz web |
-| `agentcity status` | Muestra qué está conectado |
-| `agentcity memory` | Consulta, añade o edita las lecciones aprendidas |
-| `agentcity memory share <id>` · `pull` | Comparte lecciones con tu equipo a través del repositorio (git) |
-| `agentcity start --team` · `agentcity team add <enlace>` | Ciudad de equipo: comparte tus agentes y ve los de tus compañeros en la red local |
-| `agentcity slack setup --channel C… --approver U…` | Aprueba o deniega desde Slack con botones (Socket Mode: sin URL pública) |
-| `agentcity spec check <eventos.jsonl>` | Comprueba que una herramienta emite eventos válidos (estándar abierto) |
-| `agentcity pack search` · `install <id>` | Marketplace: paquetes de políticas (solo endurecen) y temas del pueblo |
-| `agentcity sync join <url>` · `status` · `leave` | Conecta tu PC al servidor de equipo autohospedado (SSO) |
-| `agentcity policy` | Gestiona políticas: `allow`, `deny` o `ask` por acción, categoría o destino |
-| `agentcity models on` | Reparte el trabajo por modelo: Opus orquesta, Sonnet trabaja, Haiku lee |
-| `agentcity approve <id>` · `deny <id>` | Decide una aprobación pendiente desde la terminal |
-| `agentcity start --mobile` | Muestra un QR para aprobar o denegar desde el móvil en tu red local (desactivado por defecto) |
-| `agentcity integrations` | Activa o desactiva GitHub, Slack u OTel (**desactivadas por defecto**) |
-| `agentcity share github <sesión> --pr <n>` | Publica la tarjeta de sesión como comentario en el PR |
-| `agentcity export otel <sesión>` | Envía la sesión como trazas OTLP |
-| `agentcity uninstall` | **Restaura** tu configuración original |
+| **Empezar** | |
+| `agentcity init` | Detecta tus agentes, **respalda** su configuración y conecta los hooks y el MCP de memoria |
+| `agentcity start [--port N] [--open]` | Arranca el motor local (`127.0.0.1:4317`) y la interfaz web |
+| `agentcity status` | Salud del motor, sesiones y aprobaciones pendientes |
+| `agentcity tui [--demo]` | Vista en vivo **en esta terminal**: agentes, modelos, tokens y ahorro |
+| `agentcity uninstall` | **Restaura** tu configuración original (hooks, MCP, modelos) |
+| **Gastar menos tokens** | |
+| `agentcity models on` | Claude Code usa `opusplan`: Opus planifica y Sonnet ejecuta (−36 % medido) |
+| `agentcity models on --team` | Avanzado: Opus orquesta subagentes Sonnet (trabaja) y Haiku (lee) |
+| `agentcity models off` · `status` | Desactiva y restaura tu modelo anterior · muestra el modo actual |
+| `agentcity budget <tokens>` | Presupuesto por sesión (ej. `500k`, `1.5M`): al llegar, el agente se detiene y resume |
+| `agentcity budget off` · `status` | Quita el presupuesto · muestra el actual |
+| **Controlar** | |
+| `agentcity policy list` | Lista las políticas |
+| `agentcity policy add --decision allow\|deny\|ask [--action re] [--category c] [--target re] [--description d]` | Añade una política |
+| `agentcity policy rm <id>` | Elimina una política |
+| `agentcity approve <id>` · `deny <id> [--reason r]` | Decide una aprobación pendiente desde la terminal |
+| `agentcity start --mobile [--mobile-port N]` | QR para aprobar desde el móvil en tu red local |
+| `agentcity slack setup --channel C… --approver U…` · `status` · `off` | Aprobar o denegar desde Slack (Socket Mode) |
+| **Memoria** | |
+| `agentcity memory list` · `search <q>` | Lista o busca lecciones verificadas |
+| `agentcity memory add <texto> --evidence <e> [--project p] [--tag t]` | Añade una lección (exige evidencia) |
+| `agentcity memory edit <id> [--text t] [--tags a,b] [--project p]` · `rm <id> [--yes]` | Edita o borra (la evidencia nunca se edita) |
+| `agentcity memory share <id> [--dir repo]` · `pull [--dir repo] [--yes]` | Memoria de equipo vía git |
+| **Equipo** | |
+| `agentcity start --team [--team-name N] [--team-port P]` | Comparte tus agentes en la red local |
+| `agentcity team add <enlace>` · `list` · `rm <nombre>` | Ve los agentes de tus compañeros |
+| `agentcity sync join <url> --token <t>` · `status` · `leave` | Conecta al servidor de equipo autohospedado (SSO) |
+| `agentcity server start` | Arranca el servidor de equipo autohospedado |
+| **Auditoría e integraciones** | |
+| `agentcity audit export [--from d] [--to d] [--session id] [--format json\|jsonl\|csv] [--out f]` · `verify` | Exporta o verifica el registro de auditoría encadenado |
+| `agentcity integrations list` · `enable <github\|slack\|otel> --target <x>` · `disable <id>` | Integraciones opcionales (desactivadas por defecto) |
+| `agentcity share github <sesión> --pr <n>` | Publica la tarjeta de sesión en un PR |
+| `agentcity export otel <sesión> [--endpoint url]` | Envía la sesión como trazas OTLP |
+| `agentcity spec check <eventos.jsonl\|->` · `spec schema` | Comprueba que una herramienta emite eventos válidos |
+| `agentcity pack search [q]` · `install <id\|archivo\|url> [--yes]` · `list` · `remove <id>` | Paquetes de políticas y temas |
+
+Variables: `AGENTCITY_PORT` (puerto, 4317), `AGENTCITY_HOME` (datos, `~/.agentcity`), `AGENTCITY_LOOP_GUARD=0` (desactiva el detector de bucles).
+
+### Ejecutar desde el código fuente
+
+Si clonaste el repo y no instalaste el paquete, el comando es `node packages/cli/dist/bin.js`:
+
+```bash
+pnpm install && pnpm build
+node packages/cli/dist/bin.js init
+node packages/cli/dist/bin.js start
+```
+
+Para escribir solo `agentcity` (Git Bash, macOS o Linux):
+
+```bash
+echo 'alias agentcity="node ~/agentcity-kit/agentcity-kit/packages/cli/dist/bin.js"' >> ~/.bashrc
+source ~/.bashrc
+```
+
+Después de cambiar código: `pnpm build` y reinicia el motor (`Ctrl+C` y `agentcity start`).
 
 🎮 **Demo sin instalar nada:** abre la web con `?demo=1`.
 🎬 **Repetición:** cualquier sesión se reproduce como un video; la **tarjeta de sesión** se copia en Markdown o PNG para tu PR.

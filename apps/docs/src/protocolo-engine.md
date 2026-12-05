@@ -31,3 +31,7 @@ El cliente puede enviar `ClientMessage`:
 ## Constantes
 
 `DEFAULT_PORT = 4317`, `HOOK_CONNECT_TIMEOUT_MS = 40`, `APPROVAL_TIMEOUT_MS = 300000` (5 min).
+
+## Protocolo 0.6: consumo de tokens
+
+`SessionSummary.usage` (opcional) lleva el consumo por agente y modelo, leído del registro local de Claude Code: `total`, `byTier` (`opus`, `sonnet`, `haiku`, `other`), `agents[]` (`agentId`, `model`, `tier`, `tokens`, `input`, `output`, `cacheWrite`, `cacheRead`) y, si hay presupuesto, `budget` y `budgetUsed`. Se envía en vivo con `session.update`. Rutas nuevas: `POST /lessons/brief`, `GET /lessons/proposals`, `POST /lessons/proposals/:id/accept`, `DELETE /lessons/proposals/:id`, `POST /lessons/maintain`, `GET /memory/impact` y `GET /lessons?active=1`.

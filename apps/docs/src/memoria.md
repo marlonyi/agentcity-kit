@@ -32,3 +32,10 @@ agentcity memory pull [--dir repo] [--yes]   # importa las lecciones del equipo 
 - Se filtran secretos al escribir y al leer.
 - `pull` trata el archivo como dato no confiable: ignora líneas mal formadas o demasiado largas, muestra cada lección y pide confirmación (salvo `--yes`). Las importadas llevan la etiqueta `team` y origen `team`.
 - No hay servidor: el archivo viaja con el historial de git del proyecto y se revisa en los PR como cualquier otro cambio.
+
+## La memoria aprende de los resultados
+
+- **Resumen al empezar:** al abrir una sesión de Claude Code, el hook le entrega las 5 mejores lecciones del proyecto en pocas líneas, para que no vuelva a descubrir lo que ya se sabe. Sin lecciones no añade nada.
+- **Puntuación automática:** una lección que un agente recibió sube un punto cuando los tests de ese proyecto pasan y baja uno tras 3 fallos seguidos.
+- **Propuestas:** cuando el motor ve «test falla → cambian archivos → test pasa», propone una lección. En la pestaña Memoria escribes la causa en una frase y la aceptas, o la descartas.
+- **Limpieza diaria:** se archivan (nunca se borran) las duplicadas, las de puntuación 0 tras 3 usos y las que llevan 90 días sin uso. Los agentes dejan de recibirlas; tú las sigues viendo.

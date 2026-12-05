@@ -5,8 +5,8 @@ import { describe, expect, it } from 'vitest';
 
 const dist = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist');
 const pages = {
-  es: ['index', 'inicio-rapido', 'integraciones', 'politicas', 'memoria', 'especificacion', 'protocolo-engine', 'servidor', 'privacidad', 'contribuir'],
-  en: ['index', 'quick-start', 'integrations', 'policies', 'memory', 'specification', 'engine-protocol', 'team-server', 'privacy', 'contributing'],
+  es: ['index', 'inicio-rapido', 'tokens', 'integraciones', 'politicas', 'memoria', 'especificacion', 'protocolo-engine', 'servidor', 'privacidad', 'contribuir'],
+  en: ['index', 'quick-start', 'tokens', 'integrations', 'policies', 'memory', 'specification', 'engine-protocol', 'team-server', 'privacy', 'contributing'],
 };
 
 describe.skipIf(!fs.existsSync(dist))('docs build output', () => {

@@ -2,10 +2,12 @@ import { defineConfig } from 'vitepress';
 
 const esNav = [
   { text: 'Inicio rápido', link: '/inicio-rapido' },
+  { text: 'Ahorrar tokens', link: '/tokens' },
   { text: 'Especificación', link: '/especificacion' },
 ];
 const enNav = [
   { text: 'Quick start', link: '/en/quick-start' },
+  { text: 'Save tokens', link: '/en/tokens' },
   { text: 'Specification', link: '/en/specification' },
 ];
 
@@ -28,6 +30,7 @@ export default defineConfig({
             items: [
               { text: 'Introducción y principios', link: '/' },
               { text: 'Inicio rápido', link: '/inicio-rapido' },
+              { text: 'Gastar menos tokens', link: '/tokens' },
               { text: 'Integraciones', link: '/integraciones' },
               { text: 'Políticas y aprobaciones', link: '/politicas' },
               { text: 'Memoria verificada', link: '/memoria' },
@@ -58,6 +61,7 @@ export default defineConfig({
             items: [
               { text: 'Introduction and principles', link: '/en/' },
               { text: 'Quick start', link: '/en/quick-start' },
+              { text: 'Spend fewer tokens', link: '/en/tokens' },
               { text: 'Integrations', link: '/en/integrations' },
               { text: 'Policies and approvals', link: '/en/policies' },
               { text: 'Verified memory', link: '/en/memory' },

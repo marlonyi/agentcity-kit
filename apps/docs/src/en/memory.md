@@ -32,3 +32,10 @@ agentcity memory pull [--dir repo] [--yes]   # imports the team lessons you do n
 - Secrets are redacted on write and on read.
 - `pull` treats the file as untrusted data: it skips malformed or oversized lines, shows every lesson and asks for confirmation (unless `--yes`). Imported lessons carry the `team` tag and `team` source.
 - There is no server: the file travels with the project's git history and is reviewed in pull requests like any other change.
+
+## Memory learns from results
+
+- **Brief at start:** when a Claude Code session opens, the hook hands it the project's 5 best lessons in a few lines. With no lessons it adds nothing.
+- **Automatic scoring:** a lesson an agent received gains a point when that project's tests pass and loses one after 3 failures in a row.
+- **Proposals:** when the engine sees "test fails → files change → test passes", it proposes a lesson; in the Memory tab you write the cause in one sentence and accept it, or discard it.
+- **Daily cleanup:** duplicates, lessons at score 0 after 3 uses and lessons unused for 90 days are archived (never deleted). Agents stop receiving them; you still see them.
