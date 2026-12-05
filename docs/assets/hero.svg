@@ -29,7 +29,7 @@
   </g>
 
   <text x="450" y="78" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="54" font-weight="800" fill="url(#title)" filter="url(#glow)">AgentCity</text>
-  <text x="450" y="112" text-anchor="middle" class="sub">Ve a tus agentes trabajar · Corrígelos en vivo · Comprueba que aprenden</text>
+  <text x="450" y="112" text-anchor="middle" class="sub">Gasta menos tokens · Mide cada agente · Frena el desperdicio</text>
 
   <!-- ciudad -->
   <g fill="#312e81">

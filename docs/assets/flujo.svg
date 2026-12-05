@@ -33,7 +33,7 @@
 
   <rect class="box" x="710" y="45" width="160" height="90" rx="14" stroke="#86efac"/>
   <text class="t" x="790" y="82" text-anchor="middle">🏙️ Interfaz</text>
-  <text class="s" x="790" y="104" text-anchor="middle">ciudad 3D · vista 2D</text>
+  <text class="s" x="790" y="104" text-anchor="middle">pueblo retro · vista 2D</text>
   <text class="s" x="790" y="120" text-anchor="middle">TUI · línea de tiempo</text>
 
   <!-- paquetes de eventos viajando -->

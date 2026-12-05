@@ -7,6 +7,7 @@
 ![Node](https://img.shields.io/badge/Node-22.13%2B-339933?logo=node.js&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-estricto-3178C6?logo=typescript&logoColor=white)
 ![pnpm](https://img.shields.io/badge/pnpm-workspaces-F69220?logo=pnpm&logoColor=white)
+[![npm](https://img.shields.io/npm/v/@agent-city/cli?label=npm&color=cb3837&logo=npm)](https://www.npmjs.com/package/@agent-city/cli)
 ![Licencia](https://img.shields.io/badge/licencia-MIT-c084fc)
 ![Local](https://img.shields.io/badge/datos-100%25%20locales-22c55e)
 ![Spec](https://img.shields.io/badge/spec%20de%20eventos-v0.1-f472b6)
@@ -20,52 +21,59 @@
 
 **AgentCity hace que tus agentes de Claude Code gasten menos tokens:** usa el modelo justo para cada fase
 (Opus planifica, Sonnet ejecuta), frena los bucles y los excesos, y te muestra en vivo qué hace cada agente y
-cuánto cuesta. Todo local.
+cuánto cuesta. Local primero y open source (MIT).
 
 ```bash
-agentcity models on      # opusplan: −36 % medido frente a solo Opus, mismo resultado
-agentcity budget 500k    # el agente se detiene y resume al llegar al límite
+npx @agent-city/cli init     # respalda tu configuración e instala los hooks y el MCP
+npx @agent-city/cli start    # motor local + sala de control en http://127.0.0.1:4317
+```
+
+Después, con `npm install -g @agent-city/cli`:
+
+```bash
+agentcity models on      # opusplan: Opus planifica, Sonnet ejecuta
+agentcity budget 500k    # al llegar al límite, el agente se detiene y resume
 agentcity tui            # tokens por agente y modelo, y ahorro, en vivo en tu terminal
 ```
 
-| Medido en este repo | Coste | Calidad |
+| Medido en este repo (tarea grande) | Coste | Calidad |
 |---|---|---|
 | Solo Opus | $0,99 | tests 14/14 |
 | **`opusplan` (`models on`)** | **$0,63 (−36 %)** | tests 14/14 |
-| Opus orquestando subagentes (`--team`) | $0,98 | tests 14/14 |
+| Opus orquestando subagentes (`models on --team`) | $0,98 | tests 14/14 |
 
-Detalle y método en [Gastar menos tokens](apps/docs/src/tokens.md).
+En una tarea mediana, el equipo de subagentes costó un **54 % más** que solo Opus: cada subagente arranca con
+decenas de miles de tokens propios. Por eso dejó de ser el modo por defecto. Son pocas ejecuciones, no un
+benchmark: mide tu propio trabajo en el panel de ahorro. Detalle en [Gastar menos tokens](apps/docs/src/tokens.md).
 
 ---
 
-## 🧭 ¿Qué es AgentCity? (en 30 segundos)
+## 🧭 Qué hace
 
-Los agentes de código (Claude Code, Cursor, Codex, Gemini CLI…) hacen decenas de cosas por minuto: leen archivos, ejecutan comandos, editan código. **Casi nunca ves qué están haciendo, no puedes frenarlos a tiempo y no aprenden de sus errores.**
+### 📊 Medir
+- **Tokens por agente y modelo en vivo**, en la terminal (`agentcity tui`) y en la web, incluidos los subagentes.
+- **Informe de ahorro:** lo que costó frente a los mismos tokens con solo Opus, por sesión y acumulado. Es una
+  estimación con precios públicos; tu factura depende de tu plan.
+- Los datos salen del registro que Claude Code ya escribe en `~/.claude/`. Esta medición solo cubre Claude Code.
 
-AgentCity es una **sala de control local** que se conecta a cualquiera de ellos y te da tres superpoderes:
-
-<table>
-<tr>
-<td width="33%" align="center">
-
-### 👀 Ver
-Cada agente es un **avatar** que camina por un **pueblo retro de 4 tonos** (casas por tarea, fila de aprobación, cuadro de diálogo, día/noche), o por un **mapa 2D** con línea de tiempo narrativa, o en la **terminal (TUI)**.
-
-</td>
-<td width="33%" align="center">
+### ✂️ Frenar el desperdicio
+- **El modelo justo:** `models on` configura `opusplan` y `models off` restaura el que tenías.
+- **Detector de bucles:** tras 3 fallos seguidos del mismo comando, o 4 lecturas de un archivo sin cambios, la
+  siguiente llamada igual se deniega con un motivo que el agente lee. Avisa una vez, no bloquea para siempre.
+- **Presupuesto por sesión:** `budget 500k`. La vista avisa en amarillo al 80 %. Una sesión de Claude Code gasta
+  unos 30k tokens solo al arrancar, así que conviene no bajar de 100k.
 
 ### 🕹️ Controlar
-**Aprueba, pausa, poda, rebobina o bifurca.** Las políticas bloquean *de verdad*: un `rm -rf` espera tu permiso. Y con la **máquina del tiempo** vuelves a cualquier punto. También **desde el móvil** (QR) o **desde Slack**.
-
-</td>
-<td width="33%" align="center">
+- **Políticas y aprobaciones** que bloquean de verdad desde el hook: un `rm -rf` espera tu permiso.
+- También desde el móvil (QR) o desde Slack.
 
 ### 🧠 Aprender
-Solo se guardan lecciones **verificadas por pruebas**, con origen y evidencia, y se **comparten entre IAs** vía MCP y **con tu equipo** vía git, sin nube.
+- Solo se guardan lecciones **verificadas**: el motor tiene que haber visto pasar los tests.
+- Se comparten entre IAs vía MCP, y con tu equipo vía git.
 
-</td>
-</tr>
-</table>
+### 👀 Ver
+- Un **pueblo retro de 4 tonos** donde cada agente camina a la casa de su tarea y muestra lo que hace (la versión
+  3D anterior se retiró), una **vista 2D** con línea de tiempo y la **terminal**.
 
 ---
 
@@ -101,19 +109,25 @@ sequenceDiagram
 
 ```mermaid
 flowchart LR
-    F[❌ El agente falla] --> C[🔧 Se corrige]
-    C --> P{🧪 ¿Pasan las pruebas?}
-    P -- No --> D[🗑️ Se descarta]
-    P -- Sí --> L[📚 lesson.write<br/>origen · evidencia · puntuación]
-    L --> M[(memory.db)]
-    M --> R[🔁 lesson.recall<br/>en la próxima sesión]
-    R --> O[🤝 Otras IAs vía MCP]
-    style P fill:#f59e0b,color:#000
-    style L fill:#22c55e,color:#000
-    style D fill:#ef4444,color:#fff
+    F[❌ Un test falla] --> C[🔧 Cambian archivos]
+    C --> P{🧪 ¿Pasa el test?}
+    P -- No --> D[🗑️ No se aprende nada]
+    P -- Sí --> Q[💡 El motor propone una lección]
+    Q --> A[✅ La acepta el agente o tú]
+    A --> M[(memory.db)]
+    M --> R[🔁 Resumen al abrir sesión]
+    R --> S[📈 Sube o baja según los tests]
 ```
 
 > **Principio:** *solo se aprende lo verificado.* Nada de “memorias” inventadas.
+
+- **Propuestas:** el agente que arregló el fallo la acepta con `aceptar_propuesta`, escribiendo la causa. Solo en
+  su proyecto, dentro de la hora siguiente y nunca para algo que rompió a propósito. Tú puedes aceptar,
+  descartar, editar o borrar desde la web.
+- **Resumen al empezar:** Claude Code recibe las 5 mejores lecciones del proyecto en pocas líneas.
+- **Puntuación automática:** sube cuando los tests pasan tras recordarla y baja tras 3 fallos seguidos.
+- **Limpieza:** duplicadas, inútiles y viejas se archivan (nunca se borran).
+- **La memoria sobrevive a reinicios:** vive en `~/.agentcity/memory.db`.
 
 ### 👥 Memoria de equipo, sin nube
 
@@ -232,7 +246,7 @@ Requisito: Node 22.13 o superior. Con `npm install -g @agent-city/cli` el comand
 | `agentcity models on` | Claude Code usa `opusplan`: Opus planifica y Sonnet ejecuta (−36 % medido) |
 | `agentcity models on --team` | Avanzado: Opus orquesta subagentes Sonnet (trabaja) y Haiku (lee) |
 | `agentcity models off` · `status` | Desactiva y restaura tu modelo anterior · muestra el modo actual |
-| `agentcity budget <tokens>` | Presupuesto por sesión (ej. `500k`, `1.5M`): al llegar, el agente se detiene y resume |
+| `agentcity budget <tokens>` | Presupuesto por sesión (ej. `500k`, `1.5M`): al llegar, el agente se detiene y resume. Las sesiones ya abiertas cuentan desde ese momento |
 | `agentcity budget off` · `status` | Quita el presupuesto · muestra el actual |
 | **Controlar** | |
 | `agentcity policy list` | Lista las políticas |
@@ -274,9 +288,12 @@ node packages/cli/dist/bin.js start
 Para escribir solo `agentcity` (Git Bash, macOS o Linux):
 
 ```bash
-echo 'alias agentcity="node ~/agentcity-kit/agentcity-kit/packages/cli/dist/bin.js"' >> ~/.bashrc
+# cambia la ruta por la de tu clon
+echo 'alias agentcity="node ~/ruta/a/agentcity-kit/packages/cli/dist/bin.js"' >> ~/.bashrc
 source ~/.bashrc
 ```
+
+En Windows, si Git Bash no carga el alias al abrir, crea `~/.bash_profile` con la línea `. ~/.bashrc`.
 
 Después de cambiar código: `pnpm build` y reinicia el motor (`Ctrl+C` y `agentcity start`).
 
@@ -287,20 +304,23 @@ Después de cambiar código: `pnpm build` y reinicia el motor (`Ctrl+C` y `agent
 
 ## 🔌 Integraciones
 
+El ahorro de tokens (medición, `opusplan` y presupuesto) está pensado para **Claude Code**. El resto de agentes
+se puede ver y controlar.
+
 <div align="center">
 
 | Agente | Conexión | Estado |
 |---|---|:-:|
-| Claude Code | Hooks (`PreToolUse`, `PostToolUse`, `SessionStart`, `Stop`, `SubagentStop`) | ✅ |
+| Claude Code | Hooks (`PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `SessionStart`, `Stop`, `SubagentStop`) + MCP | ✅ |
 | Cursor | Hooks + MCP | ✅ |
 | Codex | Adaptador | ✅ |
 | Gemini CLI | Adaptador | ✅ |
 | ChatGPT / APIs OpenAI y Anthropic | Proxy compatible | ✅ |
-| Agentes propios | SDK + exportador OpenTelemetry | ✅ |
+| Agentes propios | SDK (TypeScript y Python), LangGraph y OpenTelemetry | ✅ |
 
 </div>
 
-Herramientas MCP incluidas: `consultar_memoria`, `recordar`, `pedir_aprobacion`, `reportar_paso`, `reportar_plan`.
+Herramientas MCP incluidas: `consultar_memoria`, `recordar`, `aceptar_propuesta`, `pedir_aprobacion`, `reportar_paso`, `reportar_plan`.
 
 **Integraciones opcionales** (solo si las activas; nunca se guarda el token):
 💬 comentario en PR de GitHub · 🔔 avisos de Slack · 📈 exportación OpenTelemetry.
@@ -348,9 +368,9 @@ packages/
   spec/          tipos y validación (zod) de la especificación de eventos — fuente de verdad
   engine/        hub WebSocket, políticas, memoria (SQLite), repeticiones, instantáneas,
                  máquina del tiempo (rewind/fork) e integraciones opt-in
-  adapters/      claude-code · cursor · codex · gemini · proxy · sdk
+  adapters/      claude-code · cursor · codex · gemini · proxy · sdk · langgraph · python
   server/        servidor de equipo autohospedado (SSO por OIDC, tokens de dispositivo, hub)
-  mcp-server/    herramientas MCP para memoria, aprobación y pasos
+  mcp-server/    herramientas MCP para memoria, propuestas, aprobación y pasos
   cli/           init | start | status | memory | policy | models | uninstall
   ui-core/       estado compartido de la UI (store, suscripción, línea de tiempo)
   world-retro/   pueblo retro en canvas 2D: casas por tarea, fila de aprobación,
@@ -359,6 +379,8 @@ packages/
 apps/
   web/           Next.js (export estático) que sirve world-retro y ui-2d
   docs/          sitio de documentación
+  desktop/       app de escritorio
+  vscode/        extensión de VS Code
 ```
 
 </details>
@@ -396,15 +418,20 @@ Tipos de evento: `session.*` · `plan.update` · `step.*` · `approval.*` · `le
 
 ## 🗺️ Roadmap
 
-```mermaid
-timeline
-    title Fases de AgentCity
-    Fase 0 · Validar ✅ : Spec de eventos v0.1 : Engine mínimo : Adaptador Claude Code : Vista 2D + puerta de aprobación
-    Fase 1 · Lanzar ✅ : Ciudad 3D con avatares : Cursor : Memoria verificada : Instalación probada en Windows, macOS y Linux : Demo web
-    Fase 2 · Controlar ✅ : Podar, rebobinar y bifurcar : Políticas : Codex y Gemini CLI : Repeticiones y tarjetas
-    Fase 3 · Equipos ✅ : Aprobar desde el móvil : Memoria de equipo vía git : Ciudad de equipo en red local : Aprobar desde Slack
-    Fase 4 · Plataforma ✅ : Auditoría encadenada ✅ : App de escritorio ✅ : VS Code ✅ : Estándar abierto (JSON Schema + conformidad) ✅ : Marketplace de políticas y temas ✅ : Servidor autohospedado con SSO ✅
-```
+**Enfoque actual:** toda función nueva debe ahorrar tokens o hacerlos visibles.
+
+| Paso | Estado |
+|---|:-:|
+| Tokens por agente y modelo en vivo | ✅ |
+| Informe de ahorro frente a solo Opus | ✅ |
+| Detector de bucles | ✅ |
+| Presupuesto de tokens por sesión | ✅ |
+| Publicado en npm (`@agent-city/*`) | ✅ |
+| Medir el ahorro con uso real | 🔄 |
+| Router que aprende qué modelo resuelve cada tarea | ⏳ solo si los datos lo justifican |
+
+Ya construido antes (se mantiene, no se amplía): políticas y aprobaciones, máquina del tiempo, memoria de equipo,
+aprobación desde móvil y Slack, auditoría, app de escritorio, VS Code, marketplace y servidor con SSO.
 
 ---
 
@@ -426,7 +453,7 @@ Convenciones: código en inglés, UI en **es/en**, Conventional Commits, un PR p
 
 ---
 
-**Hecho para que confíes en tus agentes porque puedes verlos, no a ciegas.**
+**Para que tus agentes gasten lo justo, y puedas verlo.**
 
 Licencia [MIT](LICENSE) · 🏙️ AgentCity
 
