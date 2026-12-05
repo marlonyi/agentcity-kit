@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Box, Text, useApp, useInput, useStdin } from 'ink';
+import { Box, Text, useApp, useInput, useStdin, useStdout } from 'ink';
 import type { PlanNode } from '@agentcity/spec';
 import {
   CATEGORY_TEXT_COLORS, PLAYBACK_SPEEDS, createReplayPlayer, diffHunks, diffLines, diffStats, formatDuration, formatUsd, narrate,
@@ -73,6 +73,17 @@ export function TuiApp({ store, client, initialTab = 'control', readOnly, saveMa
   const sessions = useAgentCity(sessionsOf, store);
   const selected = useAgentCity((s) => s.selectedSessionId, store);
   const usage = sessions.find((s) => s.id === selected)?.usage;
+  // Ink must never draw more lines than the terminal has, or each update is printed again below the last one
+  const { stdout } = useStdout();
+  const [termRows, setTermRows] = useState(() => Math.max(12, (stdout?.rows ?? 30) - 1));
+  useEffect(() => {
+    if (!stdout?.on) return;
+    const onResize = () => setTermRows(Math.max(12, (stdout.rows ?? 30) - 1));
+    stdout.on('resize', onResize);
+    return () => { stdout.off('resize', onResize); };
+  }, [stdout]);
+  const timelineRows = Math.max(3, Math.min(12, termRows - 14));
+  const sessionRows = Math.max(2, Math.min(8, termRows - 18));
   const session = useAgentCity(selectSelectedSession, store);
   const followLive = useAgentCity((s) => s.followLive, store);
   const timeline = useAgentCity(selectTimeline, store);
@@ -234,7 +245,7 @@ export function TuiApp({ store, client, initialTab = 'control', readOnly, saveMa
         <Box flexDirection="row" gap={2}>
           <Box flexDirection="column" width={36}>
             <Text underline>{tr('sessions.title')}{followLive ? <Text color="cyan"> ({tr('tui.following')})</Text> : null}</Text>
-            {sessions.length === 0 ? <Text dimColor>{tr('sessions.empty')}</Text> : sessions.slice(0, 8).map((s) => (
+            {sessions.length === 0 ? <Text dimColor>{tr('sessions.empty')}</Text> : sessions.slice(0, sessionRows).map((s) => (
               <Text key={s.id} inverse={s.id === selected} wrap="truncate">
                 <Text color={toolColor(s.tool)}>■</Text> {sessionLabel(s)} · {s.tool} · {s.eventCount}{s.paused ? ' ⏸' : ''}
               </Text>
@@ -266,7 +277,7 @@ export function TuiApp({ store, client, initialTab = 'control', readOnly, saveMa
           </Box>
           <Box flexDirection="column" flexGrow={1}>
             <Text underline>{tr('timeline.title')}</Text>
-            {timeline.slice(-12).map((e) => (
+            {timeline.slice(-timelineRows).map((e) => (
               <Text key={e.id} wrap="truncate">
                 <Text dimColor>{e.ts.slice(11, 19)} </Text>
                 <Text color={e.category ? catColor(e.category) : undefined}>{e.category ? catIcon(e.category) : '·'}</Text> {narrate(e, lang).sentence}
@@ -395,7 +406,7 @@ export function TuiApp({ store, client, initialTab = 'control', readOnly, saveMa
   }
 
   return (
-    <Box flexDirection="column">
+    <Box flexDirection="column" height={termRows} overflow="hidden">
       {header}
       {tabBar}
       <Box marginTop={1} flexDirection="column">{body}</Box>

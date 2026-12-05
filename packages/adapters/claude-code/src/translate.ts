@@ -1,4 +1,23 @@
+import fs from 'node:fs';
 import path from 'node:path';
+
+const projectCache = new Map<string, string>();
+/** Name of the git repository containing cwd (its root folder); the folder itself when there is none. */
+export function projectName(cwd: string): string {
+  const hit = projectCache.get(cwd);
+  if (hit) return hit;
+  let dir = path.resolve(cwd);
+  let name = path.basename(dir);
+  for (let i = 0; i < 25; i++) {
+    try { if (fs.existsSync(path.join(dir, '.git'))) { name = path.basename(dir); break; } } catch { break; }
+    const up = path.dirname(dir);
+    if (up === dir) break;
+    dir = up;
+  }
+  if (projectCache.size > 200) projectCache.clear();
+  projectCache.set(cwd, name);
+  return name;
+}
 import { createEvent, categorize, type AgentEvent, type PlanNode } from '@agentcity/spec';
 
 /** Stdin payload sent by Claude Code to command hooks (fields vary per event). */
@@ -62,7 +81,7 @@ export function translate(h: HookInput, eventName: string = h.hook_event_name ??
   const cwd = str(h.cwd);
   const base = {
     source: { tool: TOOL },
-    session: { id: str(h.session_id) ?? 'unknown', ...(cwd ? { cwd, project: path.basename(cwd) } : {}) },
+    session: { id: str(h.session_id) ?? 'unknown', ...(cwd ? { cwd, project: projectName(cwd) } : {}) },
     agent: {
       id: str(h.agent_id) ?? 'main',
       ...(str(h.agent_type) ? { role: str(h.agent_type) } : {}),
