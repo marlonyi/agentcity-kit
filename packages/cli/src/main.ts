@@ -8,6 +8,7 @@ import { specCmd } from './spec.js';
 import { packCmd } from './packs.js';
 import { serverCmd, syncCmd } from './sync.js';
 import { modelsCmd } from './models.js';
+import { budgetCmd } from './budget.js';
 
 export function parseArgs(argv: string[]): { positional: string[]; flags: Flags } {
   const positional: string[] = [];
@@ -52,6 +53,7 @@ export async function run(argv: string[], ctx: Context = createContext()): Promi
     case 'sync': return syncCmd(ctx, args, flags);
     case 'server': return serverCmd(ctx, args);
     case 'models': return modelsCmd(ctx, args);
+    case 'budget': return budgetCmd(ctx, args);
     case undefined: case 'help':
       ctx.log(ctx.t('usage'));
       return 0;

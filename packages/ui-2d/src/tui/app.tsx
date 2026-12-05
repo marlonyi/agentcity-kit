@@ -242,6 +242,10 @@ export function TuiApp({ store, client, initialTab = 'control', readOnly, saveMa
             <Box marginTop={1} flexDirection="column">
               <Text underline>{tr('agents.title')}</Text>
               {usage ? <Text color="magenta" wrap="truncate">Σ {formatTokens(usage.total)} tokens · {tierSummary(usage)}</Text> : null}
+              {usage?.budget ? (() => {
+                const pct = Math.round((usage.total / usage.budget) * 100);
+                return <Text color={pct >= 100 ? 'red' : pct >= 80 ? 'yellow' : 'gray'} wrap="truncate">{tr('budget.line', { pct, budget: formatTokens(usage.budget) })}</Text>;
+              })() : null}
               {usage ? (() => {
                 const s = savings([usage]);
                 return s.savedUsd > 0

@@ -125,6 +125,8 @@ export type SessionUsage = {
   byTier: Partial<Record<AgentUsage['tier'], number>>;
   agents: AgentUsage[];
   updatedAt: string;
+  /** Token budget per session when one is set (agentcity budget); tool calls are denied once total reaches it. */
+  budget?: number;
 };
 
 export type ControlCommand = { type: 'pause' } | { type: 'resume' } | { type: 'prune'; nodeId: string };
