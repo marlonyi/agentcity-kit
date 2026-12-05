@@ -47,7 +47,7 @@ describe('mcp-server', () => {
   it('lists the five tools with short English descriptions (they travel with every request)', async () => {
     const { client } = await connect();
     const { tools } = await client.listTools();
-    expect(tools.map((t) => t.name).sort()).toEqual(['consultar_memoria', 'pedir_aprobacion', 'recordar', 'reportar_paso', 'reportar_plan']);
+    expect(tools.map((t) => t.name).sort()).toEqual(['aceptar_propuesta', 'consultar_memoria', 'pedir_aprobacion', 'recordar', 'reportar_paso', 'reportar_plan']);
     expect(tools.find((t) => t.name === 'recordar')!.description).toMatch(/verified/);
     // token budget: all tool schemas together stay small
     expect(JSON.stringify(tools).length).toBeLessThan(4500);

@@ -37,5 +37,5 @@ agentcity memory pull [--dir repo] [--yes]   # imports the team lessons you do n
 
 - **Brief at start:** when a Claude Code session opens, the hook hands it the project's 5 best lessons in a few lines. With no lessons it adds nothing.
 - **Automatic scoring:** a lesson an agent received gains a point when that project's tests pass and loses one after 3 failures in a row.
-- **Proposals:** when the engine sees "test fails → files change → test passes", it proposes a lesson; in the Memory tab you write the cause in one sentence and accept it, or discard it.
+- **Proposals:** when the engine sees "test fails → files change → test passes", it proposes a lesson; the agent that fixed it accepts it with the `aceptar_propuesta` MCP tool, writing the cause in one sentence (only in its project, within the hour, never for something it broke on purpose). You can also accept or discard it in the Memory tab.
 - **Daily cleanup:** duplicates, lessons at score 0 after 3 uses and lessons unused for 90 days are archived (never deleted). Agents stop receiving them; you still see them.

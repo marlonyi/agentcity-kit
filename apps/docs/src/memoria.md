@@ -37,5 +37,5 @@ agentcity memory pull [--dir repo] [--yes]   # importa las lecciones del equipo 
 
 - **Resumen al empezar:** al abrir una sesión de Claude Code, el hook le entrega las 5 mejores lecciones del proyecto en pocas líneas, para que no vuelva a descubrir lo que ya se sabe. Sin lecciones no añade nada.
 - **Puntuación automática:** una lección que un agente recibió sube un punto cuando los tests de ese proyecto pasan y baja uno tras 3 fallos seguidos.
-- **Propuestas:** cuando el motor ve «test falla → cambian archivos → test pasa», propone una lección. En la pestaña Memoria escribes la causa en una frase y la aceptas, o la descartas.
+- **Propuestas:** cuando el motor ve «test falla → cambian archivos → test pasa», propone una lección. El agente que lo arregló la acepta con la herramienta MCP `aceptar_propuesta`, escribiendo la causa en una frase (solo en su proyecto, dentro de la hora siguiente y nunca para algo que rompió a propósito). También puedes aceptarla o descartarla tú en la pestaña Memoria.
 - **Limpieza diaria:** se archivan (nunca se borran) las duplicadas, las de puntuación 0 tras 3 usos y las que llevan 90 días sin uso. Los agentes dejan de recibirlas; tú las sigues viendo.

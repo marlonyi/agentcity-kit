@@ -88,6 +88,11 @@ describe.each([false, true])('engine (memory store: %s)', (forceMemoryStore) => 
     await step('error'); await step('ok', 'Edit', 'write', 'src/a.ts'); await step('ok');
     const props = await get('/lessons/proposals');
     expect(props).toHaveLength(1);
+    // an agent must write a real cause and stay in its project
+    expect((await post(`/lessons/proposals/${props[0].id}/accept`, { by: 'agent', project: 'demo', text: 'corto' })).status).toBe(422);
+    expect((await post(`/lessons/proposals/${props[0].id}/accept`, { by: 'agent', project: 'otro', text: 'La causa era un redondeo mal hecho' })).status).toBe(403);
+    expect(await get('/lessons/proposals?project=demo&recent=1')).toHaveLength(1);
+    expect(await get('/lessons/proposals?project=otro')).toHaveLength(0);
     const acc = await post(`/lessons/proposals/${props[0].id}/accept`, { text: 'La causa era X' });
     expect(acc.json).toMatchObject({ text: 'La causa era X', verified: true, project: 'demo' });
     expect(await get('/lessons/proposals')).toHaveLength(0);

@@ -87,7 +87,8 @@ export function createServer(opts: ServerOptions = {}): { server: McpServer; ide
   const server = new McpServer({ name: 'agentcity', version: VERSION }, {
     // shown to the model once per session: when to use the shared memory
     instructions: 'AgentCity shared memory. Before non-trivial work call consultar_memoria with what you are about to do. ' +
-      'After you fix a bug or learn something non-obvious and the tests pass, call recordar with a short lesson and the test command + result.',
+      'After you fix a bug or learn something non-obvious and the tests pass, call recordar with a short lesson and the test command + result. ' +
+      'After a failing test passes thanks to your fix, call aceptar_propuesta: AgentCity may have proposed a lesson from what it observed.',
   });
   // Deliberately no tool edits or deletes lessons (PATCH/DELETE /lessons/:id): memory belongs to the user. An agent that
   // could erase or rewrite lessons could hide its own mistakes or poison what other AIs learn. Only people edit or delete,
@@ -144,6 +145,33 @@ export function createServer(opts: ServerOptions = {}): { server: McpServer; ide
     if (r.status >= 400 || !body || body.error || !body.id) return text(`Lesson rejected by engine: ${body?.error ?? r.status} / Lección rechazada por el motor`, true);
     void postEvents([event('lesson.write', { lesson: { id: body.id, text: body.text ?? t, evidence, ...(body.score !== undefined ? { score: body.score } : {}) } }, proj)]);
     return text(`Saved lesson ${body.id}. / Lección guardada ${body.id}.`);
+  });
+
+  server.registerTool('aceptar_propuesta', {
+    description:
+      'AgentCity proposes a lesson when it sees a test fail, files change and the test pass. Without id: list recent proposals of this project. ' +
+      'With id + cause: save it, with the cause in one sentence. Only for real problems you fixed, never for something you broke on purpose (e.g. to test).',
+    inputSchema: {
+      id: z.string().optional().describe('Proposal id; omit to list'),
+      cause: z.string().optional().describe('Root cause and fix in one sentence'),
+    },
+  }, async ({ id: pid, cause }) => {
+    const proj = id.project;
+    if (!pid) {
+      const qs = new URLSearchParams({ recent: '1', ...(proj ? { project: proj } : {}) });
+      const r = await call(`/lessons/proposals?${qs}`, { method: 'GET' });
+      if (!r) return unreachable(base);
+      const list = Array.isArray(r.body) ? (r.body as { id: string; command: string; files: string[] }[]) : [];
+      if (!list.length) return text('No proposals.');
+      return text(list.slice(0, 5).map((x) => `- ${x.id}: \`${x.command}\` fixed by ${x.files.map((f) => f.split(/[\\/]/).pop()).join(', ')}`).join('\n'));
+    }
+    if (!cause?.trim()) return text('Give the cause in one sentence.', true);
+    const r = await call(`/lessons/proposals/${encodeURIComponent(pid)}/accept`,
+      { method: 'POST', body: JSON.stringify(redactDeep({ text: cause.trim(), by: 'agent', ...(proj ? { project: proj } : {}) })) });
+    if (!r) return unreachable(base);
+    const body = r.body as { id?: string; error?: string } | undefined;
+    if (r.status >= 400 || !body?.id) return text(`Not saved: ${body?.error ?? r.status}`, true);
+    return text(`Saved lesson ${body.id}.`);
   });
 
   server.registerTool('pedir_aprobacion', {

@@ -530,6 +530,8 @@ async function startLocked(
     return next;
   };
 
+  /** An agent may accept a proposal only this soon after the engine observed the fix. */
+  const AGENT_ACCEPT_MS = 60 * 60 * 1000;
   const lessonRoutes = createLessonRoutes({ store, emit: (ev) => void ingest(ev) });
   // AGENTCITY_LOOP_GUARD=0 turns the loop guard off
   const loopGuard = process.env.AGENTCITY_LOOP_GUARD === '0' ? { onEvent: () => {}, check: () => undefined } : createLoopGuard();
@@ -690,16 +692,30 @@ async function startLocked(
       return send(res, 200, learner.brief(typeof b.project === 'string' && b.project ? b.project : undefined, b.sessionId,
         typeof b.tool === 'string' ? b.tool : undefined));
     }
-    if (m === 'GET' && p === '/lessons/proposals') return send(res, 200, learner.proposals());
+    if (m === 'GET' && p === '/lessons/proposals') {
+      const proj = url.searchParams.get('project') || undefined;
+      const recent = url.searchParams.get('recent') === '1';
+      return send(res, 200, learner.proposals().filter((x) =>
+        (!proj || x.project === proj) && (!recent || Date.now() - Date.parse(x.createdAt) <= AGENT_ACCEPT_MS)));
+    }
     if (m === 'POST' && (mm = p.match(/^\/lessons\/proposals\/([^/]+)\/accept$/))) {
       const prop = learner.proposals().find((x) => x.id === param(mm!));
       if (!prop) throw new HttpError(404, 'proposal not found');
-      const b = ((await readBody(req)) ?? {}) as { text?: unknown };
-      const text = typeof b.text === 'string' && b.text.trim() ? b.text.trim() : prop.text;
-      // the proof is what the engine itself observed (failed run, edits, passing run); a person accepts it
+      const b = ((await readBody(req)) ?? {}) as { text?: unknown; by?: unknown; project?: unknown };
+      const byAgent = b.by === 'agent';
+      const given = typeof b.text === 'string' ? b.text.trim() : '';
+      if (byAgent) {
+        // an agent accepts only what it just fixed in its own project, and must write the cause itself
+        if (Date.now() - Date.parse(prop.createdAt) > AGENT_ACCEPT_MS) throw new HttpError(403, 'proposal too old for an agent: a person can accept it in the UI');
+        if (prop.project && b.project !== prop.project) throw new HttpError(403, 'proposal belongs to another project');
+        if (given.length < 15 || given.includes('(Describe')) throw new HttpError(422, 'write the cause in one sentence');
+      }
+      const text = given || prop.text;
+      // the proof is what the engine itself observed (failed run, edits, passing run); a person or the agent that fixed it accepts it
       const lesson = addLesson({
-        text, verified: true, tags: ['propuesta'], ...(prop.project ? { project: prop.project } : {}),
-        evidence: `${prop.evidence}\n— propuesta por AgentCity a partir de eventos observados`, source: { tool: 'agentcity' },
+        text, verified: true, tags: ['propuesta', ...(byAgent ? ['agente'] : [])], ...(prop.project ? { project: prop.project } : {}),
+        evidence: `${prop.evidence}\n— propuesta por AgentCity a partir de eventos observados; aceptada por ${byAgent ? 'el agente' : 'una persona'}`,
+        source: { tool: 'agentcity' },
       });
       learner.takeProposal(prop.id);
       return send(res, 200, lesson);
