@@ -11,7 +11,7 @@ Commands:
                             --team [--team-name N] [--team-port P] shares your agents with teammates (LAN)
   team add <link> | list | rm <name>   follow teammates' agents in your city (team city)
   slack setup --channel C… --approver U… | status | off   approve or deny from Slack (Socket Mode)
-  models on | off | status   model team in Claude Code: Opus orchestrates, Sonnet works, Haiku reads
+  models on [--team] | off | status   Opus plans and Sonnet executes (opusplan); --team: Opus orchestrates subagents
   budget <tokens> | off | status   token budget per session (e.g. 500k); the agent stops when it is reached
   tui [--demo]              live view in this terminal: agents, models, tokens and savings
   spec check <events.jsonl|-> | spec schema   check that a tool emits valid AgentCity events (open standard)
@@ -103,7 +103,10 @@ Commands:
   modelsOn: 'Model team ON: Opus orchestrates, Sonnet works (agentcity-trabajador), Haiku reads (agentcity-lector). Start Claude Code with "claude --model opus". Wrote: {0}',
   modelsSkipped: 'Left your own file untouched (same name, not AgentCity): {0}',
   modelsOff: 'Model team OFF. Removed: {0}',
-  modelsStatus: 'Model team: {0}',
+  modelsStatus: 'Models: {0}',
+  modelsPlanOn: 'Models ON: Claude Code now uses "{0}" (Opus plans, Sonnet executes). Open a new session. For Opus orchestrating subagents use: agentcity models on --team',
+  modePlan: 'opusplan (Opus plans, Sonnet executes)',
+  modeTeam: 'team (Opus orchestrates Sonnet/Haiku subagents)',
   budgetSet: 'Budget per session: {0} tokens. At that point AgentCity stops the agent and asks it to summarise. Sessions already open count from now.',
   budgetOff: 'Budget removed: sessions have no token limit.',
   budgetStatus: 'Budget per session: {0} tokens',
@@ -184,7 +187,7 @@ Comandos:
                             --team [--team-name N] [--team-port P] comparte tus agentes con tu equipo (red local)
   team add <enlace> | list | rm <nombre>   ve los agentes de tus compañeros en tu ciudad
   slack setup --channel C… --approver U… | status | off   aprueba o deniega desde Slack (Socket Mode)
-  models on | off | status   equipo de modelos en Claude Code: Opus orquesta, Sonnet trabaja, Haiku lee
+  models on [--team] | off | status   Opus planifica y Sonnet ejecuta (opusplan); --team: Opus orquesta subagentes
   budget <tokens> | off | status   presupuesto de tokens por sesión (ej. 500k); el agente se detiene al alcanzarlo
   tui [--demo]              vista en vivo en esta terminal: agentes, modelos, tokens y ahorro
   spec check <eventos.jsonl|-> | spec schema   comprueba que una herramienta emite eventos AgentCity válidos (estándar abierto)
@@ -276,7 +279,10 @@ Comandos:
   modelsOn: 'Equipo de modelos ACTIVADO: Opus orquesta, Sonnet trabaja (agentcity-trabajador), Haiku lee (agentcity-lector). Abre Claude Code con "claude --model opus". Escrito: {0}',
   modelsSkipped: 'Dejé intacto tu archivo (mismo nombre, no es de AgentCity): {0}',
   modelsOff: 'Equipo de modelos DESACTIVADO. Eliminado: {0}',
-  modelsStatus: 'Equipo de modelos: {0}',
+  modelsStatus: 'Modelos: {0}',
+  modelsPlanOn: 'Modelos ACTIVADOS: Claude Code usa ahora "{0}" (Opus planifica, Sonnet ejecuta). Abre una sesión nueva. Para que Opus orqueste subagentes: agentcity models on --team',
+  modePlan: 'opusplan (Opus planifica, Sonnet ejecuta)',
+  modeTeam: 'equipo (Opus orquesta subagentes Sonnet/Haiku)',
   budgetSet: 'Presupuesto por sesión: {0} tokens. Al llegar, AgentCity frena al agente y le pide que resuma. Las sesiones ya abiertas cuentan desde ahora.',
   budgetOff: 'Presupuesto eliminado: las sesiones no tienen límite de tokens.',
   budgetStatus: 'Presupuesto por sesión: {0} tokens',

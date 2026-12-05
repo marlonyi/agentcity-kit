@@ -1,8 +1,11 @@
 # AgentCity
 
 **Enfoque (diciembre 2026):** que tus agentes de Claude Code gasten menos tokens. AgentCity reparte cada
-tarea al modelo justo (Opus orquesta, Sonnet ejecuta, Haiku lee) y muestra en vivo qué hace cada agente
-y cuántos tokens gasta.
+tarea al modelo justo y muestra en vivo qué hace cada agente y cuántos tokens gasta.
+
+**Medido (dic. 2026):** `opusplan` (Opus planifica, Sonnet ejecuta) costó un 36 % menos que solo Opus con el
+mismo resultado; el equipo con Opus orquestando subagentes costó igual o más (+54 % en una tarea mediana),
+porque cada subagente arranca con 30-45k tokens. Por eso `models on` usa `opusplan` y el equipo es `--team`.
 
 **Regla de enfoque:** toda función nueva debe **ahorrar tokens o hacerlos visibles**. Si no, no se hace
 ahora. Las piezas existentes que no cumplen esto (pueblo retro, integraciones con otras IAs, equipo,
@@ -89,4 +92,4 @@ pnpm build
 
 Fases 0 a 4 completas. La ciudad 3D se reemplazó por el pueblo retro (`world-retro`).
 La memoria solo acepta lecciones de agentes con una ejecución de tests aprobada registrada
-por el engine, y `agentcity models on` reparte el trabajo: Opus orquesta, Sonnet trabaja, Haiku lee.
+por el engine, y `agentcity models on` configura `opusplan` (Opus planifica, Sonnet ejecuta); `--team` activa subagentes.

@@ -40,3 +40,30 @@ describe('model team', () => {
     expect(out.hookSpecificOutput.additionalContext).toContain('agentcity-trabajador');
   });
 });
+
+describe('plan mode (opusplan)', () => {
+  it('sets opusplan, remembers the previous model and restores it', async () => {
+    const { enablePlanMode, disablePlanMode, planModeEnabled } = await import('../src/models.js');
+    const fsm = await import('node:fs'); const osm = await import('node:os'); const pm = await import('node:path');
+    const dir = fsm.mkdtempSync(pm.join(osm.tmpdir(), 'ac-plan-'));
+    const settings = pm.join(dir, 'claude', 'settings.json');
+    const home = pm.join(dir, 'ac');
+    fsm.mkdirSync(pm.dirname(settings), { recursive: true });
+    fsm.writeFileSync(settings, JSON.stringify({ model: 'sonnet', hooks: { x: 1 } }));
+    expect(enablePlanMode(settings, home)).toEqual({ previous: 'sonnet' });
+    enablePlanMode(settings, home); // twice: still remembers sonnet
+    expect(JSON.parse(fsm.readFileSync(settings, 'utf8'))).toEqual({ model: 'opusplan', hooks: { x: 1 } });
+    expect(planModeEnabled(home)).toBe(true);
+    expect(disablePlanMode(settings, home)).toBe(true);
+    expect(JSON.parse(fsm.readFileSync(settings, 'utf8'))).toEqual({ model: 'sonnet', hooks: { x: 1 } });
+    expect(planModeEnabled(home)).toBe(false);
+    // no previous model: the key is removed; a model the user chose later is left alone
+    fsm.writeFileSync(settings, '{}');
+    enablePlanMode(settings, home); disablePlanMode(settings, home);
+    expect(JSON.parse(fsm.readFileSync(settings, 'utf8'))).toEqual({});
+    enablePlanMode(settings, home);
+    fsm.writeFileSync(settings, JSON.stringify({ model: 'haiku' }));
+    disablePlanMode(settings, home);
+    expect(JSON.parse(fsm.readFileSync(settings, 'utf8'))).toEqual({ model: 'haiku' });
+  });
+});

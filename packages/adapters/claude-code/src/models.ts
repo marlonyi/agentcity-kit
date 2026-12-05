@@ -93,3 +93,52 @@ export function uninstallModelTeam(claudeDir: string, home = agentcityHome()): s
   fs.rmSync(path.join(home, FLAG_FILE), { force: true });
   return removed;
 }
+
+/* ------------------------------------------------------------------ plan mode (default since the cost tests) */
+
+/**
+ * Default of `agentcity models on`: Claude Code's own "opusplan" model (Opus while planning, Sonnet while
+ * executing). Measured on this repo it cost 36 % less than Opus alone with the same result, while the orchestrated
+ * team cost the same or more (each subagent starts with ~30-45k tokens of its own). The team stays as --team.
+ */
+export const PLAN_MODEL = 'opusplan';
+const PLAN_FILE = 'model-plan.json';
+
+type PlanState = { previous: string | null };
+const readJson = (p: string): Record<string, unknown> => {
+  try { const v = JSON.parse(fs.readFileSync(p, 'utf8')) as unknown; return v && typeof v === 'object' ? v as Record<string, unknown> : {}; } catch { return {}; }
+};
+
+export function planModeEnabled(home = agentcityHome()): boolean {
+  try { return fs.existsSync(path.join(home, PLAN_FILE)); } catch { return false; }
+}
+
+/** Sets "model": "opusplan" in Claude Code's settings.json, remembering the previous value for disablePlanMode. */
+export function enablePlanMode(settingsPath: string, home = agentcityHome()): { previous: string | null } {
+  const settings = readJson(settingsPath);
+  const state = path.join(home, PLAN_FILE);
+  // keep the value from before the first enable (enabling twice must not remember "opusplan" as the previous one)
+  const previous = fs.existsSync(state)
+    ? ((readJson(state) as PlanState).previous ?? null)
+    : (typeof settings.model === 'string' ? settings.model : null);
+  fs.mkdirSync(home, { recursive: true });
+  fs.writeFileSync(state, JSON.stringify({ previous } satisfies PlanState) + '\n');
+  fs.mkdirSync(path.dirname(settingsPath), { recursive: true });
+  fs.writeFileSync(settingsPath, JSON.stringify({ ...settings, model: PLAN_MODEL }, null, 2) + '\n');
+  return { previous };
+}
+
+/** Restores the model the user had, only if settings still say "opusplan" (a later choice of theirs wins). */
+export function disablePlanMode(settingsPath: string, home = agentcityHome()): boolean {
+  const state = path.join(home, PLAN_FILE);
+  if (!fs.existsSync(state)) return false;
+  const { previous = null } = readJson(state) as PlanState;
+  const settings = readJson(settingsPath);
+  if (settings.model === PLAN_MODEL) {
+    const next = { ...settings };
+    if (previous) next.model = previous; else delete next.model;
+    fs.writeFileSync(settingsPath, JSON.stringify(next, null, 2) + '\n');
+  }
+  fs.rmSync(state, { force: true });
+  return true;
+}
