@@ -18,6 +18,7 @@ import { createLessonRoutes } from './lessons.js';
 import { sealEvidence, verifyFromEvents } from './verify.js';
 import { ARCHIVED, createLearner } from './learning.js';
 import { createUsageReader, safeTranscriptPath } from './usage.js';
+import { createLoopGuard } from './loops.js';
 import { createIntegrations, type IntegrationDeps } from './integrations/index.js';
 import { startMobileApprovals, type MobileHandle, type MobileOptions } from './mobile.js';
 import { startSlackApprovals, validateSlackOptions, type SlackApprovals, type SlackApprovalsOptions, type SlackDeps } from './slack.js';
@@ -281,6 +282,7 @@ async function startLocked(
     try {
       if (!store.addEvent(ev)) return ev; // duplicate id: already known
       learner.onEvent(ev); // scoring, proposals, transcripts (never throws)
+      loopGuard.onEvent(ev);
       audit.append(ev);
       recent.push(ev);
       if (recent.length > RECENT) recent.splice(0, recent.length - RECENT);
@@ -425,6 +427,8 @@ async function startLocked(
     }
     const node = prunedMatch(ev);
     if (node) return finish('deny', newId(), `pruned: ${node.label}`, 'agentcity');
+    const loop = loopGuard.check(ev);
+    if (loop) return finish('deny', newId(), loop, 'agentcity', 'loop-guard');
     const evaluated = evaluatePolicies(ev);
     const policyId = evaluated.policyId;
     // Protocol 0.4: an explicit approval request turns a policy 'allow' into 'ask'; 'deny' still denies.
@@ -516,6 +520,8 @@ async function startLocked(
   };
 
   const lessonRoutes = createLessonRoutes({ store, emit: (ev) => void ingest(ev) });
+  // AGENTCITY_LOOP_GUARD=0 turns the loop guard off
+  const loopGuard = process.env.AGENTCITY_LOOP_GUARD === '0' ? { onEvent: () => {}, check: () => undefined } : createLoopGuard();
   const learner = createLearner({ home, store, emit: (ev) => void ingest(ev) });
   const runMaintenance = () => { try { learner.maintain(); } catch { /* best effort */ } };
   runMaintenance();
