@@ -19,7 +19,7 @@ import { sealEvidence, verifyFromEvents } from './verify.js';
 import { ARCHIVED, createLearner } from './learning.js';
 import { createUsageReader, safeTranscriptPath } from './usage.js';
 import { createLoopGuard } from './loops.js';
-import { budgetDenial, readBudget } from './budget.js';
+import { budgetDenial, createBudgetMeter, readBudgetConfig } from './budget.js';
 import { createIntegrations, type IntegrationDeps } from './integrations/index.js';
 import { startMobileApprovals, type MobileHandle, type MobileOptions } from './mobile.js';
 import { startSlackApprovals, validateSlackOptions, type SlackApprovals, type SlackApprovalsOptions, type SlackDeps } from './slack.js';
@@ -232,6 +232,7 @@ async function startLocked(
 
   // Live token usage per agent/model (protocol 0.6): recomputed at most every USAGE_THROTTLE_MS per session.
   const usageReader = createUsageReader();
+  const budgetMeter = createBudgetMeter();
   const transcriptOf = new Map<string, string>();
   const usageTimers = new Map<string, NodeJS.Timeout>();
   const USAGE_THROTTLE_MS = 1500;
@@ -241,9 +242,12 @@ async function startLocked(
     const s = sessions.get(sessionId);
     if (!tp || !s) return;
     const usage = usageReader.session(tp);
-    const budget = readBudget(home);
-    if (usage && budget) usage.budget = budget;
-    if (!usage || (usage.total === s.usage?.total && usage.budget === s.usage?.budget)) return;
+    const b = readBudgetConfig(home);
+    if (usage && b) {
+      usage.budget = b.sessionTokens;
+      usage.budgetUsed = budgetMeter.used(s.id, s.startedAt, usage.total, b);
+    }
+    if (!usage || (usage.total === s.usage?.total && usage.budget === s.usage?.budget && usage.budgetUsed === s.usage?.budgetUsed)) return;
     s.usage = usage;
     publishSession(s);
   };
@@ -430,9 +434,10 @@ async function startLocked(
     }
     const node = prunedMatch(ev);
     if (node) return finish('deny', newId(), `pruned: ${node.label}`, 'agentcity');
-    const budget = readBudget(home);
-    const used = sessions.get(ev.session.id)?.usage?.total ?? 0;
-    if (budget && used >= budget) return finish('deny', newId(), budgetDenial(used, budget), 'agentcity', 'budget');
+    const b = readBudgetConfig(home);
+    const sess = sessions.get(ev.session.id);
+    const used = b && sess?.usage ? budgetMeter.used(sess.id, sess.startedAt, sess.usage.total, b) : 0;
+    if (b && used >= b.sessionTokens) return finish('deny', newId(), budgetDenial(used, b.sessionTokens), 'agentcity', 'budget');
     const loop = loopGuard.check(ev);
     if (loop) return finish('deny', newId(), loop, 'agentcity', 'loop-guard');
     const evaluated = evaluatePolicies(ev);

@@ -32,6 +32,7 @@
     "@agentcity/adapter-cursor": "workspace:*",
     "@agentcity/adapter-gemini": "workspace:*",
     "@agentcity/engine": "workspace:*",
+    "@agentcity/ui-2d": "workspace:*",
     "@agentcity/mcp-server": "workspace:*",
     "@agentcity/spec": "workspace:*",
     "uqr": "0.1.3"

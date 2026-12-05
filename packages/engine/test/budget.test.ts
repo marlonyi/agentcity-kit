@@ -23,3 +23,16 @@ describe('token budget', () => {
     expect(budgetDenial(510_000, 500_000)).toMatch(/510,000 of 500,000.*agentcity budget/);
   });
 });
+
+describe('budget meter', () => {
+  it('new sessions count everything; sessions open before the budget count from when it was set', async () => {
+    const { createBudgetMeter } = await import('../src/budget.js');
+    const m = createBudgetMeter();
+    const b = { sessionTokens: 50_000, setAt: '2026-12-05T10:00:00Z' };
+    expect(m.used('new', '2026-12-05T10:05:00Z', 40_000, b)).toBe(40_000);
+    expect(m.used('old', '2026-12-05T09:00:00Z', 1_000_000, b)).toBe(0);
+    expect(m.used('old', '2026-12-05T09:00:00Z', 1_030_000, b)).toBe(30_000);
+    // a new budget restarts the count
+    expect(m.used('old', '2026-12-05T09:00:00Z', 1_030_000, { ...b, setAt: '2026-12-05T11:00:00Z' })).toBe(0);
+  });
+});

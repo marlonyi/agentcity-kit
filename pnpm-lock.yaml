@@ -199,6 +199,9 @@ importers:
       '@agentcity/spec':
         specifier: workspace:*
         version: link:../spec
+      '@agentcity/ui-2d':
+        specifier: workspace:*
+        version: link:../ui-2d
       uqr:
         specifier: 0.1.3
         version: 0.1.3

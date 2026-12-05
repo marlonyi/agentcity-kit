@@ -99,7 +99,7 @@ export function AgentList() {
     <section className="ac-panel" aria-labelledby="ac-agents-h">
       <div className="ac-row ac-panel-head"><h2 id="ac-agents-h">{tr('agents.title')}</h2><span className="ac-pill">{agents.length}</span></div>
       {session?.usage ? <p className="ac-muted" data-testid="usage-total">Σ {formatTokens(session.usage.total)} tokens · {tierSummary(session.usage)}
-        {session.usage.budget ? ` · ${tr('budget.line', { pct: Math.round((session.usage.total / session.usage.budget) * 100), budget: formatTokens(session.usage.budget) })}` : ''}</p> : null}
+        {session.usage.budget ? ` · ${tr('budget.line', { pct: Math.round(((session.usage.budgetUsed ?? session.usage.total) / session.usage.budget) * 100), budget: formatTokens(session.usage.budget) })}` : ''}</p> : null}
       {agents.length === 0 ? <p className="ac-muted ac-empty">{tr('agents.empty')}</p> : (
         <ul className="ac-list">
           {agents.map((a) => {

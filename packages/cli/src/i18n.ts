@@ -12,6 +12,8 @@ Commands:
   team add <link> | list | rm <name>   follow teammates' agents in your city (team city)
   slack setup --channel C… --approver U… | status | off   approve or deny from Slack (Socket Mode)
   models on | off | status   model team in Claude Code: Opus orchestrates, Sonnet works, Haiku reads
+  budget <tokens> | off | status   token budget per session (e.g. 500k); the agent stops when it is reached
+  tui [--demo]              live view in this terminal: agents, models, tokens and savings
   spec check <events.jsonl|-> | spec schema   check that a tool emits valid AgentCity events (open standard)
   pack search [q] | install <id|file|https-url> [--yes] | list | remove <id>   policy and theme packs (marketplace)
   sync join <url> --token <t> | status | leave   connect to your team's self-hosted server (SSO)
@@ -102,7 +104,7 @@ Commands:
   modelsSkipped: 'Left your own file untouched (same name, not AgentCity): {0}',
   modelsOff: 'Model team OFF. Removed: {0}',
   modelsStatus: 'Model team: {0}',
-  budgetSet: 'Budget per session: {0} tokens. At that point AgentCity stops the agent and asks it to summarise.',
+  budgetSet: 'Budget per session: {0} tokens. At that point AgentCity stops the agent and asks it to summarise. Sessions already open count from now.',
   budgetOff: 'Budget removed: sessions have no token limit.',
   budgetStatus: 'Budget per session: {0} tokens',
   budgetNone: 'No budget set. Example: agentcity budget 500k',
@@ -183,6 +185,8 @@ Comandos:
   team add <enlace> | list | rm <nombre>   ve los agentes de tus compañeros en tu ciudad
   slack setup --channel C… --approver U… | status | off   aprueba o deniega desde Slack (Socket Mode)
   models on | off | status   equipo de modelos en Claude Code: Opus orquesta, Sonnet trabaja, Haiku lee
+  budget <tokens> | off | status   presupuesto de tokens por sesión (ej. 500k); el agente se detiene al alcanzarlo
+  tui [--demo]              vista en vivo en esta terminal: agentes, modelos, tokens y ahorro
   spec check <eventos.jsonl|-> | spec schema   comprueba que una herramienta emite eventos AgentCity válidos (estándar abierto)
   pack search [q] | install <id|archivo|url-https> [--yes] | list | remove <id>   paquetes de políticas y temas (marketplace)
   sync join <url> --token <t> | status | leave   conéctate al servidor autohospedado de tu equipo (SSO)
@@ -273,7 +277,7 @@ Comandos:
   modelsSkipped: 'Dejé intacto tu archivo (mismo nombre, no es de AgentCity): {0}',
   modelsOff: 'Equipo de modelos DESACTIVADO. Eliminado: {0}',
   modelsStatus: 'Equipo de modelos: {0}',
-  budgetSet: 'Presupuesto por sesión: {0} tokens. Al llegar, AgentCity frena al agente y le pide que resuma.',
+  budgetSet: 'Presupuesto por sesión: {0} tokens. Al llegar, AgentCity frena al agente y le pide que resuma. Las sesiones ya abiertas cuentan desde ahora.',
   budgetOff: 'Presupuesto eliminado: las sesiones no tienen límite de tokens.',
   budgetStatus: 'Presupuesto por sesión: {0} tokens',
   budgetNone: 'Sin presupuesto. Ejemplo: agentcity budget 500k',

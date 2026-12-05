@@ -54,6 +54,11 @@ export async function run(argv: string[], ctx: Context = createContext()): Promi
     case 'server': return serverCmd(ctx, args);
     case 'models': return modelsCmd(ctx, args);
     case 'budget': return budgetCmd(ctx, args);
+    case 'tui': {
+      const { parseTuiArgs, runTui } = await import('@agentcity/ui-2d/tui');
+      await runTui(parseTuiArgs(args));
+      return 0;
+    }
     case undefined: case 'help':
       ctx.log(ctx.t('usage'));
       return 0;

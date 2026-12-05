@@ -127,6 +127,8 @@ export type SessionUsage = {
   updatedAt: string;
   /** Token budget per session when one is set (agentcity budget); tool calls are denied once total reaches it. */
   budget?: number;
+  /** Tokens counted against the budget (sessions open before it was set count from then). */
+  budgetUsed?: number;
 };
 
 export type ControlCommand = { type: 'pause' } | { type: 'resume' } | { type: 'prune'; nodeId: string };
