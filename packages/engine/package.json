@@ -25,5 +25,22 @@
   },
   "devDependencies": {
     "@types/ws": "^8.5.13"
+  },
+  "description": "AgentCity local engine: event hub, policies, verified memory, token usage, loop guard and budget.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/marlonyi/agentcity-kit.git",
+    "directory": "packages/engine"
+  },
+  "homepage": "https://github.com/marlonyi/agentcity-kit#readme",
+  "bugs": {
+    "url": "https://github.com/marlonyi/agentcity-kit/issues"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

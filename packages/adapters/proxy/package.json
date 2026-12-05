@@ -4,14 +4,42 @@
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
-  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
-  "bin": { "agentcity-proxy": "dist/agentcity-proxy.js" },
-  "files": ["dist"],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "bin": {
+    "agentcity-proxy": "dist/agentcity-proxy.js"
+  },
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "test:contract": "vitest run test/proxy.test.ts"
   },
-  "dependencies": { "@agentcity/spec": "workspace:*" }
+  "dependencies": {
+    "@agentcity/spec": "workspace:*"
+  },
+  "description": "AgentCity proxy compatible with the OpenAI and Anthropic APIs.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/marlonyi/agentcity-kit.git",
+    "directory": "packages/adapters/proxy"
+  },
+  "homepage": "https://github.com/marlonyi/agentcity-kit#readme",
+  "bugs": {
+    "url": "https://github.com/marlonyi/agentcity-kit/issues"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
 }

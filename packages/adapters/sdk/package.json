@@ -6,12 +6,36 @@
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
-  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
-  "files": ["dist"],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run"
   },
-  "dependencies": { "@agentcity/spec": "workspace:*" }
+  "dependencies": {
+    "@agentcity/spec": "workspace:*"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/marlonyi/agentcity-kit.git",
+    "directory": "packages/adapters/sdk"
+  },
+  "homepage": "https://github.com/marlonyi/agentcity-kit#readme",
+  "bugs": {
+    "url": "https://github.com/marlonyi/agentcity-kit/issues"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
 }

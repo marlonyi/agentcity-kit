@@ -28,5 +28,22 @@
   },
   "devDependencies": {
     "zod-to-json-schema": "3.25.2"
+  },
+  "description": "AgentCity event specification: types, zod validation, JSON Schema and conformance tests.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/marlonyi/agentcity-kit.git",
+    "directory": "packages/spec"
+  },
+  "homepage": "https://github.com/marlonyi/agentcity-kit#readme",
+  "bugs": {
+    "url": "https://github.com/marlonyi/agentcity-kit/issues"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

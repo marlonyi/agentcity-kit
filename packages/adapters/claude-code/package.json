@@ -6,15 +6,43 @@
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
-  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
-  "bin": { "agentcity-hook": "dist/agentcity-hook.js" },
-  "files": ["dist"],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "bin": {
+    "agentcity-hook": "dist/agentcity-hook.js"
+  },
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.json && esbuild dist/agentcity-hook.js --bundle --platform=node --format=esm --target=node20 --minify --banner:js=\"import{createRequire as __cr}from'node:module';const require=__cr(import.meta.url);\" --allow-overwrite --outfile=dist/agentcity-hook.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "test:contract": "vitest run test/contract.test.ts"
   },
-  "dependencies": { "@agentcity/spec": "workspace:*" },
-  "devDependencies": { "esbuild": "^0.25.0" }
+  "dependencies": {
+    "@agentcity/spec": "workspace:*"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/marlonyi/agentcity-kit.git",
+    "directory": "packages/adapters/claude-code"
+  },
+  "homepage": "https://github.com/marlonyi/agentcity-kit#readme",
+  "bugs": {
+    "url": "https://github.com/marlonyi/agentcity-kit/issues"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
 }
