@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import type { IntegrationId, IntegrationStatus } from '@agentcity/spec';
-import { exportSessionOtel, getCurrentClient, integrationActive, refreshIntegrations, saveIntegration, selectSelectedSession } from '@agentcity/ui-core';
+import type { IntegrationId, IntegrationStatus } from '@agent-city/spec';
+import { exportSessionOtel, getCurrentClient, integrationActive, refreshIntegrations, saveIntegration, selectSelectedSession } from '@agent-city/ui-core';
 import { useCtx, useSel, useT } from '../context.js';
 import { Icon, type UiIconName } from './icons.js';
 import { AppearancePanel } from './appearance.js';

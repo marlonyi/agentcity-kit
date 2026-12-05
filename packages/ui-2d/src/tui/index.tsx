@@ -2,7 +2,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { render } from 'ink';
-import { connectEngine, createAgentCityStore, detectLang, runDemo, setCurrentClient, type Lang } from '@agentcity/ui-core';
+import { connectEngine, createAgentCityStore, detectLang, runDemo, setCurrentClient, type Lang } from '@agent-city/ui-core';
 import { TuiApp, type TuiTab } from './app.js';
 
 export { TuiApp, TABS, type TuiProps, type TuiTab } from './app.js';

@@ -1,4 +1,4 @@
-// Installs @agentcity/cli the way a user would (from packed tarballs, in an empty folder) and checks
+// Installs @agent-city/cli the way a user would (from packed tarballs, in an empty folder) and checks
 // that `agentcity start` serves /health and the web UI, and that `agentcity status` talks to it.
 // Run after `pnpm build`. Never calls a bare `npx agentcity`: that name on npm belongs to another project.
 import { execFileSync, spawn } from 'node:child_process';
@@ -16,7 +16,7 @@ const repo = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const win = process.platform === 'win32';
 const run = (cmd, args, cwd) => execFileSync(cmd, args, { cwd, stdio: 'pipe', shell: win, encoding: 'utf8' });
 
-// Map workspace package names to folders, then collect @agentcity/cli's runtime dependency closure.
+// Map workspace package names to folders, then collect @agent-city/cli's runtime dependency closure.
 const dirs = new Map();
 for (const group of ['packages', 'packages/adapters']) {
   for (const d of fs.readdirSync(path.join(repo, group))) {
@@ -31,7 +31,7 @@ const visit = (name) => {
   const pj = JSON.parse(fs.readFileSync(path.join(dirs.get(name), 'package.json'), 'utf8'));
   for (const dep of Object.keys(pj.dependencies ?? {})) visit(dep);
 };
-visit('@agentcity/cli');
+visit('@agent-city/cli');
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'agentcity-smoke-'));
 const tgz = path.join(tmp, 'tgz');

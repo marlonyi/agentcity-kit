@@ -7,8 +7,8 @@ WORKDIR /repo
 RUN corepack enable
 COPY . .
 RUN pnpm install --frozen-lockfile \
- && pnpm --filter "@agentcity/server..." build \
- && pnpm --filter @agentcity/server deploy --prod --legacy /out
+ && pnpm --filter "@agent-city/server..." build \
+ && pnpm --filter @agent-city/server deploy --prod --legacy /out
 
 FROM node:22-slim
 ENV NODE_ENV=production \

@@ -1,4 +1,4 @@
-import { engineUrl, type IntegrationId, type IntegrationStatus } from '@agentcity/spec';
+import { engineUrl, type IntegrationId, type IntegrationStatus } from '@agent-city/spec';
 import { withEngine, type Flags } from './commands.js';
 import type { Context } from './context.js';
 import type { Key } from './i18n.js';

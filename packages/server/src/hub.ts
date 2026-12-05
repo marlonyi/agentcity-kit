@@ -1,6 +1,6 @@
 import type http from 'node:http';
-import { parseEvent, type AgentEvent } from '@agentcity/spec';
-import { toTeamEvent } from '@agentcity/engine';
+import { parseEvent, type AgentEvent } from '@agent-city/spec';
+import { toTeamEvent } from '@agent-city/engine';
 
 /**
  * In-memory team hub. Engines POST their (already reduced) events; the hub reduces them AGAIN, tags them

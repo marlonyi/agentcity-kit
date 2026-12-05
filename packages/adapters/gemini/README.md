@@ -1,4 +1,4 @@
-# @agentcity/adapter-gemini
+# @agent-city/adapter-gemini
 
 Conecta Gemini CLI (Google) con AgentCity mediante hooks y registra el servidor MCP de AgentCity.
 
@@ -34,4 +34,4 @@ command: "agentcity-gemini-hook <Evento>", timeout }] }` (timeout en ms; BeforeT
 
 ## Pruebas
 
-`pnpm --filter @agentcity/adapter-gemini test` y `test:contract`.
+`pnpm --filter @agent-city/adapter-gemini test` y `test:contract`.

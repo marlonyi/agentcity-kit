@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Checkpoint } from '@agentcity/spec';
+import type { Checkpoint } from '@agent-city/spec';
 import {
   checkpointLabel, filesAffectedByRewind, forkSession, refreshCheckpoints, refreshFiles, rewindSession, selectAllSelectedEvents,
-} from '@agentcity/ui-core';
+} from '@agent-city/ui-core';
 import { useActions, useCtx, useSel, useT } from '../context.js';
 import { Icon } from './icons.js';
 

@@ -1,6 +1,6 @@
 /** `agentcity-diff:` documents: before/after content of a file an agent changed, from GET /sessions/:id/files. */
 import * as vscode from 'vscode';
-import type { FileChange } from '@agentcity/spec';
+import type { FileChange } from '@agent-city/spec';
 import { t } from './i18n.js';
 
 export const DIFF_SCHEME = 'agentcity-diff';

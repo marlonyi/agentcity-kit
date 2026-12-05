@@ -218,9 +218,9 @@ La especificación de eventos es un estándar abierto (MIT): cualquier herramien
 nuestro código.
 
 - **JSON Schema** (2019-09), generado desde la fuente de verdad (`packages/spec/src/schema.ts`):
-  `packages/spec/schema/agent-event.schema.json`, publicado como `@agentcity/spec/schema.json`, con
+  `packages/spec/schema/agent-event.schema.json`, publicado como `@agent-city/spec/schema.json`, con
   `$id: urn:agentcity:schema:agent-event:<versión>`. Un test falla si el archivo y los tipos dejan de coincidir;
-  se regenera con `pnpm --filter @agentcity/spec schema`.
+  se regenera con `pnpm --filter @agent-city/spec schema`.
 - **Kit de conformidad**: graba lo que emite tu herramienta (JSON Lines, un evento por línea, o un array JSON) y compruébalo:
 
 ```bash
@@ -241,14 +241,14 @@ agentcity spec schema                  # imprime el JSON Schema
 | `end-without-start` | aviso | cada `step.end` tiene su `step.start` |
 
 Ejemplos de referencia: `packages/spec/conformance/valid/` y `packages/spec/conformance/invalid/`. Desde código:
-`checkEventStream(texto)` o `checkEvents(eventos)` de `@agentcity/spec`.
+`checkEventStream(texto)` o `checkEvents(eventos)` de `@agent-city/spec`.
 
 Nota: los patrones con `\p{L}` (por ejemplo el `handle` de `peer`) necesitan un validador con soporte de Unicode
 (`u` en ECMAScript).
 
 ## Servidor de equipo
 
-API del servidor autohospedado (`@agentcity/server`), con versión propia `SERVER_PROTOCOL = '0.1'`:
+API del servidor autohospedado (`@agent-city/server`), con versión propia `SERVER_PROTOCOL = '0.1'`:
 
 | Ruta | Autenticación | Qué hace |
 |---|---|---|

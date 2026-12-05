@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { STEP_CATEGORIES, type StepCategory } from '@agentcity/spec';
+import { STEP_CATEGORIES, type StepCategory } from '@agent-city/spec';
 import {
   CATEGORY_TEXT_COLORS, checkpointsByEvent, filterTimeline, groupTimeline, narrate, selectAgents, selectSelectedSession, selectTimeline,
   type TimelineEntry, type TimelineFilter, type TimelineStatus,
-} from '@agentcity/ui-core';
+} from '@agent-city/ui-core';
 import { useSel, useT } from '../context.js';
 import { Avatar, moodOf } from './avatar.js';
 import { CategoryIcon, Icon, type UiIconName } from './icons.js';

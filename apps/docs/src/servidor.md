@@ -39,7 +39,7 @@ no va a tu auditoría y no pasa por tus políticas.
 | `AGENTCITY_SERVER_DATA` | — | carpeta de datos (`/data` en Docker) |
 | `AGENTCITY_SERVER_PORT` / `_HOST` | — | `8443` / automático |
 
-Sin Docker: `npm install -g @agentcity/server` y `agentcity-server` (o `agentcity server start`) con las mismas variables.
+Sin Docker: `npm install -g @agent-city/server` y `agentcity-server` (o `agentcity server start`) con las mismas variables.
 
 ## Unirse desde un PC
 

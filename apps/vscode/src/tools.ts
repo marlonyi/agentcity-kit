@@ -1,7 +1,7 @@
 /** Language Model Tools for Copilot / VS Code chat agents. See https://code.visualstudio.com/api/extension-guides/ai/tools */
 import * as vscode from 'vscode';
 import { randomUUID } from 'node:crypto';
-import type { AgentEvent, Lesson, PreToolResponse, StepCategory } from '@agentcity/spec';
+import type { AgentEvent, Lesson, PreToolResponse, StepCategory } from '@agent-city/spec';
 import type { EngineClient } from './engineClient.js';
 import { t } from './i18n.js';
 

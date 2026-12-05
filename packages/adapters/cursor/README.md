@@ -1,4 +1,4 @@
-# @agentcity/adapter-cursor
+# @agent-city/adapter-cursor
 
 Conecta Cursor con AgentCity mediante hooks y registra el servidor MCP de AgentCity.
 

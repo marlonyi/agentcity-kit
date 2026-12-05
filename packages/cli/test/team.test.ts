@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { startEngine } from '@agentcity/engine';
-import type { Lesson } from '@agentcity/spec';
+import { startEngine } from '@agent-city/engine';
+import type { Lesson } from '@agent-city/spec';
 import { TEAM_FILE, createContext, parseTeamLesson, run, type Context } from '../src/index.js';
 
 type Dev = { engine: Awaited<ReturnType<typeof startEngine>>; ctx: Context; out: string[]; answer: { yes: boolean }; asked: string[] };

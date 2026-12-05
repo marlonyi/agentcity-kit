@@ -1,4 +1,4 @@
-import type { AgentEvent } from '@agentcity/spec';
+import type { AgentEvent } from '@agent-city/spec';
 
 /**
  * Real verification of lessons (principle 5). An agent saying `verified: true` is not enough: the engine looks in the

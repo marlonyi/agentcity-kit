@@ -1,4 +1,4 @@
-import { CATEGORY_TEXT_COLORS, mainAgentId, selectAgents, selectCityOverview, selectSelectedSession, type ViewMode, sessionLabel, agentDisplayId } from '@agentcity/ui-core';
+import { CATEGORY_TEXT_COLORS, mainAgentId, selectAgents, selectCityOverview, selectSelectedSession, type ViewMode, sessionLabel, agentDisplayId } from '@agent-city/ui-core';
 import { useCtx, useSel, useT } from '../context.js';
 import { Avatar, moodOf } from './avatar.js';
 import { CategoryIcon, Icon, ToolIcon } from './icons.js';

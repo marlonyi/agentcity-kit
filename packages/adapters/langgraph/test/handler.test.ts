@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseEvent, type AgentEvent } from '@agentcity/spec';
+import { parseEvent, type AgentEvent } from '@agent-city/spec';
 import { AgentCityApprovalDeniedError, createLangGraphHandler, estimateLlmCost } from '../src/index.js';
 
 function fakeEngine(decision: 'allow' | 'deny' = 'allow', up = true, cut = false) {

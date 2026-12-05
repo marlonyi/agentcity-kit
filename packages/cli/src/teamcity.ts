@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { engineUrl } from '@agentcity/spec';
-import { isValidHandle, parseInvite, type PeerStatus, type TeamPeer } from '@agentcity/engine';
+import { engineUrl } from '@agent-city/spec';
+import { isValidHandle, parseInvite, type PeerStatus, type TeamPeer } from '@agent-city/engine';
 import type { Context } from './context.js';
 
 /** Team city settings in ~/.agentcity/config.json (`team.peers`). The file holds invite tokens: owner-only. */

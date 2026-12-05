@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { startEngine } from '@agentcity/engine';
-import { createEvent, type Lesson } from '@agentcity/spec';
+import { startEngine } from '@agent-city/engine';
+import { createEvent, type Lesson } from '@agent-city/spec';
 import { createContext, run, type Context } from '../src/index.js';
 
 let root: string;

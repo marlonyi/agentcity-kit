@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createEvent, type AgentEvent } from '@agentcity/spec';
+import { createEvent, type AgentEvent } from '@agent-city/spec';
 import { applyPlan, planRewind, sessionCardMarkdown, startEngine, type EngineHandle } from '../src/index.js';
 
 let home: string;

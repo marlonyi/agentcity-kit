@@ -1,4 +1,4 @@
-import type { AgentEvent, PendingApproval, PlanNode, SessionSummary } from '@agentcity/spec';
+import type { AgentEvent, PendingApproval, PlanNode, SessionSummary } from '@agent-city/spec';
 import type { AgentCityState } from './state.js';
 import { deriveAgents, derivePlan, deriveTimeline, planTree, type AgentView, type PlanTreeNode, type TimelineEntry } from './derive.js';
 

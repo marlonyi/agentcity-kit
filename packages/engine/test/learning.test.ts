@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { createEvent, type AgentEvent, type Lesson } from '@agentcity/spec';
+import { createEvent, type AgentEvent, type Lesson } from '@agent-city/spec';
 import { createStore } from '../src/store.js';
 import { ARCHIVED, FAILS_TO_PENALISE, createLearner, safeTranscriptPath, transcriptTokens } from '../src/learning.js';
 

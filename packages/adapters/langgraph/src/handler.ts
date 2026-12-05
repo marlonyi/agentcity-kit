@@ -1,5 +1,5 @@
-import { createAgentCity, type AgentCity, type AgentCityOptions } from '@agentcity/sdk';
-import { categorize, newId, type PlanNode, type StepCategory } from '@agentcity/spec';
+import { createAgentCity, type AgentCity, type AgentCityOptions } from '@agent-city/sdk';
+import { categorize, newId, type PlanNode, type StepCategory } from '@agent-city/spec';
 
 /** Price per 1M tokens (USD). */
 export type ModelPrice = { inputPer1M: number; outputPer1M: number };

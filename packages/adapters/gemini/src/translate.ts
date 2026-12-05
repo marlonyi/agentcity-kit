@@ -1,4 +1,4 @@
-import { categorize, createEvent, type AgentEvent, type StepCategory } from '@agentcity/spec';
+import { categorize, createEvent, type AgentEvent, type StepCategory } from '@agent-city/spec';
 
 /** Raw stdin payload of a Gemini CLI command hook (https://geminicli.com/docs/hooks/reference). */
 export type GeminiHookInput = Record<string, unknown>;

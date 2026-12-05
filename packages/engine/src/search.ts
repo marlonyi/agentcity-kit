@@ -1,4 +1,4 @@
-import type { Lesson } from '@agentcity/spec';
+import type { Lesson } from '@agent-city/spec';
 
 /**
  * Lesson search by words, not by exact phrase: "arreglar el redondeo de precios" finds a lesson that mentions

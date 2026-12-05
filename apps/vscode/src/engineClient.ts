@@ -6,7 +6,7 @@ import WebSocket from 'ws';
 import type {
   ApprovalDecision, ControlCommand, FileChange, HealthResponse, Lesson, PendingApproval, PreToolRequest, PreToolResponse,
   ServerMessage, SessionSummary, AgentEvent,
-} from '@agentcity/spec';
+} from '@agent-city/spec';
 
 export const HOST = '127.0.0.1';
 export const RECONNECT_MS = 3000;

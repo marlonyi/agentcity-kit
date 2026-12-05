@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import type { Lesson } from '@agentcity/spec';
+import type { Lesson } from '@agent-city/spec';
 import {
   createAgentCityStore, deleteLesson, demoLessons, editDraftToPatch, editLesson, lessonToEditDraft, refreshLessons, runDemo,
   connectEngine, type EngineClient,

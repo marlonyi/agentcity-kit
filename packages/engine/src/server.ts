@@ -6,7 +6,7 @@ import {
   APPROVAL_TIMEOUT_MS, DEFAULT_HOST, PROTOCOL_VERSION, DEFAULT_PORT, SPEC_VERSION, createEvent, newId, parseEvent, redactDeep,
   type AgentEvent, type ApprovalDecision, type ClientMessage, type ControlCommand, type HealthResponse, type Lesson,
   type LessonInput, type PendingApproval, type PlanNode, type PreToolResponse, type ServerMessage, type SessionSummary,
-} from '@agentcity/spec';
+} from '@agent-city/spec';
 import { agentcityHome } from './paths.js';
 import { createPolicyEngine, isPolicyArray, loadPolicies, savePolicies } from './policies.js';
 import { loadPacks, type LoadedPacks } from './packs.js';

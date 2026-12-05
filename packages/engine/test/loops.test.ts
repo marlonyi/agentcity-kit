@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createEvent, type AgentEvent } from '@agentcity/spec';
+import { createEvent, type AgentEvent } from '@agent-city/spec';
 import { FAIL_LIMIT, READ_LIMIT, WINDOW_MS, createLoopGuard } from '../src/loops.js';
 
 const ev = (kind: string, action: string, category: string, target: string, status?: string, agent = 'main'): AgentEvent =>

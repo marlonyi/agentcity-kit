@@ -1,5 +1,5 @@
 {
-  "name": "@agentcity/spec",
+  "name": "@agent-city/spec",
   "version": "0.1.0",
   "type": "module",
   "main": "dist/index.js",

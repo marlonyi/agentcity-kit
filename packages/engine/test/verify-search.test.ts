@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createEvent, type AgentEvent, type Lesson } from '@agentcity/spec';
+import { createEvent, type AgentEvent, type Lesson } from '@agent-city/spec';
 import { isTestCommand, verifyFromEvents } from '../src/verify.js';
 import { rankLessons, terms } from '../src/search.js';
 

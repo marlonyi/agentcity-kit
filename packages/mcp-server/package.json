@@ -1,5 +1,5 @@
 {
-  "name": "@agentcity/mcp-server",
+  "name": "@agent-city/mcp-server",
   "version": "0.1.0",
   "description": "AgentCity MCP server (stdio): shared verified memory, approvals and step reporting for any MCP client",
   "license": "MIT",
@@ -24,7 +24,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@agentcity/spec": "workspace:*",
+    "@agent-city/spec": "workspace:*",
     "@modelcontextprotocol/sdk": "^1.12.0",
     "zod": "^3.24.0"
   },

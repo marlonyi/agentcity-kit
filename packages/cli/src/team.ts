@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
-import { redactDeep, type Lesson } from '@agentcity/spec';
+import { redactDeep, type Lesson } from '@agent-city/spec';
 
 /**
  * Team memory without a cloud: verified lessons a person chooses to share are written to

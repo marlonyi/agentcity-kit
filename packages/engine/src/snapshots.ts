@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { openSqliteFile, type Db } from './sqlite.js';
-import { isSecretPath, redactSecrets, type AgentEvent, type Checkpoint, type FileChange } from '@agentcity/spec';
+import { isSecretPath, redactSecrets, type AgentEvent, type Checkpoint, type FileChange } from '@agent-city/spec';
 
 /** Max bytes captured per snapshot (principle 6: capture must stay fast). */
 export const MAX_SNAPSHOT_BYTES = 512 * 1024;

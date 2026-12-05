@@ -1,4 +1,4 @@
-import { categorize, createEvent, type AgentEvent, type StepCategory } from '@agentcity/spec';
+import { categorize, createEvent, type AgentEvent, type StepCategory } from '@agent-city/spec';
 
 /** Raw stdin payload of a Codex CLI command hook (https://developers.openai.com/codex/hooks). */
 export type CodexHookInput = Record<string, unknown>;

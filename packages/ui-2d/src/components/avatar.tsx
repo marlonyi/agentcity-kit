@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { CATEGORY_COLORS, toolColor, type AgentActivity } from '@agentcity/ui-core';
+import { CATEGORY_COLORS, toolColor, type AgentActivity } from '@agent-city/ui-core';
 
 export type AvatarMood = 'idle' | 'working' | 'waiting' | 'blocked' | 'done' | 'error';
 

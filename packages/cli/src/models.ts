@@ -1,7 +1,7 @@
 import path from 'node:path';
 import {
   PLAN_MODEL, disablePlanMode, enablePlanMode, installModelTeam, modelTeamEnabled, planModeEnabled, uninstallModelTeam,
-} from '@agentcity/adapter-claude-code';
+} from '@agent-city/adapter-claude-code';
 import type { Context } from './context.js';
 
 /**

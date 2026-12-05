@@ -1,10 +1,10 @@
 'use client';
 
-import { RetroWorld } from '@agentcity/world-retro';
+import { RetroWorld } from '@agent-city/world-retro';
 import {
   mainAgentId, selectAgents, selectAllCityAgents, selectCityOverview, selectSelectedSession, selectSessionApprovals, toCityAgents,
-} from '@agentcity/ui-core';
-import { useAgentCity } from '@agentcity/ui-core/react';
+} from '@agent-city/ui-core';
+import { useAgentCity } from '@agent-city/ui-core/react';
 
 /**
  * Renders the retro town from ui-core state only (respects the replay cursor). Focus mode: the selected session,

@@ -1,4 +1,4 @@
-import type { PendingApproval, SessionSummary, StepCategory } from '@agentcity/spec';
+import type { PendingApproval, SessionSummary, StepCategory } from '@agent-city/spec';
 import type { AgentCityState } from './state.js';
 import { deriveAgents, type AgentView } from './derive.js';
 import { selectSessions } from './selectors.js';

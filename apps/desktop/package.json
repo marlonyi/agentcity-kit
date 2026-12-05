@@ -1,5 +1,5 @@
 {
-  "name": "@agentcity/desktop",
+  "name": "@agent-city/desktop",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -22,7 +22,7 @@
     "lint": "eslint ."
   },
   "dependencies": {
-    "@agentcity/spec": "workspace:*"
+    "@agent-city/spec": "workspace:*"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.0.0"

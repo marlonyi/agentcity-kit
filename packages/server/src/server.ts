@@ -1,6 +1,6 @@
 import http from 'node:http';
 import { randomBytes } from 'node:crypto';
-import { closeServer, hardenServer, listenOn, readSmallJson, sendJson, setSafeHeaders } from '@agentcity/engine';
+import { closeServer, hardenServer, listenOn, readSmallJson, sendJson, setSafeHeaders } from '@agent-city/engine';
 import { createOidc, type Oidc, type OidcOptions } from './oidc.js';
 import { ACCOUNT_PAGE } from './page.js';
 import {

@@ -4,7 +4,7 @@ Every integration emits [Agent Activity Protocol](./specification) events to the
 
 ## Claude Code
 
-Package `@agentcity/adapter-claude-code`. `agentcity init` installs it into `~/.claude/settings.json` with an idempotent merge (our entries are identified by `agentcity-hook` in the command).
+Package `@agent-city/adapter-claude-code`. `agentcity init` installs it into `~/.claude/settings.json` with an idempotent merge (our entries are identified by `agentcity-hook` in the command).
 
 - `agentcity-hook PreToolUse` calls `POST /hooks/pre-tool` and answers with `hookSpecificOutput.permissionDecision` (`allow` or `deny`): a policy really blocks.
 - If the engine does not accept the connection within 40 ms, the hook exits 0 silently and Claude Code follows its normal permission flow.
@@ -14,7 +14,7 @@ Mapping: PreToolUse → `step.start`; PostToolUse → `step.end` (+ `plan.update
 
 ## Cursor
 
-Package `@agentcity/adapter-cursor`. It installs:
+Package `@agent-city/adapter-cursor`. It installs:
 
 - `~/.cursor/hooks.json` (`version: 1`) with `agentcity-cursor-hook <event>` for sessionStart, sessionEnd, beforeSubmitPrompt, before/afterShellExecution, before/afterMCPExecution, beforeReadFile, afterFileEdit, subagentStart, subagentStop and stop. User entries are preserved.
 - `~/.cursor/mcp.json` with `mcpServers.agentcity` (stdio, `agentcity-mcp`).
@@ -23,7 +23,7 @@ Permission events go through `/hooks/pre-tool`; a `deny` is answered with `{ "pe
 
 ## OpenAI / Anthropic proxy
 
-Package `@agentcity/proxy`: local proxy on `127.0.0.1:4318` compatible with `/v1/chat/completions` and `/v1/responses` (OpenAI) and `/v1/messages` (Anthropic), with pass-through SSE streaming.
+Package `@agent-city/proxy`: local proxy on `127.0.0.1:4318` compatible with `/v1/chat/completions` and `/v1/responses` (OpenAI) and `/v1/messages` (Anthropic), with pass-through SSE streaming.
 
 ```bash
 agentcity-proxy --port 4318
@@ -35,10 +35,10 @@ Upstreams can be set with `AGENTCITY_OPENAI_UPSTREAM` / `AGENTCITY_ANTHROPIC_UPS
 
 ## SDK for custom agents
 
-Package `@agentcity/sdk`.
+Package `@agent-city/sdk`.
 
 ```ts
-import { createAgentCity } from '@agentcity/sdk';
+import { createAgentCity } from '@agent-city/sdk';
 
 const ac = createAgentCity({ tool: 'my-agent', project: 'demo' });
 ac.sessionStart();
@@ -53,13 +53,13 @@ It also offers `plan`, `handoff`, `metric`, `lesson.recall`, `lesson.write`, `em
 
 ## MCP
 
-`@agentcity/mcp-server` (stdio) works with any MCP client. Tools: `consultar_memoria`, `recordar`, `pedir_aprobacion`, `reportar_paso`, `reportar_plan`. See [Verified memory](./memory).
+`@agent-city/mcp-server` (stdio) works with any MCP client. Tools: `consultar_memoria`, `recordar`, `pedir_aprobacion`, `reportar_paso`, `reportar_plan`. See [Verified memory](./memory).
 
 ```bash
-claude mcp add agentcity -e AGENTCITY_SOURCE=claude-code -- npx -y @agentcity/mcp-server
+claude mcp add agentcity -e AGENTCITY_SOURCE=claude-code -- npx -y @agent-city/mcp-server
 ```
 
-For Cursor, ChatGPT or other clients that launch stdio servers, use `npx -y @agentcity/mcp-server` (or `agentcity-mcp`) and set `AGENTCITY_SOURCE` to the client name. If the client only accepts remote (HTTP) MCP, a local stdio→HTTP bridge is needed for now.
+For Cursor, ChatGPT or other clients that launch stdio servers, use `npx -y @agent-city/mcp-server` (or `agentcity-mcp`) and set `AGENTCITY_SOURCE` to the client name. If the client only accepts remote (HTTP) MCP, a local stdio→HTTP bridge is needed for now.
 
 ## In development
 

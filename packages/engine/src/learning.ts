@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { createEvent, newId, type AgentEvent, type Lesson } from '@agentcity/spec';
+import { createEvent, newId, type AgentEvent, type Lesson } from '@agent-city/spec';
 import type { Store } from './store.js';
 import { isTestRun } from './verify.js';
 import { rankLessons, terms } from './search.js';

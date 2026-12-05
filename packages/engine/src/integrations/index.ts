@@ -11,8 +11,8 @@
  * - OTel: exports a session as OTLP/HTTP JSON, only on explicit request.
  */
 import { execFile } from 'node:child_process';
-import { redactSecrets, type AgentEvent, type IntegrationConfig, type IntegrationId, type PendingApproval } from '@agentcity/spec';
-import { exportOtlp, toOtelSpans } from '@agentcity/sdk';
+import { redactSecrets, type AgentEvent, type IntegrationConfig, type IntegrationId, type PendingApproval } from '@agent-city/spec';
+import { exportOtlp, toOtelSpans } from '@agent-city/sdk';
 import { sessionCardMarkdown } from './card.js';
 import { INTEGRATION_IDS, isIntegrationId, loadIntegrations, saveIntegrations, toStatus, validateTarget } from './config.js';
 

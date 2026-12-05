@@ -22,10 +22,10 @@ Fase 0 (Validar): especificación de eventos v0.1, engine mínimo, adaptador de 
 
 | Paquete | Función |
 |---|---|
-| `@agentcity/spec` | Tipos y validación (zod) de los eventos: fuente de verdad |
-| `@agentcity/engine` | Motor local: HTTP + WebSocket, políticas, memoria (SQLite), repeticiones |
-| `@agentcity/adapter-claude-code`, `@agentcity/adapter-cursor` | Hooks de cada agente |
-| `@agentcity/proxy` | Proxy compatible con las APIs de OpenAI y Anthropic |
-| `@agentcity/sdk` | SDK para agentes propios + exportador OpenTelemetry |
-| `@agentcity/mcp-server` | Herramientas MCP de memoria, aprobación y reporte |
+| `@agent-city/spec` | Tipos y validación (zod) de los eventos: fuente de verdad |
+| `@agent-city/engine` | Motor local: HTTP + WebSocket, políticas, memoria (SQLite), repeticiones |
+| `@agent-city/adapter-claude-code`, `@agent-city/adapter-cursor` | Hooks de cada agente |
+| `@agent-city/proxy` | Proxy compatible con las APIs de OpenAI y Anthropic |
+| `@agent-city/sdk` | SDK para agentes propios + exportador OpenTelemetry |
+| `@agent-city/mcp-server` | Herramientas MCP de memoria, aprobación y reporte |
 | `agentcity` (CLI) | `init`, `start`, `status`, `memory`, `policy`, `approve`/`deny`, `uninstall` |

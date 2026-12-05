@@ -17,7 +17,7 @@ Commands:
   spec check <events.jsonl|-> | spec schema   check that a tool emits valid AgentCity events (open standard)
   pack search [q] | install <id|file|https-url> [--yes] | list | remove <id>   policy and theme packs (marketplace)
   sync join <url> --token <t> | status | leave   connect to your team's self-hosted server (SSO)
-  server start                run the self-hosted team server (@agentcity/server)
+  server start                run the self-hosted team server (@agent-city/server)
   status                    engine health, sessions and pending approvals
   memory list | search <q> | add <text> --evidence <e> [--project p] [--tag t]
   memory share <id> [--dir repo] | pull [--dir repo] [--yes]   team memory through git (.agentcity/team-lessons.jsonl)
@@ -70,7 +70,7 @@ Commands:
   syncConfigured: 'Team server: {0}',
   syncState: 'Connection: {0} · sent {1} · dropped {2} {3}',
   syncOn: 'Team server sync ON: {0}',
-  serverMissing: 'The team server is a separate package: npm install -g @agentcity/server',
+  serverMissing: 'The team server is a separate package: npm install -g @agent-city/server',
   serverConfig: 'Configuration problems: {0} (see the "Team server" docs).',
   serverStarted: 'AgentCity team server on port {0}, public URL {1}',
   serverFailed: 'Could not start the team server: {0}',
@@ -140,7 +140,7 @@ Commands:
   mobileUrl: '  {0}',
   mobileNoLan: 'Phone approvals ON on port {0}, but no local network address was found.',
   mobileWarn: 'Anyone with this link can approve or deny. The token changes on every start. Plain HTTP: use only on networks you trust.',
-  engineMissing: 'Could not load @agentcity/engine: {0}',
+  engineMissing: 'Could not load @agent-city/engine: {0}',
   noBackup: 'No backups found; nothing to restore.',
   restored: 'Restored {0}',
   editedKept: '{0} was edited after init; removed only AgentCity entries and kept your changes',
@@ -194,7 +194,7 @@ Comandos:
   spec check <eventos.jsonl|-> | spec schema   comprueba que una herramienta emite eventos AgentCity válidos (estándar abierto)
   pack search [q] | install <id|archivo|url-https> [--yes] | list | remove <id>   paquetes de políticas y temas (marketplace)
   sync join <url> --token <t> | status | leave   conéctate al servidor autohospedado de tu equipo (SSO)
-  server start                arranca el servidor de equipo autohospedado (@agentcity/server)
+  server start                arranca el servidor de equipo autohospedado (@agent-city/server)
   status                    salud del motor, sesiones y aprobaciones pendientes
   memory list | search <q> | add <texto> --evidence <e> [--project p] [--tag t]
   memory share <id> [--dir repo] | pull [--dir repo] [--yes]   memoria de equipo vía git (.agentcity/team-lessons.jsonl)
@@ -247,7 +247,7 @@ Comandos:
   syncConfigured: 'Servidor de equipo: {0}',
   syncState: 'Conexión: {0} · enviados {1} · descartados {2} {3}',
   syncOn: 'Sincronización con el servidor de equipo ACTIVA: {0}',
-  serverMissing: 'El servidor de equipo es un paquete aparte: npm install -g @agentcity/server',
+  serverMissing: 'El servidor de equipo es un paquete aparte: npm install -g @agent-city/server',
   serverConfig: 'Problemas de configuración: {0} (mira la documentación "Servidor de equipo").',
   serverStarted: 'Servidor de equipo de AgentCity en el puerto {0}, URL pública {1}',
   serverFailed: 'No se pudo arrancar el servidor de equipo: {0}',
@@ -317,7 +317,7 @@ Comandos:
   mobileUrl: '  {0}',
   mobileNoLan: 'Aprobación desde el móvil activa en el puerto {0}, pero no se encontró ninguna dirección de red local.',
   mobileWarn: 'Quien tenga este enlace puede aprobar o denegar. El token cambia en cada arranque. HTTP sin cifrar: úsalo solo en redes de confianza.',
-  engineMissing: 'No se pudo cargar @agentcity/engine: {0}',
+  engineMissing: 'No se pudo cargar @agent-city/engine: {0}',
   noBackup: 'No hay backups; nada que restaurar.',
   restored: 'Restaurado {0}',
   editedKept: '{0} se editó después de init; se quitaron solo las entradas de AgentCity y se conservaron tus cambios',

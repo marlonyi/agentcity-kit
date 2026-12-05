@@ -2,11 +2,11 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import dynamic from 'next/dynamic';
-import { agentCityStore, connectEngine, detectLang, persistAppearance, runDemo, t, type I18nKey } from '@agentcity/ui-core';
-import { useAgentCity } from '@agentcity/ui-core/react';
+import { agentCityStore, connectEngine, detectLang, persistAppearance, runDemo, t, type I18nKey } from '@agent-city/ui-core';
+import { useAgentCity } from '@agent-city/ui-core/react';
 import {
   ControlGrid, ControlRoom, DiffObservatory, Icon, MapView, MemoryPanel, ModeSwitch, ReplayView, SettingsView, type UiIconName,
-} from '@agentcity/ui-2d';
+} from '@agent-city/ui-2d';
 
 type Tab = 'control' | '3d' | 'map' | 'diff' | 'memory' | 'replay' | 'settings';
 const TABS: { id: Tab; key: I18nKey; icon: UiIconName }[] = [

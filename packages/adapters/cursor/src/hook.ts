@@ -1,5 +1,5 @@
 import http from 'node:http';
-import { APPROVAL_TIMEOUT_MS, HOOK_CONNECT_TIMEOUT_MS, engineUrl, type PreToolResponse } from '@agentcity/spec';
+import { APPROVAL_TIMEOUT_MS, HOOK_CONNECT_TIMEOUT_MS, engineUrl, type PreToolResponse } from '@agent-city/spec';
 import { isPermissionEvent, translate, type CursorHookInput } from './translate.js';
 
 export type HookOutput = Record<string, unknown> | null;

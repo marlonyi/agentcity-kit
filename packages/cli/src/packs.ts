@@ -2,15 +2,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { engineUrl } from '@agentcity/spec';
-import { MAX_PACK_BYTES, packsDir, summarizePack, validatePack, type Pack } from '@agentcity/engine';
+import { engineUrl } from '@agent-city/spec';
+import { MAX_PACK_BYTES, packsDir, summarizePack, validatePack, type Pack } from '@agent-city/engine';
 import type { Context } from './context.js';
 import type { Flags } from './commands.js';
 
 /**
  * `agentcity pack`: the marketplace. The official catalog ships inside the CLI (works offline); a pack can
  * also come from a local file or, only when asked explicitly, from an https URL. Every pack is validated and
- * shown before installing; policy packs can only deny or ask (see @agentcity/engine packs.ts).
+ * shown before installing; policy packs can only deny or ask (see @agent-city/engine packs.ts).
  */
 export type CatalogEntry = { id: string; kind: string; name: string; version: string; description: string; file: string; sha256: string };
 

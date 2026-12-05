@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createEvent, type AgentEvent, type SessionSummary } from '@agentcity/spec';
-import { checkSyncUrl, startEngine, type EngineHandle } from '@agentcity/engine';
+import { createEvent, type AgentEvent, type SessionSummary } from '@agent-city/spec';
+import { checkSyncUrl, startEngine, type EngineHandle } from '@agent-city/engine';
 import { ANA, BETO, bootServer, deviceFor, type Env } from './helpers.js';
 
 let env: Env | undefined;

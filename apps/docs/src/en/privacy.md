@@ -7,7 +7,7 @@
 
 ## Secret filter
 
-`redactSecrets` and `redactDeep` (from `@agentcity/spec`) run before events are stored or shown. They detect, among others: Anthropic and OpenAI keys, GitHub tokens, AWS and Google keys, Slack tokens, JWTs, PEM private keys, `Bearer`/`Basic`/`Token` headers, credentials in URLs (`postgres://user:pass@...`), assignments such as `API_KEY=...` or `PASSWORD=...` and the flags `--password`, `--token`, `--api-key`, `--secret`. `isSecretPath` recognizes `.env*` (except `.example`/`.sample`/`.template`), `*.pem`, `*.key`, `*.p12`, `*.pfx`, `id_rsa` and similar, and `credentials(.json)`.
+`redactSecrets` and `redactDeep` (from `@agent-city/spec`) run before events are stored or shown. They detect, among others: Anthropic and OpenAI keys, GitHub tokens, AWS and Google keys, Slack tokens, JWTs, PEM private keys, `Bearer`/`Basic`/`Token` headers, credentials in URLs (`postgres://user:pass@...`), assignments such as `API_KEY=...` or `PASSWORD=...` and the flags `--password`, `--token`, `--api-key`, `--secret`. `isSecretPath` recognizes `.env*` (except `.example`/`.sample`/`.template`), `*.pem`, `*.key`, `*.p12`, `*.pfx`, `id_rsa` and similar, and `credentials(.json)`.
 
 The proxy never logs headers or bodies, and the Cursor hook never sends file contents or tool output.
 

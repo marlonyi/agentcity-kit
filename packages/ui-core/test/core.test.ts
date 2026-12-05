@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import type { AgentEvent, ServerMessage } from '@agentcity/spec';
+import type { AgentEvent, ServerMessage } from '@agent-city/spec';
 import {
   reduce, initialState, MAX_EVENTS_PER_SESSION, createAgentCityStore, connectEngine, backoffDelay,
   selectAgents, selectPlan, selectTimeline, selectReplay, selectVisibleEvents, t, demoEvents, decideApproval,

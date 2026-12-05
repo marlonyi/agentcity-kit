@@ -1,7 +1,7 @@
 import os from 'node:os';
 import path from 'node:path';
 import readline from 'node:readline';
-import { DEFAULT_PORT } from '@agentcity/spec';
+import { DEFAULT_PORT } from '@agent-city/spec';
 import { detectLang, makeT } from './i18n.js';
 
 export type Context = {

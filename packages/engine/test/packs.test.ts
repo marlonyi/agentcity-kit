@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createEvent, type AgentEvent } from '@agentcity/spec';
+import { createEvent, type AgentEvent } from '@agent-city/spec';
 import { loadPacks, startEngine, validatePack, type EngineHandle, type Pack } from '../src/index.js';
 
 const policyPack = (over: Partial<Pack> = {}): Pack => ({

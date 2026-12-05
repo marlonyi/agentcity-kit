@@ -1,6 +1,6 @@
 # Engine protocol
 
-The engine listens only on `http://127.0.0.1:4317` (`AGENTCITY_PORT`). Types live in `@agentcity/spec` (`protocol.ts`).
+The engine listens only on `http://127.0.0.1:4317` (`AGENTCITY_PORT`). Types live in `@agent-city/spec` (`protocol.ts`).
 
 ## HTTP (JSON)
 

@@ -1,4 +1,4 @@
-import { newId, type Lesson, type PlanNode } from '@agentcity/spec';
+import { newId, type Lesson, type PlanNode } from '@agent-city/spec';
 import type { AgentCity } from './client.js';
 
 /**

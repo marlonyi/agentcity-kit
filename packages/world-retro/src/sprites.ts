@@ -1,4 +1,4 @@
-import type { StepCategory } from '@agentcity/spec';
+import type { StepCategory } from '@agent-city/spec';
 import type { Facing } from './map.js';
 
 /** Four-tone handheld palettes, lightest first. Original art; only the 4-shade constraint is borrowed from the era. */

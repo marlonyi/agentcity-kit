@@ -5,5 +5,5 @@
   "access": "public",
   "baseBranch": "main",
   "updateInternalDependencies": "patch",
-  "ignore": ["@agentcity/web"]
+  "ignore": ["@agent-city/web"]
 }

@@ -1,4 +1,4 @@
-# @agentcity/adapter-codex
+# @agent-city/adapter-codex
 
 Conecta Codex CLI (OpenAI) con AgentCity mediante hooks y registra el servidor MCP de AgentCity.
 
@@ -38,4 +38,4 @@ sin backup, elimina sólo las entradas de AgentCity.
 
 ## Pruebas
 
-`pnpm --filter @agentcity/adapter-codex test` y `test:contract` (fixtures en `test/fixtures`).
+`pnpm --filter @agent-city/adapter-codex test` y `test:contract` (fixtures en `test/fixtures`).

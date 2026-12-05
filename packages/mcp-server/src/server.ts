@@ -5,7 +5,7 @@ import { z } from 'zod';
 import {
   createEvent, categorize, engineUrl, newId, redactDeep, STEP_CATEGORIES, STEP_STATUSES, PLAN_STATES, APPROVAL_TIMEOUT_MS,
   type AgentEvent, type Lesson, type LessonInput, type NewEvent, type PreToolRequest, type PreToolResponse,
-} from '@agentcity/spec';
+} from '@agent-city/spec';
 
 export const VERSION = '0.1.0';
 

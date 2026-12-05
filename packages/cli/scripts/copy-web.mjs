@@ -1,4 +1,4 @@
-// Copies the static web export (apps/web/out) into packages/cli/web so `npx @agentcity/cli start` serves the UI.
+// Copies the static web export (apps/web/out) into packages/cli/web so `npx @agent-city/cli start` serves the UI.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

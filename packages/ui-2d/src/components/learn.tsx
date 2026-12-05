@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { STEP_CATEGORIES, redactSecrets } from '@agentcity/spec';
+import { STEP_CATEGORIES, redactSecrets } from '@agent-city/spec';
 import {
   PLAYBACK_SPEEDS, createReplayPlayer, formatDuration, formatUsd, getCurrentClient, lessonDraftProblems, memoryMetrics,
   openReplay, refreshLessons, refreshSessions, selectAllSelectedEvents, selectReplay, selectSelectedSession,
   sendLessonFeedback, sessionCardMarkdown, sessionsOf, shareSessionGithub, submitLesson, summarizeSession, integrationActive,
   refreshIntegrations, deleteLesson, editDraftToPatch, editLesson, lessonToEditDraft, type LessonDraft, type LessonEditDraft, sessionLabel,
   type LessonProposal, type MemoryImpact, savings, sessionsOf as sessionsList,
-} from '@agentcity/ui-core';
-import type { Lesson } from '@agentcity/spec';
+} from '@agent-city/ui-core';
+import type { Lesson } from '@agent-city/spec';
 import { useCtx, useSel, useT } from '../context.js';
 import { sessionCardPng } from '../card-image.js';
 import { AgentList, CheckpointTicks, IntentMap, Timeline } from './parts.js';

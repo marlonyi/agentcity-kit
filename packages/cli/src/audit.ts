@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { engineUrl, type AuditVerifyResult } from '@agentcity/spec';
+import { engineUrl, type AuditVerifyResult } from '@agent-city/spec';
 import { withEngine, type Flags } from './commands.js';
 import type { Context } from './context.js';
 import { isKey } from './i18n.js';

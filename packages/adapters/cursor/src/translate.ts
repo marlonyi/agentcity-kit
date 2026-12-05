@@ -1,4 +1,4 @@
-import { categorize, createEvent, type AgentEvent, type StepCategory } from '@agentcity/spec';
+import { categorize, createEvent, type AgentEvent, type StepCategory } from '@agent-city/spec';
 
 /** Raw stdin payload of a Cursor hook (https://cursor.com/docs/agent/hooks). */
 export type CursorHookInput = Record<string, unknown>;

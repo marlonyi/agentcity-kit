@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import type { FileChange } from '@agentcity/spec';
-import { diffHunks, diffLines, diffStats, toSplitRows, type DiffLine } from '@agentcity/ui-core';
+import type { FileChange } from '@agent-city/spec';
+import { diffHunks, diffLines, diffStats, toSplitRows, type DiffLine } from '@agent-city/ui-core';
 import { useSel, useT } from '../context.js';
 import { Icon } from './icons.js';
 import { useObservatory } from './timetravel.js';

@@ -1,5 +1,5 @@
-import type { AgentEvent, PendingApproval, PlanNode, StepCategory } from '@agentcity/spec';
-import { STEP_CATEGORIES } from '@agentcity/spec';
+import type { AgentEvent, PendingApproval, PlanNode, StepCategory } from '@agent-city/spec';
+import { STEP_CATEGORIES } from '@agent-city/spec';
 
 export type AgentActivity =
   | { kind: 'idle' }

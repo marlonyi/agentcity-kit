@@ -1,4 +1,4 @@
-# @agentcity/mcp-server
+# @agent-city/mcp-server
 
 Servidor MCP (stdio) de AgentCity. Lo puede usar cualquier cliente MCP. Habla con el engine local (`http://127.0.0.1:4317`)
 y si el engine no está corriendo, devuelve un error legible y no se cae.
@@ -21,30 +21,30 @@ Entorno: `AGENTCITY_SOURCE` (herramienta de origen, por defecto `mcp`), `AGENTCI
 ## Claude Code
 
 ```bash
-claude mcp add agentcity -e AGENTCITY_SOURCE=claude-code -- npx -y @agentcity/mcp-server
+claude mcp add agentcity -e AGENTCITY_SOURCE=claude-code -- npx -y @agent-city/mcp-server
 ```
 
 o en `.mcp.json`:
 
 ```json
-{ "mcpServers": { "agentcity": { "command": "npx", "args": ["-y", "@agentcity/mcp-server"], "env": { "AGENTCITY_SOURCE": "claude-code" } } } }
+{ "mcpServers": { "agentcity": { "command": "npx", "args": ["-y", "@agent-city/mcp-server"], "env": { "AGENTCITY_SOURCE": "claude-code" } } } }
 ```
 
 ## Cursor (`~/.cursor/mcp.json`)
 
 ```json
-{ "mcpServers": { "agentcity": { "command": "npx", "args": ["-y", "@agentcity/mcp-server"], "env": { "AGENTCITY_SOURCE": "cursor" } } } }
+{ "mcpServers": { "agentcity": { "command": "npx", "args": ["-y", "@agent-city/mcp-server"], "env": { "AGENTCITY_SOURCE": "cursor" } } } }
 ```
 
 ## ChatGPT u otros clientes MCP
 
-Si el cliente lanza servidores stdio, usa el comando `agentcity-mcp` (o `npx -y @agentcity/mcp-server`) y define
+Si el cliente lanza servidores stdio, usa el comando `agentcity-mcp` (o `npx -y @agent-city/mcp-server`) y define
 `AGENTCITY_SOURCE` con el nombre del cliente (`chatgpt`, `gemini`, `codex`...). Si el cliente solo acepta MCP remoto
 (HTTP), por ahora hace falta un puente stdio→HTTP local. El engine nunca se expone fuera de 127.0.0.1.
 
 ## Uso programático
 
 ```ts
-import { createServer } from '@agentcity/mcp-server';
+import { createServer } from '@agent-city/mcp-server';
 const { server } = createServer({ source: 'my-agent' });
 ```

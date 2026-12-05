@@ -1,4 +1,4 @@
-import type { StepCategory } from '@agentcity/spec';
+import type { StepCategory } from '@agent-city/spec';
 import type { WorldAgent } from './types.js';
 
 /** Town size in tiles (8×8 px each): 320×240 px, scaled up by whole numbers. */

@@ -1,5 +1,5 @@
 {
-  "name": "@agentcity/proxy",
+  "name": "@agent-city/proxy",
   "version": "0.1.0",
   "type": "module",
   "main": "dist/index.js",
@@ -23,7 +23,7 @@
     "test:contract": "vitest run test/proxy.test.ts"
   },
   "dependencies": {
-    "@agentcity/spec": "workspace:*"
+    "@agent-city/spec": "workspace:*"
   },
   "description": "AgentCity proxy compatible with the OpenAI and Anthropic APIs.",
   "license": "MIT",

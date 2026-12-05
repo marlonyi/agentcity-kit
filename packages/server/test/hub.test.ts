@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createEvent, type AgentEvent } from '@agentcity/spec';
-import { createSseParser } from '@agentcity/engine';
+import { createEvent, type AgentEvent } from '@agent-city/spec';
+import { createSseParser } from '@agent-city/engine';
 import type { TeamMessage } from '../src/index.js';
 import { ANA, BETO, bootServer, deviceFor, type Env } from './helpers.js';
 

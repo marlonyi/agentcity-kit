@@ -1,4 +1,4 @@
-import { APPROVAL_TIMEOUT_MS, HOOK_CONNECT_TIMEOUT_MS, engineUrl, type PreToolResponse } from '@agentcity/spec';
+import { APPROVAL_TIMEOUT_MS, HOOK_CONNECT_TIMEOUT_MS, engineUrl, type PreToolResponse } from '@agent-city/spec';
 import { PostError, postJson } from './transport.js';
 import { isPermissionEvent, translate, type CodexHookInput } from './translate.js';
 

@@ -1,4 +1,4 @@
-import { createEvent, redactDeep, type AgentEvent, type Lesson, type LessonPatch } from '@agentcity/spec';
+import { createEvent, redactDeep, type AgentEvent, type Lesson, type LessonPatch } from '@agent-city/spec';
 import type { Store } from './store.js';
 
 export type LessonRouteResult = { status: number; data: unknown };

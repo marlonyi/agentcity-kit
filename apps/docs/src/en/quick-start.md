@@ -2,11 +2,11 @@
 
 Requirements: Node 22.13 or later.
 
-The package is `@agentcity/cli`; once installed (`npm install -g @agentcity/cli`), the command is `agentcity`.
+The package is `@agent-city/cli`; once installed (`npm install -g @agent-city/cli`), the command is `agentcity`.
 
 ```bash
-npx @agentcity/cli init     # detects your agents, backs up their config and installs the hooks
-npx @agentcity/cli start    # local engine at http://127.0.0.1:4317 + web UI
+npx @agent-city/cli init     # detects your agents, backs up their config and installs the hooks
+npx @agent-city/cli start    # local engine at http://127.0.0.1:4317 + web UI
 ```
 
 - `init` detects Claude Code and Cursor, **backs up** their config to `~/.agentcity/backups/` before touching it, and installs the hooks.
@@ -51,7 +51,7 @@ Variables: `AGENTCITY_PORT` (4317), `AGENTCITY_HOME` (`~/.agentcity`), `AGENTCIT
 ## Uninstall
 
 ```bash
-npx @agentcity/cli uninstall
+npx @agent-city/cli uninstall
 ```
 
 Restores the most recent backups of your agents' configuration exactly. Your local data stays in `~/.agentcity/` (`memory.db`, `replays/`, `config.json`, `backups/`) until you delete it.

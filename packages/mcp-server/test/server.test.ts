@@ -3,7 +3,7 @@ import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { AgentEventSchema, type AgentEvent } from '@agentcity/spec';
+import { AgentEventSchema, type AgentEvent } from '@agent-city/spec';
 import { compactLessons, createServer } from '../src/index.js';
 
 type State = { events: AgentEvent[]; lessons: unknown[]; preTool: { event: AgentEvent; requireHuman?: boolean }[]; queries: string[]; decision: 'allow' | 'deny'; cut?: boolean };

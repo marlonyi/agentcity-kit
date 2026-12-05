@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import type { IntegrationConfig, IntegrationId, IntegrationStatus } from '@agentcity/spec';
+import type { IntegrationConfig, IntegrationId, IntegrationStatus } from '@agent-city/spec';
 
 export const INTEGRATION_IDS: readonly IntegrationId[] = ['github', 'slack', 'otel'];
 export type IntegrationsConfig = Record<IntegrationId, IntegrationConfig>;

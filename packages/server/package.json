@@ -1,5 +1,5 @@
 {
-  "name": "@agentcity/server",
+  "name": "@agent-city/server",
   "version": "0.1.0",
   "description": "Self-hosted AgentCity team server: SSO (OIDC), device tokens and the team city over the internet",
   "license": "MIT",
@@ -21,8 +21,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@agentcity/engine": "workspace:*",
-    "@agentcity/spec": "workspace:*",
+    "@agent-city/engine": "workspace:*",
+    "@agent-city/spec": "workspace:*",
     "openid-client": "6.9.1"
   },
   "devDependencies": {

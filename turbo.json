@@ -33,7 +33,7 @@
         "^build"
       ]
     },
-    "@agentcity/docs#test": {
+    "@agent-city/docs#test": {
       "dependsOn": [
         "build"
       ]

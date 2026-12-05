@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { WebSocketServer } from 'ws';
-import type { ServerMessage } from '@agentcity/spec';
+import type { ServerMessage } from '@agent-city/spec';
 import { EngineClient, parseServerMessage } from '../src/engineClient.js';
 import { approval, session } from './fixtures.js';
 

@@ -4,7 +4,7 @@ Repo: C:/Users/Lenovo/agentcity-kit/agentcity-kit (Windows, Node 22, pnpm 11, mo
 Lee primero: CLAUDE.md, docs/spec/eventos.md, packages/spec/src/*.ts (schema, secrets, build, protocol).
 
 ## Contrato
-- `@agentcity/spec` ya existe y está compilado. Úsalo como `"@agentcity/spec": "workspace:*"`.
+- `@agent-city/spec` ya existe y está compilado. Úsalo como `"@agent-city/spec": "workspace:*"`.
   Exporta: AgentEventSchema, parseEvent, createEvent, categorize, redactSecrets, redactDeep, isSecretPath,
   tipos AgentEvent/PlanNode/Policy/Lesson/PendingApproval/SessionSummary/ServerMessage/ClientMessage...,
   DEFAULT_PORT (4317), engineUrl(), HOOK_CONNECT_TIMEOUT_MS, APPROVAL_TIMEOUT_MS.

@@ -1,8 +1,8 @@
 import type {
   ApprovalDecision, Checkpoint, ClientMessage, ControlCommand, FileChange, ForkRequest, ForkResult, IntegrationConfig, IntegrationId,
   IntegrationStatus, Lesson, LessonInput, RewindRequest, RewindResult, ServerMessage, SessionSummary,
-} from '@agentcity/spec';
-import { DEFAULT_HOST, DEFAULT_PORT } from '@agentcity/spec';
+} from '@agent-city/spec';
+import { DEFAULT_HOST, DEFAULT_PORT } from '@agent-city/spec';
 import { agentCityStore, type AgentCityStore } from './store.js';
 
 /** Minimal WebSocket surface we rely on (browser, Node 22 global, or a fake in tests). */
@@ -32,7 +32,7 @@ export interface EngineClient {
   /** POST /lessons/:id/feedback */
   lessonFeedback?(id: string, helped: boolean): Promise<Lesson>;
   /** PATCH /lessons/:id {text?, tags?, project?} (protocol 0.3). Evidence and verified never change. */
-  updateLesson?(id: string, patch: import('@agentcity/spec').LessonPatch): Promise<Lesson>;
+  updateLesson?(id: string, patch: import('@agent-city/spec').LessonPatch): Promise<Lesson>;
   /** DELETE /lessons/:id (protocol 0.3). Hard delete. */
   deleteLesson?(id: string): Promise<void>;
   /** GET /lessons/proposals: lessons the engine proposes from observed fail -> fix -> pass. */

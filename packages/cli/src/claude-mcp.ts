@@ -17,7 +17,7 @@ const defaultRunner: Runner = (args) =>
 
 /** Absolute path of the MCP server bin shipped with the CLI. */
 export function mcpBinPath(): string {
-  const main = createRequire(import.meta.url).resolve('@agentcity/mcp-server');
+  const main = createRequire(import.meta.url).resolve('@agent-city/mcp-server');
   return path.join(path.dirname(main), 'bin.js');
 }
 

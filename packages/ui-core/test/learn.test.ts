@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import type { AgentEvent, Lesson } from '@agentcity/spec';
+import type { AgentEvent, Lesson } from '@agent-city/spec';
 import {
   createAgentCityStore, createReplayPlayer, demoEvents, demoLessons, demoPastEvents, lessonDraftProblems, memoryMetrics,
   openReplay, playbackDelay, refreshLessons, runDemo, sendLessonFeedback, sessionCardMarkdown, submitLesson, summarizeSession,

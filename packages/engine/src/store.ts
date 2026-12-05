@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { openSqliteFile, type Db } from './sqlite.js';
 import { rankLessons } from './search.js';
-import type { AgentEvent, Lesson, SessionSummary } from '@agentcity/spec';
+import type { AgentEvent, Lesson, SessionSummary } from '@agent-city/spec';
 
 export type Store = {
   readonly kind: 'sqlite' | 'memory';

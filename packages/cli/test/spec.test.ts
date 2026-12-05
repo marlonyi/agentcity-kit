@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
 import { createContext, run, type Context } from '../src/index.js';
 
-const specDir = path.dirname(createRequire(import.meta.url).resolve('@agentcity/spec/schema.json'));
+const specDir = path.dirname(createRequire(import.meta.url).resolve('@agent-city/spec/schema.json'));
 const example = (p: string): string => path.join(specDir, '..', 'conformance', p);
 
 function tmpCtx(): { ctx: Context; out: string[] } {

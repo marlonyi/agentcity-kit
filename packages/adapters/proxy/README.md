@@ -1,4 +1,4 @@
-# @agentcity/proxy
+# @agent-city/proxy
 
 Proxy local (127.0.0.1:4318) compatible con OpenAI (`/v1/chat/completions`, `/v1/responses`) y Anthropic
 (`/v1/messages`). Reenvía al upstream real con streaming SSE en paso directo y emite eventos al engine.

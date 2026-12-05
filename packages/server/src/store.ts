@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash, randomBytes } from 'node:crypto';
-import { openSqliteFile, type Db } from '@agentcity/engine';
-import { PEER_HANDLE_RE } from '@agentcity/spec';
+import { openSqliteFile, type Db } from '@agent-city/engine';
+import { PEER_HANDLE_RE } from '@agent-city/spec';
 
 /**
  * Server storage (SQLite in the data directory): people, device-token HASHES and an access log.

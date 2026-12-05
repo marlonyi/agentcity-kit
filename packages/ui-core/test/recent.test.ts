@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createEvent, type AgentEvent } from '@agentcity/spec';
+import { createEvent, type AgentEvent } from '@agent-city/spec';
 import { deriveAgents, toCityAgent, RECENT_MAX } from '../src/index.js';
 
 const ev = (kind: string, step?: Record<string, unknown>, agent: Record<string, unknown> = { id: 'main' }): AgentEvent =>

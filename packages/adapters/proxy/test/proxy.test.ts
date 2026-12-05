@@ -1,7 +1,7 @@
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it } from 'vitest';
-import { parseEvent, type AgentEvent } from '@agentcity/spec';
+import { parseEvent, type AgentEvent } from '@agent-city/spec';
 import { resolveUpstream, startProxy, type RunningProxy } from '../src/index.js';
 
 const closers: (() => Promise<void> | void)[] = [];

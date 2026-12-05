@@ -1,5 +1,5 @@
 import { WebSocket } from 'ws';
-import { redactSecrets, type ApprovalDecision, type PendingApproval } from '@agentcity/spec';
+import { redactSecrets, type ApprovalDecision, type PendingApproval } from '@agent-city/spec';
 
 /**
  * Approve or deny from Slack, without exposing the PC (opt-in).

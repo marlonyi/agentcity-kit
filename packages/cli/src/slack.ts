@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
-import { engineUrl } from '@agentcity/spec';
-import { SLACK_CHANNEL_RE, SLACK_USER_RE, validateSlackOptions } from '@agentcity/engine';
+import { engineUrl } from '@agent-city/spec';
+import { SLACK_CHANNEL_RE, SLACK_USER_RE, validateSlackOptions } from '@agent-city/engine';
 import type { Context } from './context.js';
 import type { Flags } from './commands.js';
 

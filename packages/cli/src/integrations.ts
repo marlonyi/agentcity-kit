@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { installHooks, uninstallHooks, verifyHooks } from '@agentcity/adapter-claude-code';
+import { installHooks, uninstallHooks, verifyHooks } from '@agent-city/adapter-claude-code';
 import { registerClaudeMcp, unregisterClaudeMcp } from './claude-mcp.js';
 import type { Context } from './context.js';
 
@@ -52,7 +52,7 @@ type CursorAdapter = {
 };
 
 async function loadCursor(): Promise<CursorAdapter | undefined> {
-  const spec = '@agentcity/adapter-cursor';
+  const spec = '@agent-city/adapter-cursor';
   try {
     return (await import(spec)) as CursorAdapter;
   } catch {
@@ -89,7 +89,7 @@ type CodexAdapter = {
 };
 
 async function loadCodex(): Promise<CodexAdapter | undefined> {
-  const spec = '@agentcity/adapter-codex';
+  const spec = '@agent-city/adapter-codex';
   try {
     return (await import(spec)) as CodexAdapter;
   } catch {
@@ -132,7 +132,7 @@ type GeminiAdapter = {
 };
 
 async function loadGemini(): Promise<GeminiAdapter | undefined> {
-  const spec = '@agentcity/adapter-gemini';
+  const spec = '@agent-city/adapter-gemini';
   try {
     return (await import(spec)) as GeminiAdapter;
   } catch {

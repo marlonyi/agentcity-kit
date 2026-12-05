@@ -2,9 +2,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
-import { engineUrl } from '@agentcity/spec';
-import { disablePlanMode, uninstallModelTeam } from '@agentcity/adapter-claude-code';
-import type { HealthResponse, Lesson, PendingApproval, Policy, PolicyAction, SessionSummary } from '@agentcity/spec';
+import { engineUrl } from '@agent-city/spec';
+import { disablePlanMode, uninstallModelTeam } from '@agent-city/adapter-claude-code';
+import type { HealthResponse, Lesson, PendingApproval, Policy, PolicyAction, SessionSummary } from '@agent-city/spec';
 import { coveredFiles, createBackup, pendingBackups, recordWritten, restoreBackup } from './backup.js';
 import type { Context } from './context.js';
 import { adapterBackups, integrations } from './integrations.js';
@@ -260,7 +260,7 @@ export type StartEngine = (o: {
 }>;
 
 export async function loadEngine(): Promise<StartEngine> {
-  const spec = '@agentcity/engine';
+  const spec = '@agent-city/engine';
   const m = (await import(spec)) as { startEngine: StartEngine };
   return m.startEngine;
 }

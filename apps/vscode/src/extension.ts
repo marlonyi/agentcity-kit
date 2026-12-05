@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import * as path from 'node:path';
 import { randomUUID } from 'node:crypto';
-import type { PendingApproval, SessionSummary } from '@agentcity/spec';
+import type { PendingApproval, SessionSummary } from '@agent-city/spec';
 import { EngineClient } from './engineClient.js';
 import { emptyState, reduce, summarize, describeApproval, isLive, normalizePath, resolveTarget, type EngineState } from './state.js';
 import { DIFF_SCHEME, DiffContentProvider, buildDiffUri, netPerPath } from './diff.js';

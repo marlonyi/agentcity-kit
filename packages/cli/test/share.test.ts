@@ -3,8 +3,8 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createEvent } from '@agentcity/spec';
-import { startEngine } from '@agentcity/engine';
+import { createEvent } from '@agent-city/spec';
+import { startEngine } from '@agent-city/engine';
 import { createContext, run } from '../src/index.js';
 
 const TOKEN = 'ghp_' + 'Z'.repeat(36);

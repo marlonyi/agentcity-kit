@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { AgentCityStore, EngineClient } from '@agentcity/ui-core';
+import type { AgentCityStore, EngineClient } from '@agent-city/ui-core';
 import { AgentCityProvider, useSel } from '../context.js';
 import { controlRoomCss } from '../styles.js';
 import { AgentList, ApprovalGate, ConnectionBar, Controls, IntentMap, ReplaySlider, SessionList, Timeline } from './parts.js';

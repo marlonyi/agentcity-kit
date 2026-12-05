@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
-import { engineUrl } from '@agentcity/spec';
-import { checkSyncUrl } from '@agentcity/engine';
+import { engineUrl } from '@agent-city/spec';
+import { checkSyncUrl } from '@agent-city/engine';
 import type { Context } from './context.js';
 import type { Flags } from './commands.js';
 
@@ -82,7 +82,7 @@ export async function syncCmd(ctx: Context, args: string[], f: Flags): Promise<n
   return 1;
 }
 
-/** `agentcity server start`: runs the self-hosted team server (package @agentcity/server, installed separately). */
+/** `agentcity server start`: runs the self-hosted team server (package @agent-city/server, installed separately). */
 export async function serverCmd(ctx: Context, args: string[]): Promise<number> {
   if (args[0] !== 'start') { ctx.error(ctx.t('missingArg', 'server start')); return 1; }
   let mod: {
@@ -90,13 +90,13 @@ export async function serverCmd(ctx: Context, args: string[]): Promise<number> {
     startTeamServer: (o: never) => Promise<{ port: number; url: string; close(): Promise<void> }>;
   };
   try {
-    const spec = '@agentcity/server';
+    const spec = '@agent-city/server';
     mod = (await import(spec)) as typeof mod;
   } catch (e) {
     const err = e as { code?: string; message?: string };
     const msg = String(err.message);
     // Node: ERR_MODULE_NOT_FOUND; bundlers/test runners word it differently ("Failed to load url", "Cannot find")
-    const notInstalled = msg.includes('@agentcity/server') && (err.code === 'ERR_MODULE_NOT_FOUND' || /Cannot find|Failed to load/i.test(msg));
+    const notInstalled = msg.includes('@agent-city/server') && (err.code === 'ERR_MODULE_NOT_FOUND' || /Cannot find|Failed to load/i.test(msg));
     ctx.error(notInstalled ? ctx.t('serverMissing') : ctx.t('serverFailed', String(err.message)));
     return 1;
   }

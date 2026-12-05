@@ -1,4 +1,4 @@
-import type { AgentEvent, PendingApproval, ServerMessage, SessionSummary } from '@agentcity/spec';
+import type { AgentEvent, PendingApproval, ServerMessage, SessionSummary } from '@agent-city/spec';
 import { MAX_EVENTS_PER_SESSION, type AgentCityState } from './state.js';
 
 function insertEvent(list: AgentEvent[], ev: AgentEvent): AgentEvent[] {

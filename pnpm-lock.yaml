@@ -32,7 +32,7 @@ importers:
 
   apps/desktop:
     dependencies:
-      '@agentcity/spec':
+      '@agent-city/spec':
         specifier: workspace:*
         version: link:../../packages/spec
     devDependencies:
@@ -51,7 +51,7 @@ importers:
 
   apps/vscode:
     devDependencies:
-      '@agentcity/spec':
+      '@agent-city/spec':
         specifier: workspace:*
         version: link:../../packages/spec
       '@types/node':
@@ -78,16 +78,16 @@ importers:
 
   apps/web:
     dependencies:
-      '@agentcity/spec':
+      '@agent-city/spec':
         specifier: workspace:*
         version: link:../../packages/spec
-      '@agentcity/ui-2d':
+      '@agent-city/ui-2d':
         specifier: workspace:*
         version: link:../../packages/ui-2d
-      '@agentcity/ui-core':
+      '@agent-city/ui-core':
         specifier: workspace:*
         version: link:../../packages/ui-core
-      '@agentcity/world-retro':
+      '@agent-city/world-retro':
         specifier: workspace:*
         version: link:../../packages/world-retro
       next:
@@ -109,7 +109,7 @@ importers:
 
   packages/adapters/claude-code:
     dependencies:
-      '@agentcity/spec':
+      '@agent-city/spec':
         specifier: workspace:*
         version: link:../../spec
     devDependencies:
@@ -119,7 +119,7 @@ importers:
 
   packages/adapters/codex:
     dependencies:
-      '@agentcity/spec':
+      '@agent-city/spec':
         specifier: workspace:*
         version: link:../../spec
       smol-toml:
@@ -132,7 +132,7 @@ importers:
 
   packages/adapters/cursor:
     dependencies:
-      '@agentcity/spec':
+      '@agent-city/spec':
         specifier: workspace:*
         version: link:../../spec
     devDependencies:
@@ -142,7 +142,7 @@ importers:
 
   packages/adapters/gemini:
     dependencies:
-      '@agentcity/spec':
+      '@agent-city/spec':
         specifier: workspace:*
         version: link:../../spec
     devDependencies:
@@ -152,10 +152,10 @@ importers:
 
   packages/adapters/langgraph:
     dependencies:
-      '@agentcity/sdk':
+      '@agent-city/sdk':
         specifier: workspace:*
         version: link:../sdk
-      '@agentcity/spec':
+      '@agent-city/spec':
         specifier: workspace:*
         version: link:../../spec
       '@langchain/core':
@@ -164,7 +164,7 @@ importers:
 
   packages/adapters/proxy:
     dependencies:
-      '@agentcity/spec':
+      '@agent-city/spec':
         specifier: workspace:*
         version: link:../../spec
 
@@ -172,50 +172,50 @@ importers:
 
   packages/adapters/sdk:
     dependencies:
-      '@agentcity/spec':
+      '@agent-city/spec':
         specifier: workspace:*
         version: link:../../spec
 
   packages/cli:
     dependencies:
-      '@agentcity/adapter-claude-code':
+      '@agent-city/adapter-claude-code':
         specifier: workspace:*
         version: link:../adapters/claude-code
-      '@agentcity/adapter-codex':
+      '@agent-city/adapter-codex':
         specifier: workspace:*
         version: link:../adapters/codex
-      '@agentcity/adapter-cursor':
+      '@agent-city/adapter-cursor':
         specifier: workspace:*
         version: link:../adapters/cursor
-      '@agentcity/adapter-gemini':
+      '@agent-city/adapter-gemini':
         specifier: workspace:*
         version: link:../adapters/gemini
-      '@agentcity/engine':
+      '@agent-city/engine':
         specifier: workspace:*
         version: link:../engine
-      '@agentcity/mcp-server':
+      '@agent-city/mcp-server':
         specifier: workspace:*
         version: link:../mcp-server
-      '@agentcity/spec':
+      '@agent-city/spec':
         specifier: workspace:*
         version: link:../spec
-      '@agentcity/ui-2d':
+      '@agent-city/ui-2d':
         specifier: workspace:*
         version: link:../ui-2d
       uqr:
         specifier: 0.1.3
         version: 0.1.3
     devDependencies:
-      '@agentcity/web':
+      '@agent-city/web':
         specifier: workspace:*
         version: link:../../apps/web
 
   packages/engine:
     dependencies:
-      '@agentcity/sdk':
+      '@agent-city/sdk':
         specifier: workspace:*
         version: link:../adapters/sdk
-      '@agentcity/spec':
+      '@agent-city/spec':
         specifier: workspace:*
         version: link:../spec
       ws:
@@ -228,7 +228,7 @@ importers:
 
   packages/mcp-server:
     dependencies:
-      '@agentcity/spec':
+      '@agent-city/spec':
         specifier: workspace:*
         version: link:../spec
       '@modelcontextprotocol/sdk':
@@ -240,10 +240,10 @@ importers:
 
   packages/server:
     dependencies:
-      '@agentcity/engine':
+      '@agent-city/engine':
         specifier: workspace:*
         version: link:../engine
-      '@agentcity/spec':
+      '@agent-city/spec':
         specifier: workspace:*
         version: link:../spec
       openid-client:
@@ -269,10 +269,10 @@ importers:
 
   packages/ui-2d:
     dependencies:
-      '@agentcity/spec':
+      '@agent-city/spec':
         specifier: workspace:*
         version: link:../spec
-      '@agentcity/ui-core':
+      '@agent-city/ui-core':
         specifier: workspace:*
         version: link:../ui-core
       ink:
@@ -303,7 +303,7 @@ importers:
 
   packages/ui-core:
     dependencies:
-      '@agentcity/spec':
+      '@agent-city/spec':
         specifier: workspace:*
         version: link:../spec
       zustand:
@@ -319,7 +319,7 @@ importers:
 
   packages/world-retro:
     dependencies:
-      '@agentcity/spec':
+      '@agent-city/spec':
         specifier: workspace:*
         version: link:../spec
     devDependencies:

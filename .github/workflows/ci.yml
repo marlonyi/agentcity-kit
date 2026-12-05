@@ -24,7 +24,7 @@ jobs:
       - run: pnpm test
       - run: pnpm test:contract
 
-  # Installs @agentcity/cli from packed tarballs in an empty folder, as `npx @agentcity/cli` would.
+  # Installs @agent-city/cli from packed tarballs in an empty folder, as `npx @agent-city/cli` would.
   install-smoke:
     strategy:
       fail-fast: false

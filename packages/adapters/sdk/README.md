@@ -1,4 +1,4 @@
-# @agentcity/sdk
+# @agent-city/sdk
 
 SDK para agentes propios (`createAgentCity`), exportador OpenTelemetry y el **Director**
 (módulo Orquestar / Equipo).
@@ -11,7 +11,7 @@ herramienta). El Director no llama a ningún proveedor; solo enruta, emite event
 aprobaciones y memoria verificada.
 
 ```ts
-import { createAgentCity, createDirector, type Specialist } from '@agentcity/sdk';
+import { createAgentCity, createDirector, type Specialist } from '@agent-city/sdk';
 
 const agentcity = createAgentCity({ tool: 'my-team', agentId: 'director' });
 

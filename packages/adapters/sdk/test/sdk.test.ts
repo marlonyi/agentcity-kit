@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { AgentEventSchema, type AgentEvent } from '@agentcity/spec';
+import { AgentEventSchema, type AgentEvent } from '@agent-city/spec';
 import { createAgentCity, toOtelSpans, exportOtlp } from '../src/index.js';
 import { startFakeEngine, type Fake } from './fake-engine.js';
 

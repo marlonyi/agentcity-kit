@@ -1,5 +1,5 @@
 {
-  "name": "@agentcity/sdk",
+  "name": "@agent-city/sdk",
   "version": "0.1.0",
   "description": "AgentCity SDK for custom agents + minimal OpenTelemetry (GenAI) exporter",
   "license": "MIT",
@@ -21,7 +21,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@agentcity/spec": "workspace:*"
+    "@agent-city/spec": "workspace:*"
   },
   "repository": {
     "type": "git",

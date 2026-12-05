@@ -1,5 +1,5 @@
-import { STEP_CATEGORIES, redactSecrets } from '@agentcity/spec';
-import { builtWithLine, formatDuration, formatUsd, t, type Lang, type SessionCard } from '@agentcity/ui-core';
+import { STEP_CATEGORIES, redactSecrets } from '@agent-city/spec';
+import { builtWithLine, formatDuration, formatUsd, t, type Lang, type SessionCard } from '@agent-city/ui-core';
 
 export const CARD_WIDTH = 1200;
 export const CARD_HEIGHT = 630;

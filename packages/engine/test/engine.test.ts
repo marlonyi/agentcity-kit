@@ -4,7 +4,7 @@ import path from 'node:path';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import WebSocket from 'ws';
-import { createEvent, type AgentEvent, type PendingApproval, type ServerMessage } from '@agentcity/spec';
+import { createEvent, type AgentEvent, type PendingApproval, type ServerMessage } from '@agent-city/spec';
 import { createPolicyEngine, defaultPolicies, startEngine, type EngineHandle } from '../src/index.js';
 
 let home: string;

@@ -1,6 +1,6 @@
 import http from 'node:http';
 import { randomBytes } from 'node:crypto';
-import { redactSecrets, type ApprovalDecision, type PendingApproval } from '@agentcity/spec';
+import { redactSecrets, type ApprovalDecision, type PendingApproval } from '@agent-city/spec';
 import { MOBILE_PAGE } from './mobile-page.js';
 import {
   closeServer, createLanGuard, hardenServer, lanAddresses, listenOn, newLanToken, readSmallJson, sendJson, setSafeHeaders,

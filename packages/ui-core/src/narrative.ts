@@ -1,4 +1,4 @@
-import type { Checkpoint, StepCategory } from '@agentcity/spec';
+import type { Checkpoint, StepCategory } from '@agent-city/spec';
 import type { TimelineEntry, TimelineStatus } from './derive.js';
 import { t } from './i18n.js';
 import type { Lang } from './state.js';

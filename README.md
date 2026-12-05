@@ -214,11 +214,11 @@ flowchart LR
 ## 🚀 Inicio rápido
 
 ```bash
-npx @agentcity/cli init     # detecta tus agentes, hace backup y conecta los hooks
-npx @agentcity/cli start    # engine local en http://127.0.0.1:4317 + interfaz web
+npx @agent-city/cli init     # detecta tus agentes, hace backup y conecta los hooks
+npx @agent-city/cli start    # engine local en http://127.0.0.1:4317 + interfaz web
 ```
 
-Requisito: Node 22.13 o superior. Con `npm install -g @agentcity/cli` el comando queda como `agentcity`.
+Requisito: Node 22.13 o superior. Con `npm install -g @agent-city/cli` el comando queda como `agentcity`.
 
 | Comando | Qué hace |
 |---|---|
@@ -388,7 +388,7 @@ apps/
 
 Tipos de evento: `session.*` · `plan.update` · `step.*` · `approval.*` · `lesson.*` · `handoff` · `metric`. Especificación completa en [docs/spec/eventos.md](docs/spec/eventos.md).
 
-**Estándar abierto:** la especificación se publica como JSON Schema (`@agentcity/spec/schema.json`) con un kit de conformidad: `agentcity spec check eventos.jsonl` dice si una herramienta cumple el contrato (esquema, ids únicos, sin secretos, campos reservados).
+**Estándar abierto:** la especificación se publica como JSON Schema (`@agent-city/spec/schema.json`) con un kit de conformidad: `agentcity spec check eventos.jsonl` dice si una herramienta cumple el contrato (esquema, ids únicos, sin secretos, campos reservados).
 
 </details>
 

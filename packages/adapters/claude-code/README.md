@@ -1,4 +1,4 @@
-# @agentcity/adapter-claude-code
+# @agent-city/adapter-claude-code
 
 Claude Code hooks adapter for AgentCity. Translates Claude Code hook payloads into the
 AgentCity event spec (`docs/spec/eventos.md`, v0.1) and lets engine policies really block a tool call.

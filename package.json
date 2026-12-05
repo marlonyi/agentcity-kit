@@ -5,8 +5,8 @@
   "packageManager": "pnpm@11.9.0",
   "engines": { "node": ">=22.13" },
   "scripts": {
-    "dev": "turbo run dev --parallel --filter=@agentcity/engine --filter=@agentcity/web",
-    "docs": "pnpm --filter @agentcity/docs dev",
+    "dev": "turbo run dev --parallel --filter=@agent-city/engine --filter=@agent-city/web",
+    "docs": "pnpm --filter @agent-city/docs dev",
     "build": "turbo run build",
     "test": "turbo run test --concurrency=4",
     "test:contract": "turbo run test:contract --concurrency=4",

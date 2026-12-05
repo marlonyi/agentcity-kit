@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createEvent, type AgentEvent } from '@agentcity/spec';
+import { createEvent, type AgentEvent } from '@agent-city/spec';
 import { startEngine, startMobileApprovals, toMobileApproval, type EngineHandle } from '../src/index.js';
 
 let home: string;

@@ -1,4 +1,4 @@
-import { DEFAULT_HOST, DEFAULT_PORT, type ControlCommand, type HealthResponse, type SessionSummary } from '@agentcity/spec';
+import { DEFAULT_HOST, DEFAULT_PORT, type ControlCommand, type HealthResponse, type SessionSummary } from '@agent-city/spec';
 import { parseApprovals, type ApprovalSummary } from './approvals.js';
 
 export type FetchLike = (

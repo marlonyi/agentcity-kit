@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createEvent, type AgentEvent } from '@agentcity/spec';
+import { createEvent, type AgentEvent } from '@agent-city/spec';
 import { createAgentCityStore } from '../src/index.js';
 
 const ev = (session: string, ts: string): AgentEvent =>

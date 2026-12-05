@@ -1,4 +1,4 @@
-import type { AgentEvent } from '@agentcity/spec';
+import type { AgentEvent } from '@agent-city/spec';
 import { createSseParser, fromPeerEvent, isValidHandle, toTeamEvent } from './team.js';
 
 /**

@@ -1,7 +1,7 @@
 import { createContext, useContext, type ReactNode } from 'react';
-import type { ApprovalDecision, ControlCommand } from '@agentcity/spec';
-import { agentCityStore, getCurrentClient, t, type AgentCityStore, type EngineClient, type I18nKey } from '@agentcity/ui-core';
-import { useAgentCity } from '@agentcity/ui-core/react';
+import type { ApprovalDecision, ControlCommand } from '@agent-city/spec';
+import { agentCityStore, getCurrentClient, t, type AgentCityStore, type EngineClient, type I18nKey } from '@agent-city/ui-core';
+import { useAgentCity } from '@agent-city/ui-core/react';
 
 export type Ctx = { store: AgentCityStore; client?: EngineClient };
 const C = createContext<Ctx>({ store: agentCityStore });

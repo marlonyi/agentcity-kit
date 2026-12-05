@@ -1,4 +1,4 @@
-import type { AgentEvent, Lesson, LessonInput, LessonPatch } from '@agentcity/spec';
+import type { AgentEvent, Lesson, LessonInput, LessonPatch } from '@agent-city/spec';
 import { deriveTimeline } from './derive.js';
 import { getCurrentClient, type EngineClient } from './connection.js';
 import { agentCityStore, type AgentCityStore } from './store.js';

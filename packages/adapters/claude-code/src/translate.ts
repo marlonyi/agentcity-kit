@@ -18,7 +18,7 @@ export function projectName(cwd: string): string {
   projectCache.set(cwd, name);
   return name;
 }
-import { createEvent, categorize, type AgentEvent, type PlanNode } from '@agentcity/spec';
+import { createEvent, categorize, type AgentEvent, type PlanNode } from '@agent-city/spec';
 
 /** Stdin payload sent by Claude Code to command hooks (fields vary per event). */
 export type HookInput = {

@@ -1,5 +1,5 @@
 {
-  "name": "@agentcity/engine",
+  "name": "@agent-city/engine",
   "version": "0.1.0",
   "type": "module",
   "main": "dist/index.js",
@@ -19,9 +19,9 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@agentcity/spec": "workspace:*",
+    "@agent-city/spec": "workspace:*",
     "ws": "^8.18.0",
-    "@agentcity/sdk": "workspace:*"
+    "@agent-city/sdk": "workspace:*"
   },
   "devDependencies": {
     "@types/ws": "^8.5.13"

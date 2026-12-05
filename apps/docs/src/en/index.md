@@ -22,10 +22,10 @@ Phase 0 (Validate): event spec v0.1, minimal engine, Claude Code adapter and 2D 
 
 | Package | Role |
 |---|---|
-| `@agentcity/spec` | Event types and validation (zod): source of truth |
-| `@agentcity/engine` | Local engine: HTTP + WebSocket, policies, memory (SQLite), replays |
-| `@agentcity/adapter-claude-code`, `@agentcity/adapter-cursor` | Per-agent hooks |
-| `@agentcity/proxy` | Proxy compatible with the OpenAI and Anthropic APIs |
-| `@agentcity/sdk` | SDK for custom agents + OpenTelemetry exporter |
-| `@agentcity/mcp-server` | MCP tools for memory, approval and reporting |
+| `@agent-city/spec` | Event types and validation (zod): source of truth |
+| `@agent-city/engine` | Local engine: HTTP + WebSocket, policies, memory (SQLite), replays |
+| `@agent-city/adapter-claude-code`, `@agent-city/adapter-cursor` | Per-agent hooks |
+| `@agent-city/proxy` | Proxy compatible with the OpenAI and Anthropic APIs |
+| `@agent-city/sdk` | SDK for custom agents + OpenTelemetry exporter |
+| `@agent-city/mcp-server` | MCP tools for memory, approval and reporting |
 | `agentcity` (CLI) | `init`, `start`, `status`, `memory`, `policy`, `approve`/`deny`, `uninstall` |

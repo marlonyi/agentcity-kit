@@ -4,7 +4,7 @@ vi.mock('vscode', async () => ({ ...(await import('./vscode-mock.js')), env: {},
 
 const { renderHtml, originOf } = await import('../src/webview.js');
 const { buildApprovalEvent, formatDecision, formatLessons } = await import('../src/tools.js');
-const { AgentEventSchema } = await import('@agentcity/spec');
+const { AgentEventSchema } = await import('@agent-city/spec');
 
 const strings = { title: 'T', down: 'Engine <down>', start: 'Start', retry: 'Retry' };
 

@@ -1,5 +1,5 @@
 {
-  "name": "@agentcity/adapter-claude-code",
+  "name": "@agent-city/adapter-claude-code",
   "version": "0.1.0",
   "description": "Claude Code hooks adapter for AgentCity",
   "license": "MIT",
@@ -25,7 +25,7 @@
     "test:contract": "vitest run test/contract.test.ts"
   },
   "dependencies": {
-    "@agentcity/spec": "workspace:*"
+    "@agent-city/spec": "workspace:*"
   },
   "devDependencies": {
     "esbuild": "^0.25.0"

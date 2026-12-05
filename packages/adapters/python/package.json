@@ -1,5 +1,5 @@
 {
-  "name": "@agentcity/python",
+  "name": "@agent-city/python",
   "version": "0.1.0",
   "private": true,
   "description": "AgentCity Python client (pip package `agentcity`); scripts delegate to python",

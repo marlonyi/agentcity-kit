@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createEvent } from '@agentcity/spec';
+import { createEvent } from '@agent-city/spec';
 import { agentDisplayId, createAgentCityStore, selectAllCityAgents, sessionLabel } from '../src/index.js';
 
 describe('team city in the UI state', () => {

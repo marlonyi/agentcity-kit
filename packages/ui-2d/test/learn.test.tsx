@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, act, waitFor, within } from '@testing-library/react';
-import { createAgentCityStore, demoEvents, demoLessons, summarizeSession, type EngineClient } from '@agentcity/ui-core';
+import { createAgentCityStore, demoEvents, demoLessons, summarizeSession, type EngineClient } from '@agent-city/ui-core';
 import { AgentCityProvider, ControlRoom, MemoryPanel, ReplayView, drawSessionCard, type Ctx2D } from '../src/index.js';
 
 afterEach(cleanup);

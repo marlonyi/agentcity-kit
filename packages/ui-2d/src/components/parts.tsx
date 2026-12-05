@@ -1,11 +1,11 @@
 import { useEffect, useRef } from 'react';
-import type { StepCategory } from '@agentcity/spec';
+import type { StepCategory } from '@agent-city/spec';
 import {
   CATEGORY_TEXT_COLORS, LANGS, safeCategory, selectAgents, selectAllSelectedEvents, selectPlanTree, selectReplay, selectSelectedSession,
   selectSessionApprovals, sessionsOf, type AgentView, type PlanTreeNode,
   checkpointLabel, sessionLabel, agentDisplayId,
   agentUsage, formatTokens, tierSummary, TIER_LABEL,
-} from '@agentcity/ui-core';
+} from '@agent-city/ui-core';
 import { useActions, useCtx, useSel, useT } from '../context.js';
 import { Avatar, moodOf } from './avatar.js';
 import { CategoryIcon, Icon, Logo, ToolIcon } from './icons.js';

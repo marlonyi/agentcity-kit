@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, cleanup } from 'ink-testing-library';
-import { createAgentCityStore, demoEvents, demoFiles, demoLessons, demoPastEvents, demoPastSummary, type EngineClient } from '@agentcity/ui-core';
+import { createAgentCityStore, demoEvents, demoFiles, demoLessons, demoPastEvents, demoPastSummary, type EngineClient } from '@agent-city/ui-core';
 import { TuiApp, parseTuiArgs, saveCardMarkdown, type TuiTab } from '../src/tui/index.js';
 import { mkdtemp, readFile } from 'node:fs/promises';
 import os from 'node:os';

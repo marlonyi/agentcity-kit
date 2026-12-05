@@ -1,5 +1,5 @@
 {
-  "name": "@agentcity/cli",
+  "name": "@agent-city/cli",
   "version": "0.1.0",
   "description": "AgentCity CLI: init, start, status, memory, policy, uninstall",
   "license": "MIT",
@@ -27,18 +27,18 @@
     "catalog": "node scripts/gen-catalog.mjs"
   },
   "dependencies": {
-    "@agentcity/adapter-claude-code": "workspace:*",
-    "@agentcity/adapter-codex": "workspace:*",
-    "@agentcity/adapter-cursor": "workspace:*",
-    "@agentcity/adapter-gemini": "workspace:*",
-    "@agentcity/engine": "workspace:*",
-    "@agentcity/ui-2d": "workspace:*",
-    "@agentcity/mcp-server": "workspace:*",
-    "@agentcity/spec": "workspace:*",
+    "@agent-city/adapter-claude-code": "workspace:*",
+    "@agent-city/adapter-codex": "workspace:*",
+    "@agent-city/adapter-cursor": "workspace:*",
+    "@agent-city/adapter-gemini": "workspace:*",
+    "@agent-city/engine": "workspace:*",
+    "@agent-city/ui-2d": "workspace:*",
+    "@agent-city/mcp-server": "workspace:*",
+    "@agent-city/spec": "workspace:*",
     "uqr": "0.1.3"
   },
   "devDependencies": {
-    "@agentcity/web": "workspace:*"
+    "@agent-city/web": "workspace:*"
   },
   "repository": {
     "type": "git",

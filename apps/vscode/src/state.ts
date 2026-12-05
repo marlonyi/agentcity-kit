@@ -1,5 +1,5 @@
 /** Pure reducer of engine messages into the status shown by the extension (status bar, decorations). */
-import type { AgentEvent, PendingApproval, ServerMessage, SessionSummary } from '@agentcity/spec';
+import type { AgentEvent, PendingApproval, ServerMessage, SessionSummary } from '@agent-city/spec';
 
 export type ActiveFile = { sessionId: string; agentId: string; target: string; category: string; since: string };
 

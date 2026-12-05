@@ -1,8 +1,8 @@
-import { STEP_CATEGORIES } from '@agentcity/spec';
+import { STEP_CATEGORIES } from '@agent-city/spec';
 import {
   CATEGORY_COLORS, MAP_SIZE, MAP_STATIONS, mapSlot, mapStationFor, selectCityOverview, selectAgents, selectSelectedSession,
   selectSessionApprovals, type AgentView, type MapStationId, sessionLabel,
-} from '@agentcity/ui-core';
+} from '@agent-city/ui-core';
 import { useCtx, useSel, useT } from '../context.js';
 import { AvatarShape, moodOf } from './avatar.js';
 import { CategoryIcon } from './icons.js';

@@ -1,5 +1,5 @@
 {
-  "name": "@agentcity/world-retro",
+  "name": "@agent-city/world-retro",
   "version": "0.1.0",
   "type": "module",
   "main": "dist/index.js",
@@ -20,7 +20,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@agentcity/spec": "workspace:*"
+    "@agent-city/spec": "workspace:*"
   },
   "peerDependencies": {
     "react": ">=19",

@@ -1,5 +1,5 @@
 import http from 'node:http';
-import { PEER_HANDLE_RE, parseEvent, redactSecrets, type AgentEvent } from '@agentcity/spec';
+import { PEER_HANDLE_RE, parseEvent, redactSecrets, type AgentEvent } from '@agent-city/spec';
 import { closeServer, createLanGuard, hardenServer, lanAddresses, listenOn, newLanToken, sendJson, setSafeHeaders } from './lan.js';
 
 /**

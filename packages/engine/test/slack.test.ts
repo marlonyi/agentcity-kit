@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { WebSocketServer, type WebSocket } from 'ws';
-import { createEvent, type AgentEvent, type PendingApproval } from '@agentcity/spec';
+import { createEvent, type AgentEvent, type PendingApproval } from '@agent-city/spec';
 import { SLACK_ALLOW, SLACK_DENY, approvalBlocks, startEngine, startSlackApprovals, validateSlackOptions, type EngineHandle } from '../src/index.js';
 
 const APP = 'xapp-1-A0000000-1234567890-abcdef';

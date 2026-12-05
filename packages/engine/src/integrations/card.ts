@@ -1,5 +1,5 @@
 import os from 'node:os';
-import { redactSecrets, type AgentEvent } from '@agentcity/spec';
+import { redactSecrets, type AgentEvent } from '@agent-city/spec';
 
 /** Decisions taken by the engine itself, not by a human. */
 const NON_HUMAN = new Set(['agentcity', 'policy']);

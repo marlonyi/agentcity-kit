@@ -1,7 +1,7 @@
 import {
   createEvent, categorize, engineUrl, newId, APPROVAL_TIMEOUT_MS,
   type AgentEvent, type Lesson, type LessonInput, type NewEvent, type PlanNode, type PreToolRequest, type PreToolResponse, type StepCategory,
-} from '@agentcity/spec';
+} from '@agent-city/spec';
 
 export type AgentCityOptions = {
   /** Origin tool name, e.g. 'my-agent'. */

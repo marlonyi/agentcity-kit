@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { parseEvent, type AgentEvent } from '@agentcity/spec';
+import { parseEvent, type AgentEvent } from '@agent-city/spec';
 import { createAgentCity, createDirector, defaultRouter, DependencyCycleError, type Specialist, type TaskResult } from '../src/index.js';
 import { startFakeEngine, type Fake } from './fake-engine.js';
 

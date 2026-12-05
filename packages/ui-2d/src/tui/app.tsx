@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Box, Text, useApp, useInput, useStdin, useStdout } from 'ink';
-import type { PlanNode } from '@agentcity/spec';
+import type { PlanNode } from '@agent-city/spec';
 import {
   CATEGORY_TEXT_COLORS, PLAYBACK_SPEEDS, createReplayPlayer, diffHunks, diffLines, diffStats, formatDuration, formatUsd, narrate,
   openReplay, refreshFiles, refreshLessons, refreshSessions, safeCategory, selectAgents, selectAllSelectedEvents, selectPendingApprovals,
   selectPlan, selectReplay, selectSelectedSession, selectTimeline, sendLessonFeedback, sessionCardMarkdown, sessionsOf, summarizeSession,
   t, toolColor, agentUsage, formatTokens, tierSummary, TIER_LABEL, savings, type AgentCityStore, type AgentView, type EngineClient, type ReplayPlayer, sessionLabel, agentDisplayId,
-} from '@agentcity/ui-core';
-import { useAgentCity } from '@agentcity/ui-core/react';
+} from '@agent-city/ui-core';
+import { useAgentCity } from '@agent-city/ui-core/react';
 import { CATEGORY_ICON } from '../components/parts.js';
 
 export const TABS = ['control', 'plan', 'diff', 'memory', 'replay', 'help'] as const;

@@ -1,4 +1,4 @@
-import type { AgentEvent, PendingApproval, SessionSummary } from '@agentcity/spec';
+import type { AgentEvent, PendingApproval, SessionSummary } from '@agent-city/spec';
 
 export function ev(kind: string, extra: Partial<AgentEvent> = {}): AgentEvent {
   return {

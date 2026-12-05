@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render, screen, fireEvent, cleanup, waitFor, within, act } from '@testing-library/react';
-import { createAgentCityStore, demoCheckpoints, demoEvents, demoFiles, runDemo, type EngineClient } from '@agentcity/ui-core';
+import { createAgentCityStore, demoCheckpoints, demoEvents, demoFiles, runDemo, type EngineClient } from '@agent-city/ui-core';
 import {
   AgentCityProvider, Avatar, CityMap2D, ControlRoom, DiffObservatory, MapView, SettingsView, SessionCardPanel, Timeline,
 } from '../src/index.js';
@@ -58,7 +58,7 @@ describe('narrative timeline', () => {
   });
 
   it('fork shows the branch, or the not-a-git-repo message on 409', async () => {
-    const { EngineError } = await import('@agentcity/ui-core');
+    const { EngineError } = await import('@agent-city/ui-core');
     const fork = vi.fn().mockRejectedValueOnce(new EngineError('not a git repository', 409))
       .mockResolvedValueOnce({ branch: 'agentcity/try', worktree: '/tmp/wt' });
     const { store, client } = setup({ fork });
@@ -178,7 +178,7 @@ describe('settings and sharing (demo client)', () => {
   });
 
   it('PR comment shows "not available" on 404', async () => {
-    const { EngineError } = await import('@agentcity/ui-core');
+    const { EngineError } = await import('@agent-city/ui-core');
     const { store, client } = setup({
       listIntegrations: vi.fn(async () => [{ id: 'github' as const, enabled: true, configured: true, target: 'a/b' }]),
       shareGithub: vi.fn(async () => { throw new EngineError('nope', 404); }),

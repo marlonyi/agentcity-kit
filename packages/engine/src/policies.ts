@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import type { AgentEvent, Policy, PolicyAction } from '@agentcity/spec';
+import type { AgentEvent, Policy, PolicyAction } from '@agent-city/spec';
 
 const SECRET_PATH_RE =
   String.raw`(^|[\s\\/"'=])(\.env(\.(?!example\b|sample\b|template\b)[\w.-]+)?|[\w.-]+\.(pem|key|p12|pfx)|id_(rsa|ed25519|ecdsa|dsa)|credentials(\.json)?)($|[\s"';|&>)])`;

@@ -1,4 +1,4 @@
-import type { AgentEvent } from '@agentcity/spec';
+import type { AgentEvent } from '@agent-city/spec';
 
 /**
  * Loop guard (token focus): agents waste most tokens retrying the same failing command or re-reading the same

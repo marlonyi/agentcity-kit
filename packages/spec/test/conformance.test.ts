@@ -11,7 +11,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const read = (p: string): string => fs.readFileSync(path.join(here, '..', 'conformance', p), 'utf8');
 
 describe('open standard: JSON Schema', () => {
-  it('the published schema matches the zod source of truth (run `pnpm --filter @agentcity/spec schema`)', () => {
+  it('the published schema matches the zod source of truth (run `pnpm --filter @agent-city/spec schema`)', () => {
     const committed = JSON.parse(fs.readFileSync(SCHEMA_FILE as string, 'utf8'));
     expect(committed).toEqual(JSON.parse(JSON.stringify(buildJsonSchema(spec))));
   });

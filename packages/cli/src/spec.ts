@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import process from 'node:process';
 import { createRequire } from 'node:module';
-import { checkEventStream } from '@agentcity/spec';
+import { checkEventStream } from '@agent-city/spec';
 import type { Context } from './context.js';
 
 const MAX_INPUT = 50 * 1024 * 1024;
@@ -23,7 +23,7 @@ async function readInput(file: string): Promise<string> {
 export async function specCmd(ctx: Context, args: string[]): Promise<number> {
   const [sub, file] = args;
   if (sub === 'schema') {
-    const p = createRequire(import.meta.url).resolve('@agentcity/spec/schema.json');
+    const p = createRequire(import.meta.url).resolve('@agent-city/spec/schema.json');
     ctx.log(fs.readFileSync(p, 'utf8').trimEnd());
     return 0;
   }

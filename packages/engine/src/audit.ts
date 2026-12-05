@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { redactSecrets, type AgentEvent, type AuditActor, type AuditFormat, type AuditRow, type AuditVerifyResult } from '@agentcity/spec';
+import { redactSecrets, type AgentEvent, type AuditActor, type AuditFormat, type AuditRow, type AuditVerifyResult } from '@agent-city/spec';
 
 export const AUDIT_FILE = 'audit.jsonl';
 /** Anchor {seq, head} kept outside the log, rewritten atomically (tmp + rename) on every append. */

@@ -1,4 +1,4 @@
-import type { AgentEvent } from '@agentcity/spec';
+import type { AgentEvent } from '@agent-city/spec';
 import type { PlaybackSpeed } from './state.js';
 import { selectAllSelectedEvents } from './selectors.js';
 import { agentCityStore, type AgentCityStore } from './store.js';

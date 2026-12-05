@@ -85,7 +85,7 @@ describe('agentcity sync', () => {
     for (const k of Object.keys(process.env)) if (k.startsWith('AGENTCITY_')) delete process.env[k];
     try {
       expect(await run(['server', 'start'], ctx)).toBe(1);
-      expect(out.join('\n')).toMatch(/AGENTCITY_PUBLIC_URL|npm install -g @agentcity\/server/);
+      expect(out.join('\n')).toMatch(/AGENTCITY_PUBLIC_URL|npm install -g @agent-city\/server/);
     } finally {
       Object.assign(process.env, saved);
     }

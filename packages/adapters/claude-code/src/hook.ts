@@ -1,5 +1,5 @@
 import http from 'node:http';
-import { APPROVAL_TIMEOUT_MS, DEFAULT_HOST, DEFAULT_PORT, HOOK_CONNECT_TIMEOUT_MS, type PreToolResponse } from '@agentcity/spec';
+import { APPROVAL_TIMEOUT_MS, DEFAULT_HOST, DEFAULT_PORT, HOOK_CONNECT_TIMEOUT_MS, type PreToolResponse } from '@agent-city/spec';
 import { translate, type HookInput } from './translate.js';
 import { modelTeamEnabled, sessionStartOutput } from './models.js';
 

@@ -1,6 +1,6 @@
 import type { ReactNode, SVGProps } from 'react';
-import type { StepCategory } from '@agentcity/spec';
-import { safeCategory } from '@agentcity/ui-core';
+import type { StepCategory } from '@agent-city/spec';
+import { safeCategory } from '@agent-city/ui-core';
 
 type IconProps = { size?: number; title?: string; className?: string } & Omit<SVGProps<SVGSVGElement>, 'children'>;
 

@@ -1,5 +1,5 @@
-import type { Checkpoint, FileChange, ForkResult, IntegrationConfig, IntegrationId, IntegrationStatus, RewindResult } from '@agentcity/spec';
-import { redactSecrets } from '@agentcity/spec';
+import type { Checkpoint, FileChange, ForkResult, IntegrationConfig, IntegrationId, IntegrationStatus, RewindResult } from '@agent-city/spec';
+import { redactSecrets } from '@agent-city/spec';
 import { EngineError, getCurrentClient, type EngineClient, type ShareGithubResult } from './connection.js';
 import { agentCityStore, type AgentCityStore } from './store.js';
 

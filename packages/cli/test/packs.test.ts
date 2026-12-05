@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { validatePack } from '@agentcity/engine';
+import { validatePack } from '@agent-city/engine';
 import { catalogDir, createContext, packCmd, readCatalog, run, type Context } from '../src/index.js';
 // @ts-expect-error plain ESM script without types
 import { buildCatalog } from '../scripts/gen-catalog.mjs';
@@ -20,7 +20,7 @@ function tmpCtx(answer = true): { ctx: Context; out: string[]; home: string; ask
 }
 
 describe('official catalog', () => {
-  it('index.json is up to date (run `pnpm --filter @agentcity/cli catalog`)', () => {
+  it('index.json is up to date (run `pnpm --filter @agent-city/cli catalog`)', () => {
     const committed = JSON.parse(fs.readFileSync(path.join(catalogDir(), 'index.json'), 'utf8'));
     expect(committed).toEqual(buildCatalog());
   });

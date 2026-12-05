@@ -1,6 +1,6 @@
 # Agent Activity Protocol — v0.1
 
-An open standard, published separately from AgentCity, that any adapter uses to describe what an agent does. Aligned where possible with the OpenTelemetry semantic conventions for generative AI, so traces can be exported without lossy translation. Status: **draft v0.1**. Reference implementation: `@agentcity/spec` (zod: `AgentEventSchema`, `parseEvent`, `createEvent`).
+An open standard, published separately from AgentCity, that any adapter uses to describe what an agent does. Aligned where possible with the OpenTelemetry semantic conventions for generative AI, so traces can be exported without lossy translation. Status: **draft v0.1**. Reference implementation: `@agent-city/spec` (zod: `AgentEventSchema`, `parseEvent`, `createEvent`).
 
 ## Event
 
@@ -64,9 +64,9 @@ Current version: `0.1` (field `v`). Planned for v0.2: correlation across session
 The event specification is an open standard (MIT): any tool can emit AgentCity events without using our code.
 
 - **JSON Schema** (2019-09), generated from the source of truth (`packages/spec/src/schema.ts`):
-  `packages/spec/schema/agent-event.schema.json`, published as `@agentcity/spec/schema.json`, with
+  `packages/spec/schema/agent-event.schema.json`, published as `@agent-city/spec/schema.json`, with
   `$id: urn:agentcity:schema:agent-event:<version>`. A test fails if the file and the types drift apart; regenerate it
-  with `pnpm --filter @agentcity/spec schema`.
+  with `pnpm --filter @agent-city/spec schema`.
 - **Conformance kit**: record what your tool emits (JSON Lines, one event per line, or a JSON array) and check it:
 
 ```bash
@@ -87,13 +87,13 @@ agentcity spec schema                  # prints the JSON Schema
 | `end-without-start` | warning | every `step.end` has its `step.start` |
 
 Reference examples: `packages/spec/conformance/valid/` and `packages/spec/conformance/invalid/`. From code:
-`checkEventStream(text)` or `checkEvents(events)` from `@agentcity/spec`.
+`checkEventStream(text)` or `checkEvents(events)` from `@agent-city/spec`.
 
 Note: patterns with `\p{L}` (e.g. the `peer` handle) need a validator with Unicode support (`u` in ECMAScript).
 
 ## Team server
 
-API of the self-hosted server (`@agentcity/server`), versioned separately as `SERVER_PROTOCOL = '0.1'`:
+API of the self-hosted server (`@agent-city/server`), versioned separately as `SERVER_PROTOCOL = '0.1'`:
 
 | Route | Auth | What it does |
 |---|---|---|

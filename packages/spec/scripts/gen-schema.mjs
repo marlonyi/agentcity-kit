@@ -1,5 +1,5 @@
 // Generates schema/agent-event.schema.json (JSON Schema 2019-09) from the zod source of truth.
-// `pnpm --filter @agentcity/spec schema` after changing src/schema.ts; a test fails if the file drifts.
+// `pnpm --filter @agent-city/spec schema` after changing src/schema.ts; a test fails if the file drifts.
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';

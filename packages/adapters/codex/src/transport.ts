@@ -1,6 +1,6 @@
 import http from 'node:http';
 
-/* Engine transport and fast stdin reader (same behaviour as @agentcity/adapter-cursor). */
+/* Engine transport and fast stdin reader (same behaviour as @agent-city/adapter-cursor). */
 
 type PostOpts = { base: string; connectTimeoutMs: number; totalTimeoutMs: number };
 

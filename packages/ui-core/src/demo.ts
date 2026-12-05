@@ -1,5 +1,5 @@
-import type { AgentEvent, Checkpoint, FileChange, IntegrationStatus, Lesson, PendingApproval, PlanNode, SessionSummary, StepCategory } from '@agentcity/spec';
-import { SPEC_VERSION } from '@agentcity/spec';
+import type { AgentEvent, Checkpoint, FileChange, IntegrationStatus, Lesson, PendingApproval, PlanNode, SessionSummary, StepCategory } from '@agent-city/spec';
+import { SPEC_VERSION } from '@agent-city/spec';
 import { agentCityStore, type AgentCityStore } from './store.js';
 import { EngineError, setCurrentClient, type EngineClient } from './connection.js';
 import { defaultIntegrations, filesAffectedByRewind } from './observatory.js';

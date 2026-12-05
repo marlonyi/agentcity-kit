@@ -64,6 +64,6 @@ when the call is denied. Docs: https://docs.crewai.com/en/concepts/event-listene
 
 ## Development
 
-`pnpm --filter @agentcity/python test` runs `python -m pytest`, or `unittest` when pytest is not installed. The tests
+`pnpm --filter @agent-city/python test` runs `python -m pytest`, or `unittest` when pytest is not installed. The tests
 run against a fake engine built on `http.server`. `build` and `typecheck` compile every module. All three tasks exit 0
 with a message when Python is not installed.

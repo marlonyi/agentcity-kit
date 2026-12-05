@@ -1,5 +1,5 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
-import type { AgentEvent, Checkpoint, FileChange, IntegrationStatus, Lesson, ServerMessage, SessionSummary } from '@agentcity/spec';
+import type { AgentEvent, Checkpoint, FileChange, IntegrationStatus, Lesson, ServerMessage, SessionSummary } from '@agent-city/spec';
 import { initialState, type AgentCityState, type ConnectionState, type Lang, type LoadStatus, type PlaybackState, type ViewMode } from './state.js';
 import { loadSessionEvents, reduce } from './reducer.js';
 import { sanitizeAppearance, type Appearance } from './appearance.js';

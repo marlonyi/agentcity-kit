@@ -48,9 +48,9 @@ jobs:
           workspaces: apps/desktop/src-tauri -> target
 
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @agentcity/spec build
-      - run: pnpm --filter @agentcity/desktop build
-      - run: pnpm --filter @agentcity/desktop test
+      - run: pnpm --filter @agent-city/spec build
+      - run: pnpm --filter @agent-city/desktop build
+      - run: pnpm --filter @agent-city/desktop test
 
       - name: Generate platform icons (icns/ico) from the base PNG
         working-directory: apps/desktop

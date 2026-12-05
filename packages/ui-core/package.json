@@ -1,5 +1,5 @@
 {
-  "name": "@agentcity/ui-core",
+  "name": "@agent-city/ui-core",
   "version": "0.1.0",
   "type": "module",
   "main": "dist/index.js",
@@ -24,7 +24,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@agentcity/spec": "workspace:*",
+    "@agent-city/spec": "workspace:*",
     "zustand": "^5.0.0"
   },
   "peerDependencies": {

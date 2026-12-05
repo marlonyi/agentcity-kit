@@ -1,4 +1,4 @@
-import { redactSecrets, type StepCategory } from '@agentcity/spec';
+import { redactSecrets, type StepCategory } from '@agent-city/spec';
 import type { WorldAgent, WorldAgentStatus, WorldLang } from './types.js';
 import { stationForCategory } from './map.js';
 

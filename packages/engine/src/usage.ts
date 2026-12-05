@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import type { AgentUsage, SessionUsage } from '@agentcity/spec';
+import type { AgentUsage, SessionUsage } from '@agent-city/spec';
 
 /**
  * Token usage per agent and model, read from Claude Code's own transcripts:

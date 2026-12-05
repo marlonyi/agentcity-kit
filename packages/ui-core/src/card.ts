@@ -1,5 +1,5 @@
-import type { AgentEvent, SessionSummary, StepCategory } from '@agentcity/spec';
-import { STEP_CATEGORIES, isSecretPath, redactSecrets } from '@agentcity/spec';
+import type { AgentEvent, SessionSummary, StepCategory } from '@agent-city/spec';
+import { STEP_CATEGORIES, isSecretPath, redactSecrets } from '@agent-city/spec';
 import { deriveTimeline } from './derive.js';
 import { t } from './i18n.js';
 import type { Lang } from './state.js';

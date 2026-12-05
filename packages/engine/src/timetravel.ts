@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import type { ForkResult, RewindResult } from '@agentcity/spec';
+import type { ForkResult, RewindResult } from '@agent-city/spec';
 import { isSymlink, resolveInside, type StoredChange } from './snapshots.js';
 
 export class TimeTravelError extends Error {

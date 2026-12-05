@@ -39,7 +39,7 @@ not audited and not matched against your policies.
 | `AGENTCITY_SERVER_DATA` | — | data folder (`/data` in Docker) |
 | `AGENTCITY_SERVER_PORT` / `_HOST` | — | `8443` / automatic |
 
-Without Docker: `npm install -g @agentcity/server` and `agentcity-server` (or `agentcity server start`) with the same
+Without Docker: `npm install -g @agent-city/server` and `agentcity-server` (or `agentcity server start`) with the same
 variables.
 
 ## Join from a PC

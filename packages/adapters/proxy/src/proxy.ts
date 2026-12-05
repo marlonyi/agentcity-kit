@@ -1,6 +1,6 @@
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { categorize, createEvent, engineUrl, newId, redactSecrets, type AgentEvent } from '@agentcity/spec';
+import { categorize, createEvent, engineUrl, newId, redactSecrets, type AgentEvent } from '@agent-city/spec';
 import { estimateCost, parseJsonResponse, parseSse, type Provider, type ResponseInfo } from './parse.js';
 
 export const DEFAULT_PROXY_PORT = 4318;

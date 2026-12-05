@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { BUILTIN_CITY_THEMES, CITY_QUALITIES, TIMES_OF_DAY, type Appearance } from '@agentcity/ui-core';
+import { BUILTIN_CITY_THEMES, CITY_QUALITIES, TIMES_OF_DAY, type Appearance } from '@agent-city/ui-core';
 import { useCtx, useSel, useT } from '../context.js';
 
 type ThemeSwatch = { sky: string; ground: string; road: string; a: string; b: string; c: string; water?: string; extra?: 'trees' | 'palms' | 'neon' | 'snow' };

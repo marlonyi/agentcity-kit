@@ -1,4 +1,4 @@
-import type { AgentUsage, SessionUsage } from '@agentcity/spec';
+import type { AgentUsage, SessionUsage } from '@agent-city/spec';
 
 /** 950 -> "950", 12_345 -> "12.3k", 2_500_000 -> "2.5M". */
 export function formatTokens(n: number): string {

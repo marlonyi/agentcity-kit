@@ -1,5 +1,5 @@
 {
-  "name": "@agentcity/langgraph",
+  "name": "@agent-city/langgraph",
   "version": "0.1.0",
   "description": "AgentCity callback handler for LangChain.js / LangGraph.js",
   "license": "MIT",
@@ -21,8 +21,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@agentcity/sdk": "workspace:*",
-    "@agentcity/spec": "workspace:*"
+    "@agent-city/sdk": "workspace:*",
+    "@agent-city/spec": "workspace:*"
   },
   "peerDependencies": {
     "@langchain/core": ">=0.3.0"

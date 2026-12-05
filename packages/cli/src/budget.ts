@@ -5,7 +5,7 @@ const MIN_USEFUL = 100_000;
 
 /** `agentcity budget [<tokens>|off|status]`: token budget per session (e.g. 500k, 1.5M). */
 export async function budgetCmd(ctx: Context, args: string[]): Promise<number> {
-  const { readBudget, writeBudget, parseTokens } = await import('@agentcity/engine');
+  const { readBudget, writeBudget, parseTokens } = await import('@agent-city/engine');
   const [sub = 'status'] = args;
   if (sub === 'off') { writeBudget(ctx.home, undefined); ctx.log(ctx.t('budgetOff')); return 0; }
   if (sub === 'status') {

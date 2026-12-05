@@ -1,5 +1,5 @@
 {
-  "name": "@agentcity/ui-2d",
+  "name": "@agent-city/ui-2d",
   "version": "0.1.0",
   "type": "module",
   "main": "dist/index.js",
@@ -28,8 +28,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@agentcity/spec": "workspace:*",
-    "@agentcity/ui-core": "workspace:*",
+    "@agent-city/spec": "workspace:*",
+    "@agent-city/ui-core": "workspace:*",
     "ink": "^6.8.0"
   },
   "peerDependencies": {

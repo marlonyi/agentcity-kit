@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { FileChange } from '@agentcity/spec';
+import type { FileChange } from '@agent-city/spec';
 import { DiffContentProvider, buildDiffUri, contentFor, netPerPath, parseDiffUri } from '../src/diff.js';
 import type { Uri } from 'vscode';
 

@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import WebSocket from 'ws';
-import { createEvent, type AgentEvent, type ServerMessage, type SessionSummary } from '@agentcity/spec';
+import { createEvent, type AgentEvent, type ServerMessage, type SessionSummary } from '@agent-city/spec';
 import { createSseParser, fromPeerEvent, parseInvite, startEngine, toTeamEvent, type EngineHandle } from '../src/index.js';
 
 const engines: EngineHandle[] = [];

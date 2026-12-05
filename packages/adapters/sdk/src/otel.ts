@@ -1,4 +1,4 @@
-import type { AgentEvent } from '@agentcity/spec';
+import type { AgentEvent } from '@agent-city/spec';
 
 type AnyValue = { stringValue: string } | { intValue: string } | { doubleValue: number } | { boolValue: boolean };
 export type OtlpAttribute = { key: string; value: AnyValue };
@@ -137,7 +137,7 @@ export function toOtelSpans(events: AgentEvent[], serviceName = 'agentcity'): Ot
   return {
     resourceSpans: [{
       resource: { attributes: attr('service.name', serviceName) },
-      scopeSpans: [{ scope: { name: '@agentcity/sdk', version: '0.1.0' }, spans }],
+      scopeSpans: [{ scope: { name: '@agent-city/sdk', version: '0.1.0' }, spans }],
     }],
   };
 }

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
-import { createAgentCityStore, demoEvents, type EngineClient } from '@agentcity/ui-core';
-import type { AgentEvent } from '@agentcity/spec';
+import { createAgentCityStore, demoEvents, type EngineClient } from '@agent-city/ui-core';
+import type { AgentEvent } from '@agent-city/spec';
 import { ControlRoom } from '../src/index.js';
 
 afterEach(cleanup);

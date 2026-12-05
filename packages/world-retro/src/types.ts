@@ -1,4 +1,4 @@
-import type { StepCategory } from '@agentcity/spec';
+import type { StepCategory } from '@agent-city/spec';
 
 export type WorldAgentStatus = 'idle' | 'working' | 'waiting' | 'blocked' | 'error';
 

@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import type { Policy } from '@agentcity/spec';
+import type { Policy } from '@agent-city/spec';
 import { isPolicyArray } from './policies.js';
 
 /**

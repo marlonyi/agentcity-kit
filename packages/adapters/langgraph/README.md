@@ -1,7 +1,7 @@
-# @agentcity/langgraph
+# @agent-city/langgraph
 
 Callback handler for LangChain.js / LangGraph.js that sends graph runs to the local AgentCity engine
-(127.0.0.1:4317) using `@agentcity/sdk`.
+(127.0.0.1:4317) using `@agent-city/sdk`.
 
 | LangChain callback | AgentCity event |
 | --- | --- |
@@ -13,7 +13,7 @@ Callback handler for LangChain.js / LangGraph.js that sends graph runs to the lo
 | errors | `step.end` with `status: error` (or `blocked` if denied) |
 
 ```ts
-import { createLangGraphHandler } from '@agentcity/langgraph';
+import { createLangGraphHandler } from '@agent-city/langgraph';
 
 const agentcity = createLangGraphHandler({
   nodes: ['agent', 'tools'],
@@ -35,6 +35,6 @@ Official docs consulted:
 - https://v03.api.js.langchain.com/classes/_langchain_core.callbacks_base.BaseCallbackHandler.html
 - https://langchain-ai.github.io/langgraphjs/how-tos/streaming/ (node metadata `langgraph_node`, `langgraph_step`)
 
-Tests: `pnpm --filter @agentcity/langgraph test`. These use mocked objects and no network, plus a contract test that
+Tests: `pnpm --filter @agent-city/langgraph test`. These use mocked objects and no network, plus a contract test that
 runs the Python emitter (`../python/tests/emit_fixture.py`) and validates its events with `parseEvent`. The contract
 test is skipped when Python is missing.

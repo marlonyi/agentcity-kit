@@ -1,4 +1,4 @@
-import type { AgentEvent, Checkpoint, FileChange, HealthResponse, IntegrationStatus, Lesson, PendingApproval, SessionSummary } from '@agentcity/spec';
+import type { AgentEvent, Checkpoint, FileChange, HealthResponse, IntegrationStatus, Lesson, PendingApproval, SessionSummary } from '@agent-city/spec';
 
 export type ConnectionStatus = 'connecting' | 'open' | 'closed';
 export type Lang = 'es' | 'en';

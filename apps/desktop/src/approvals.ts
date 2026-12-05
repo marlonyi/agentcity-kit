@@ -1,4 +1,4 @@
-import type { PendingApproval } from '@agentcity/spec';
+import type { PendingApproval } from '@agent-city/spec';
 
 /** Minimal shape needed from a pending approval, validated defensively (the engine may be another version). */
 export type ApprovalSummary = { requestId: string; action: string; target?: string; tool?: string; createdAt: string };

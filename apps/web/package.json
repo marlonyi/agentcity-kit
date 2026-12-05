@@ -1,5 +1,5 @@
 {
-  "name": "@agentcity/web",
+  "name": "@agent-city/web",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -11,10 +11,10 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@agentcity/world-retro": "workspace:*",
-    "@agentcity/spec": "workspace:*",
-    "@agentcity/ui-2d": "workspace:*",
-    "@agentcity/ui-core": "workspace:*",
+    "@agent-city/world-retro": "workspace:*",
+    "@agent-city/spec": "workspace:*",
+    "@agent-city/ui-2d": "workspace:*",
+    "@agent-city/ui-core": "workspace:*",
     "next": "^15.5.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"

@@ -1,15 +1,15 @@
-# @agentcity/cli
+# @agent-city/cli
 
 **Make your Claude Code agents spend fewer tokens.** AgentCity uses the right model for each phase (Opus plans,
 Sonnet executes), stops loops and runaway sessions, and shows live what every agent does and what it costs.
 Everything runs on your machine. [Leer en español](https://github.com/marlonyi/agentcity-kit#readme)
 
 ```bash
-npx @agentcity/cli init      # backs up your Claude Code config, installs hooks and the memory MCP
-npx @agentcity/cli start     # local engine + control room at http://127.0.0.1:4317
+npx @agent-city/cli init      # backs up your Claude Code config, installs hooks and the memory MCP
+npx @agent-city/cli start     # local engine + control room at http://127.0.0.1:4317
 ```
 
-Or install it once: `npm install -g @agentcity/cli`, then use `agentcity`. Requires Node 22.13+.
+Or install it once: `npm install -g @agent-city/cli`, then use `agentcity`. Requires Node 22.13+.
 
 ## Save tokens
 

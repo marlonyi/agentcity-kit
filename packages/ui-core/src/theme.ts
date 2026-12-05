@@ -1,5 +1,5 @@
-import type { StepCategory } from '@agentcity/spec';
-import { STEP_CATEGORIES } from '@agentcity/spec';
+import type { StepCategory } from '@agent-city/spec';
+import { STEP_CATEGORIES } from '@agent-city/spec';
 import { safeCategory } from './derive.js';
 
 /** Station palette shared by the 2D views. */
