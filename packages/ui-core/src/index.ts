@@ -7,6 +7,7 @@ export * from './connection.js';
 export * from './i18n.js';
 export * from './demo.js';
 export * from './memory.js';
+export * from './usage.js';
 export * from './playback.js';
 export * from './card.js';
 export * from './theme.js';

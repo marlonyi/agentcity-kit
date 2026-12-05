@@ -1,9 +1,19 @@
 # AgentCity
 
-La sala de control de los agentes de código. AgentCity se conecta a cualquier agente
-(Claude Code, Cursor, Codex, Gemini CLI, ChatGPT, agentes propios), muestra lo que hace en vivo
-(pueblo retro, vista 2D y TUI), deja controlarlo (aprobar, pausar, podar, rebobinar) y demuestra
-que aprende (memoria verificada y compartida entre IAs). Local primero; open core (MIT).
+**Enfoque (diciembre 2026):** que tus agentes de Claude Code gasten menos tokens. AgentCity reparte cada
+tarea al modelo justo (Opus orquesta, Sonnet ejecuta, Haiku lee) y muestra en vivo qué hace cada agente
+y cuántos tokens gasta.
+
+**Regla de enfoque:** toda función nueva debe **ahorrar tokens o hacerlos visibles**. Si no, no se hace
+ahora. Las piezas existentes que no cumplen esto (pueblo retro, integraciones con otras IAs, equipo,
+Slack, rebobinar) se mantienen, pero no se amplían.
+
+Hoja de ruta del enfoque:
+1. Tokens por agente y modelo en vivo (terminal y web).
+2. Informe de ahorro: coste real frente a «todo con Opus».
+3. Detector de bucles (mismas lecturas o el mismo comando fallido repetidos).
+4. Presupuesto de tokens por tarea (aviso al 80 %, pausa al 100 %).
+5. Router que aprende qué modelo resuelve bien cada tipo de tarea.
 
 Plan de producto: https://claude.ai/artifact/9QD13NBd9nkLdYYZmcWDTU
 

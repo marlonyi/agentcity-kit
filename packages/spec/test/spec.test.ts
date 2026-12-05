@@ -48,7 +48,7 @@ describe('spec', () => {
 describe('protocol 0.5: team city', () => {
   const base = () => createEvent({ source: { tool: 'cursor' }, session: { id: 'peer:ana:s1' }, agent: { id: 'peer:ana:main' }, kind: 'step.start' });
   it('reports protocol 0.5', () => {
-    expect(PROTOCOL_VERSION).toBe('0.5');
+    expect(PROTOCOL_VERSION).toBe('0.6');
   });
   it('accepts a valid peer handle', () => {
     const r = parseEvent({ ...base(), peer: { handle: 'ana.lópez_2' } });

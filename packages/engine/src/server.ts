@@ -17,6 +17,7 @@ import { auditRoute, createAuditLog } from './audit.js';
 import { createLessonRoutes } from './lessons.js';
 import { sealEvidence, verifyFromEvents } from './verify.js';
 import { ARCHIVED, createLearner } from './learning.js';
+import { createUsageReader, safeTranscriptPath } from './usage.js';
 import { createIntegrations, type IntegrationDeps } from './integrations/index.js';
 import { startMobileApprovals, type MobileHandle, type MobileOptions } from './mobile.js';
 import { startSlackApprovals, validateSlackOptions, type SlackApprovals, type SlackApprovalsOptions, type SlackDeps } from './slack.js';
@@ -227,6 +228,30 @@ async function startLocked(
     broadcast({ type: 'session.update', session: { ...s, agents: [...s.agents] } });
   };
 
+  // Live token usage per agent/model (protocol 0.6): recomputed at most every USAGE_THROTTLE_MS per session.
+  const usageReader = createUsageReader();
+  const transcriptOf = new Map<string, string>();
+  const usageTimers = new Map<string, NodeJS.Timeout>();
+  const USAGE_THROTTLE_MS = 1500;
+  const refreshUsage = (sessionId: string): void => {
+    usageTimers.delete(sessionId);
+    const tp = transcriptOf.get(sessionId);
+    const s = sessions.get(sessionId);
+    if (!tp || !s) return;
+    const usage = usageReader.session(tp);
+    if (!usage || usage.total === s.usage?.total) return;
+    s.usage = usage;
+    publishSession(s);
+  };
+  const scheduleUsage = (ev: AgentEvent): void => {
+    const tp = safeTranscriptPath((ev as { transcriptPath?: unknown }).transcriptPath);
+    if (tp) transcriptOf.set(ev.session.id, tp);
+    if (!transcriptOf.has(ev.session.id) || usageTimers.has(ev.session.id)) return;
+    const t = setTimeout(() => { try { refreshUsage(ev.session.id); } catch { /* never break ingest */ } }, USAGE_THROTTLE_MS);
+    t.unref?.();
+    usageTimers.set(ev.session.id, t);
+  };
+
   const updateSession = (ev: AgentEvent): void => {
     let s = sessions.get(ev.session.id);
     if (!s) {
@@ -241,6 +266,7 @@ async function startLocked(
     if (!s.agents.includes(ev.agent.id)) s.agents.push(ev.agent.id);
     if (ev.kind === 'session.end') s.endedAt = ev.ts;
     publishSession(s);
+    scheduleUsage(ev);
   };
 
   /** Validates, redacts, stores and broadcasts. Returns the event or null if invalid. Never throws. */
@@ -781,6 +807,7 @@ async function startLocked(
     ...(teamShare ? { team: teamShare } : {}),
     async close() {
       clearInterval(maintenanceTimer);
+      for (const t of usageTimers.values()) clearTimeout(t);
       sync?.close();
       slack?.close();
       for (const f of followers) f.close();

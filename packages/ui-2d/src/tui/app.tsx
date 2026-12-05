@@ -5,7 +5,7 @@ import {
   CATEGORY_TEXT_COLORS, PLAYBACK_SPEEDS, createReplayPlayer, diffHunks, diffLines, diffStats, formatDuration, formatUsd, narrate,
   openReplay, refreshFiles, refreshLessons, refreshSessions, safeCategory, selectAgents, selectAllSelectedEvents, selectPendingApprovals,
   selectPlan, selectReplay, selectSelectedSession, selectTimeline, sendLessonFeedback, sessionCardMarkdown, sessionsOf, summarizeSession,
-  t, toolColor, type AgentCityStore, type AgentView, type EngineClient, type ReplayPlayer, sessionLabel, agentDisplayId,
+  t, toolColor, agentUsage, formatTokens, tierSummary, TIER_LABEL, type AgentCityStore, type AgentView, type EngineClient, type ReplayPlayer, sessionLabel, agentDisplayId,
 } from '@agentcity/ui-core';
 import { useAgentCity } from '@agentcity/ui-core/react';
 import { CATEGORY_ICON } from '../components/parts.js';
@@ -72,6 +72,7 @@ export function TuiApp({ store, client, initialTab = 'control', readOnly, saveMa
   const conn = useAgentCity((s) => s.connection, store);
   const sessions = useAgentCity(sessionsOf, store);
   const selected = useAgentCity((s) => s.selectedSessionId, store);
+  const usage = sessions.find((s) => s.id === selected)?.usage;
   const session = useAgentCity(selectSelectedSession, store);
   const followLive = useAgentCity((s) => s.followLive, store);
   const timeline = useAgentCity(selectTimeline, store);
@@ -240,11 +241,14 @@ export function TuiApp({ store, client, initialTab = 'control', readOnly, saveMa
             ))}
             <Box marginTop={1} flexDirection="column">
               <Text underline>{tr('agents.title')}</Text>
+              {usage ? <Text color="magenta" wrap="truncate">Σ {formatTokens(usage.total)} tokens · {tierSummary(usage)}</Text> : null}
               {agents.map((a) => {
                 const ic = agentIcon(a);
+                const u = agentUsage(usage, a.id);
                 return (
                   <Text key={a.id} wrap="truncate">
                     <Text color={ic.color}>{ic.icon}</Text> {agentDisplayId(a.id)}: {a.activity.kind === 'step' ? tr('agent.step', { category: tr(`cat.${safeCategory(a.activity.category)}`) }) : tr(`agent.${a.activity.kind}`)}
+                    {u ? <Text color="magenta"> · {TIER_LABEL[u.tier]} {formatTokens(u.tokens)}</Text> : null}
                   </Text>
                 );
               })}

@@ -4,6 +4,7 @@ import {
   CATEGORY_TEXT_COLORS, LANGS, safeCategory, selectAgents, selectAllSelectedEvents, selectPlanTree, selectReplay, selectSelectedSession,
   selectSessionApprovals, sessionsOf, type AgentView, type PlanTreeNode,
   checkpointLabel, sessionLabel, agentDisplayId,
+  agentUsage, formatTokens, tierSummary, TIER_LABEL,
 } from '@agentcity/ui-core';
 import { useActions, useCtx, useSel, useT } from '../context.js';
 import { Avatar, moodOf } from './avatar.js';
@@ -97,6 +98,7 @@ export function AgentList() {
   return (
     <section className="ac-panel" aria-labelledby="ac-agents-h">
       <div className="ac-row ac-panel-head"><h2 id="ac-agents-h">{tr('agents.title')}</h2><span className="ac-pill">{agents.length}</span></div>
+      {session?.usage ? <p className="ac-muted" data-testid="usage-total">Σ {formatTokens(session.usage.total)} tokens · {tierSummary(session.usage)}</p> : null}
       {agents.length === 0 ? <p className="ac-muted ac-empty">{tr('agents.empty')}</p> : (
         <ul className="ac-list">
           {agents.map((a) => {
@@ -107,7 +109,8 @@ export function AgentList() {
                 <button type="button" className="ac-agent-btn" aria-pressed={focus === a.id} onClick={() => store.getState().setFocusAgent(focus === a.id ? undefined : a.id)}>
                   <Avatar size={34} role={a.role} tool={session?.tool} mood={moodOf(a.activity, a.lastStatus)} category={cat} />
                   <span className="ac-agent-body">
-                    <span><strong>{agentDisplayId(a.id)}</strong>{a.role ? <span className="ac-muted"> · {a.role}</span> : null}</span>
+                    <span><strong>{agentDisplayId(a.id)}</strong>{a.role ? <span className="ac-muted"> · {a.role}</span> : null}
+                      {(() => { const u = agentUsage(session?.usage, a.id); return u ? <span className="ac-pill" title={u.model}>{TIER_LABEL[u.tier]} · {formatTokens(u.tokens)}</span> : null; })()}</span>
                     <span className="ac-agent-doing">
                       {cat ? <CategoryIcon category={cat} size={13} /> : null} {agentLabel(a, tr)}
                       {a.activity.kind === 'step' ? <span className="ac-muted"> · {a.activity.action}{a.activity.target ? ` ${a.activity.target}` : ''}</span> : null}

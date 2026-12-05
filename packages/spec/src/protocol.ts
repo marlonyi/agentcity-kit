@@ -49,7 +49,7 @@
  */
 import type { AgentEvent } from './schema.js';
 
-export const PROTOCOL_VERSION = '0.5';
+export const PROTOCOL_VERSION = '0.6';
 export const DEFAULT_PORT = 4317;
 export const DEFAULT_HOST = '127.0.0.1';
 /** Hooks must finish fast when the engine is down. */
@@ -104,6 +104,27 @@ export type SessionSummary = {
   paused?: boolean;
   /** Protocol 0.5: handle of the teammate this session belongs to (team city). Absent for local sessions. */
   peer?: string;
+  /** Protocol 0.6: tokens per agent and model, from the agent's own local transcript (Claude Code). */
+  usage?: SessionUsage;
+};
+
+/** Protocol 0.6: tokens one agent used. tokens = input + output + cacheWrite (cache reads are listed apart). */
+export type AgentUsage = {
+  agentId: string;
+  /** The model that used most of this agent's tokens. */
+  model: string;
+  tier: 'opus' | 'sonnet' | 'haiku' | 'other';
+  tokens: number;
+  input: number;
+  output: number;
+  cacheWrite: number;
+  cacheRead: number;
+};
+export type SessionUsage = {
+  total: number;
+  byTier: Partial<Record<AgentUsage['tier'], number>>;
+  agents: AgentUsage[];
+  updatedAt: string;
 };
 
 export type ControlCommand = { type: 'pause' } | { type: 'resume' } | { type: 'prune'; nodeId: string };

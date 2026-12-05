@@ -1,10 +1,12 @@
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { createEvent, newId, type AgentEvent, type Lesson } from '@agentcity/spec';
 import type { Store } from './store.js';
 import { isTestRun } from './verify.js';
 import { rankLessons, terms } from './search.js';
+import { billed, parseUsage, safeTranscriptPath } from './usage.js';
+
+export { safeTranscriptPath };
 
 /**
  * The memory as an apprentice (principle 5): it learns from results, not from what agents claim.
@@ -49,28 +51,10 @@ export const MIN_SAMPLE = 5;
 const projectKey = (ev: AgentEvent): string => ev.session.project ?? '';
 const isArchived = (l: Lesson): boolean => l.tags.includes(ARCHIVED);
 
-/* ------------------------------------------------------------------ transcripts (token usage) */
-
-type Usage = { input_tokens?: number; output_tokens?: number; cache_creation_input_tokens?: number; cache_read_input_tokens?: number };
-
-/** Only transcripts inside ~/.claude (where Claude Code writes them) are ever read. */
-export function safeTranscriptPath(p: unknown, home = os.homedir()): string | undefined {
-  if (typeof p !== 'string' || !p.endsWith('.jsonl')) return undefined;
-  const abs = path.resolve(p);
-  const root = path.resolve(home, '.claude') + path.sep;
-  return abs.startsWith(root) ? abs : undefined;
-}
-
-/** Tokens billed in a Claude Code transcript: input + output + cache writes (cache reads are cheap and excluded). */
+/** Billed tokens in a Claude Code transcript (de-duplicated by message id; cache reads excluded). */
 export function transcriptTokens(text: string): number {
   let total = 0;
-  for (const line of text.split('\n')) {
-    if (!line.includes('"usage"')) continue;
-    try {
-      const u = (JSON.parse(line) as { message?: { usage?: Usage } }).message?.usage;
-      if (u) total += (u.input_tokens ?? 0) + (u.output_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0);
-    } catch { /* partial line */ }
-  }
+  for (const c of parseUsage(text).values()) total += billed(c);
   return total;
 }
 
