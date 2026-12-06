@@ -76,7 +76,7 @@ describe('runHook (codex)', () => {
 
   it('connected but no decision => deny (Codex does not support ask in PreToolUse)', async () => {
     const engine = await fakeEngine(null);
-    const out = await runHook('PreToolUse', input, { engine, totalTimeoutMs: 100 });
+    const out = await runHook('PreToolUse', input, { engine, totalTimeoutMs: 1500, connectTimeoutMs: SLOW_CI_MS });
     expect(out).toMatchObject({ hookSpecificOutput: { permissionDecision: 'deny', permissionDecisionReason: NO_DECISION_MSG } });
   });
 

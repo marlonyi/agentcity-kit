@@ -74,7 +74,7 @@ describe('runHook (gemini)', () => {
 
   it('connected but no decision => deny (Gemini hooks have no ask)', async () => {
     const engine = await fakeEngine(null);
-    const out = await runHook('BeforeTool', input, { engine, totalTimeoutMs: 100 });
+    const out = await runHook('BeforeTool', input, { engine, totalTimeoutMs: 1500, connectTimeoutMs: SLOW_CI_MS });
     expect(out).toMatchObject({ decision: 'deny', reason: NO_DECISION_MSG });
   });
 

@@ -27,11 +27,10 @@ describe('permission events without decision', () => {
     const expected: Record<string, string> = {
       beforeShellExecution: 'ask', beforeMCPExecution: 'ask', beforeReadFile: 'deny', preToolUse: 'deny', subagentStart: 'deny',
     };
-    for (const ev of PERMISSION_EVENTS) {
-      // connectTimeoutMs: the engine is up and accepts the connection; it just never replies
-      const out = await runHook(ev, input, { engine, totalTimeoutMs: 100, connectTimeoutMs: 2000 });
-      expect(out).toMatchObject({ permission: expected[ev], user_message: NO_DECISION_MSG });
-    }
+    // connectTimeoutMs: the engine is up and accepts the connection; it just never replies.
+    // The total wait leaves room for slow CI runners to connect (100 ms was flaky on Windows); events run in parallel.
+    const outs = await Promise.all(PERMISSION_EVENTS.map((ev) => runHook(ev, input, { engine, totalTimeoutMs: 1500, connectTimeoutMs: 2000 })));
+    PERMISSION_EVENTS.forEach((ev, i) => expect(outs[i]).toMatchObject({ permission: expected[ev], user_message: NO_DECISION_MSG }));
   });
 
   it('hook timeouts in Cursor exceed the client wait (330 s > 310 s)', () => {
