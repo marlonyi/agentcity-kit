@@ -8,6 +8,7 @@ import { useSel, useT } from '../context.js';
 import { Avatar, moodOf } from './avatar.js';
 import { CategoryIcon, Icon, type UiIconName } from './icons.js';
 import { CheckpointActions, useCheckpoints, useObservatory } from './timetravel.js';
+import { UiSelectField } from '../ui/primitives.js';
 
 export function formatMs(ms: number): string {
   return ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`;
@@ -98,24 +99,31 @@ export function Timeline() {
         <span className="ac-pill">{tr('timeline.count', { n: shown.length, t: entries.length })}</span>
       </div>
       <div className="ac-filters" role="group" aria-label={tr('timeline.filter')}>
-        <label>{tr('timeline.filterCategory')}
-          <select aria-label={tr('timeline.filter')} value={f.category} onChange={(e) => setF({ ...f, category: e.target.value as StepCategory | 'all' })}>
-            <option value="all">{tr('timeline.filterAll')}</option>
-            {STEP_CATEGORIES.map((c) => <option key={c} value={c}>{tr(`cat.${c}`)}</option>)}
-          </select>
-        </label>
-        <label>{tr('timeline.filterAgent')}
-          <select value={f.agentId} onChange={(e) => setF({ ...f, agentId: e.target.value })}>
-            <option value="all">{tr('timeline.allAgents')}</option>
-            {agentIds.map((a) => <option key={a} value={a}>{a}</option>)}
-          </select>
-        </label>
-        <label>{tr('timeline.filterStatus')}
-          <select value={f.status} onChange={(e) => setF({ ...f, status: e.target.value as TimelineStatus | 'all' })}>
-            <option value="all">{tr('timeline.allStatus')}</option>
-            {STATUSES.map((s) => <option key={s} value={s}>{tr(`status.${s}`)}</option>)}
-          </select>
-        </label>
+        <UiSelectField
+          label={tr('timeline.filterCategory')}
+          aria-label={tr('timeline.filter')}
+          value={f.category}
+          onChange={(e) => setF({ ...f, category: e.target.value as StepCategory | 'all' })}
+        >
+          <option value="all">{tr('timeline.filterAll')}</option>
+          {STEP_CATEGORIES.map((c) => <option key={c} value={c}>{tr(`cat.${c}`)}</option>)}
+        </UiSelectField>
+        <UiSelectField
+          label={tr('timeline.filterAgent')}
+          value={f.agentId}
+          onChange={(e) => setF({ ...f, agentId: e.target.value })}
+        >
+          <option value="all">{tr('timeline.allAgents')}</option>
+          {agentIds.map((a) => <option key={a} value={a}>{a}</option>)}
+        </UiSelectField>
+        <UiSelectField
+          label={tr('timeline.filterStatus')}
+          value={f.status}
+          onChange={(e) => setF({ ...f, status: e.target.value as TimelineStatus | 'all' })}
+        >
+          <option value="all">{tr('timeline.allStatus')}</option>
+          {STATUSES.map((s) => <option key={s} value={s}>{tr(`status.${s}`)}</option>)}
+        </UiSelectField>
       </div>
       {groups.length === 0 ? <p className="ac-muted ac-empty">{tr('timeline.empty')}</p> : (
         <ol className="ac-turns" ref={listRef} aria-label={tr('timeline.title')}>

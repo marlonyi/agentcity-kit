@@ -1,6 +1,6 @@
 {
   "name": "@agent-city/mcp-server",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "AgentCity MCP server (stdio): shared verified memory, approvals and step reporting for any MCP client",
   "license": "MIT",
   "type": "module",

@@ -1,6 +1,6 @@
 {
   "name": "@agent-city/langgraph",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "AgentCity callback handler for LangChain.js / LangGraph.js",
   "license": "MIT",
   "type": "module",

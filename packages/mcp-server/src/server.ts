@@ -17,6 +17,8 @@ export type ServerOptions = {
   /** Session id. Default env AGENTCITY_SESSION_ID or generated. */
   sessionId?: string;
   agentId?: string;
+  /** Optional model id reported in events. Default env AGENTCITY_MODEL. */
+  model?: string;
   project?: string;
   /** Timeout for normal requests (ms). Default 2000. */
   requestTimeoutMs?: number;
@@ -25,7 +27,7 @@ export type ServerOptions = {
   fetch?: typeof fetch;
 };
 
-type Identity = { tool: string; sessionId: string; agentId: string; project?: string };
+type Identity = { tool: string; sessionId: string; agentId: string; model?: string; project?: string };
 
 const text = (s: string, isError = false): CallToolResult => ({ content: [{ type: 'text', text: s }], ...(isError ? { isError: true } : {}) });
 /** Lessons returned by consultar_memoria when no limit is given: enough to help, cheap in tokens. */
@@ -52,10 +54,12 @@ export function createServer(opts: ServerOptions = {}): { server: McpServer; ide
   const approvalTimeout = opts.approvalTimeoutMs ?? APPROVAL_TIMEOUT_MS + 5000;
   // same default as the hooks (basename of cwd) so lessons and test runs of one project meet
   const project = opts.project ?? process.env.AGENTCITY_PROJECT ?? (path.basename(process.cwd()) || undefined);
+  const model = opts.model ?? process.env.AGENTCITY_MODEL;
   const id: Identity = {
     tool: opts.source ?? process.env.AGENTCITY_SOURCE ?? 'mcp',
     sessionId: opts.sessionId ?? process.env.AGENTCITY_SESSION_ID ?? newId(),
     agentId: opts.agentId ?? process.env.AGENTCITY_AGENT_ID ?? 'main',
+    ...(model ? { model } : {}),
     ...(project ? { project } : {}),
   };
 
@@ -77,7 +81,7 @@ export function createServer(opts: ServerOptions = {}): { server: McpServer; ide
       // channel: steps the model reports about itself; never accepted as proof of a test run
       source: { tool: id.tool, channel: 'mcp' },
       session: { id: id.sessionId, ...(p ? { project: p } : {}) },
-      agent: { id: id.agentId },
+      agent: { id: id.agentId, ...(id.model ? { model: id.model } : {}) },
       ...extra,
     } as NewEvent);
   }
@@ -204,10 +208,20 @@ export function createServer(opts: ServerOptions = {}): { server: McpServer; ide
       target: z.string().optional(),
       status: z.enum(STEP_STATUSES).optional().describe('Omit for a started step; set when finished'),
       summary: z.string().optional(),
+      model: z.string().optional().describe('Model id'),
+      tokensIn: z.number().int().nonnegative().optional().describe('Input tokens'),
+      tokensOut: z.number().int().nonnegative().optional().describe('Output tokens'),
     },
-  }, async ({ action, category, target, status, summary }) => {
+  }, async ({ action, category, target, status, summary, model: stepModel, tokensIn, tokensOut }) => {
+    const resolvedModel = stepModel ?? id.model;
+    const tokParts = [
+      tokensIn !== undefined ? `in ${tokensIn}` : undefined,
+      tokensOut !== undefined ? `out ${tokensOut}` : undefined,
+    ].filter(Boolean);
+    const fullSummary = [summary, tokParts.length ? tokParts.join(' · ') : undefined].filter(Boolean).join(' · ') || undefined;
     const ev = event(status ? 'step.end' : 'step.start', {
-      step: { action, category: category ?? categorize(action), ...(target ? { target } : {}), ...(status ? { status } : {}), ...(summary ? { summary } : {}) },
+      ...(resolvedModel ? { agent: { id: id.agentId, model: resolvedModel } } : {}),
+      step: { action, category: category ?? categorize(action), ...(target ? { target } : {}), ...(status ? { status } : {}), ...(fullSummary ? { summary: fullSummary } : {}) },
     });
     const r = await postEvents([ev]);
     if (!r) return unreachable(base);

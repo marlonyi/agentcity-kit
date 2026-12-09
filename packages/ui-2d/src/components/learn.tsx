@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { Search } from 'lucide-react';
 import { STEP_CATEGORIES, redactSecrets } from '@agent-city/spec';
 import {
   PLAYBACK_SPEEDS, createReplayPlayer, formatDuration, formatUsd, getCurrentClient, lessonDraftProblems, memoryMetrics,
   openReplay, refreshLessons, refreshSessions, selectAllSelectedEvents, selectReplay, selectSelectedSession,
-  sendLessonFeedback, sessionCardMarkdown, sessionsOf, shareSessionGithub, submitLesson, summarizeSession, integrationActive,
-  refreshIntegrations, deleteLesson, editDraftToPatch, editLesson, lessonToEditDraft, type LessonDraft, type LessonEditDraft, sessionLabel,
+  sessionCardMarkdown, sessionsOf, shareSessionGithub, submitLesson, summarizeSession, integrationActive,
+  refreshIntegrations, type LessonDraft, sessionLabel,
   type LessonProposal, type MemoryImpact, savings, sessionsOf as sessionsList,
 } from '@agent-city/ui-core';
 import type { Lesson } from '@agent-city/spec';
@@ -14,6 +15,7 @@ import { AgentList, CheckpointTicks, IntentMap, Timeline } from './parts.js';
 import { Icon } from './icons.js';
 import { CheckpointStrip } from './timetravel.js';
 import { OtelExportButton } from './settings.js';
+import { UiCheckbox, UiFader, UiInputField, UiTextareaField } from '../ui/primitives.js';
 
 /** How many past sessions the memory panel loads to estimate "repeated errors avoided". */
 const METRIC_SESSIONS = 20;
@@ -106,6 +108,7 @@ export function ProposalsPanel() {
   const [msg, setMsg] = useState('');
   const load = () => { void deps.client?.listProposals?.().then(setList).catch(() => undefined); };
   useEffect(load, [deps.client]);
+  if (list.length === 0) return null;
   const accept = async (p: LessonProposal) => {
     try {
       await deps.client?.acceptProposal?.(p.id, (texts[p.id] ?? p.text).trim());
@@ -118,7 +121,6 @@ export function ProposalsPanel() {
     <section className="ac-panel" aria-labelledby="ac-proposals-h">
       <h2 id="ac-proposals-h">{tr('memory.proposals')}</h2>
       <p className="ac-muted ac-help">{tr('memory.proposalsHelp')}</p>
-      {list.length === 0 ? <p className="ac-muted">{tr('memory.noProposals')}</p> : null}
       <ul className="ac-list">
         {list.map((p) => (
           <li key={p.id} className="ac-card">
@@ -140,127 +142,154 @@ export function ProposalsPanel() {
 
 export function LessonList() {
   const tr = useT();
+  const lang = useSel((s) => s.lang);
   const deps = useDeps();
   const lessons = useSel((s) => s.lessons);
   const status = useSel((s) => s.lessonsStatus);
   const [q, setQ] = useState('');
+  const [projectFilter, setProjectFilter] = useState<string>('all');
+  const [tagFilter, setTagFilter] = useState<string>('all');
+  const [showArchived, setShowArchived] = useState(false);
+
+  const projects = useMemo(() => {
+    const set = new Set<string>();
+    for (const l of lessons) if (l.project) set.add(l.project);
+    return [...set].sort();
+  }, [lessons]);
+
+  const tags = useMemo(() => {
+    const set = new Set<string>();
+    for (const l of lessons) for (const tg of l.tags) if (tg !== 'archived') set.add(tg);
+    return [...set].sort().slice(0, 8);
+  }, [lessons]);
+
+  const archivedCount = useMemo(() => lessons.filter((l) => l.tags.includes('archived')).length, [lessons]);
+
+  const visible = useMemo(
+    () =>
+      lessons.filter((l) => {
+        if (!showArchived && l.tags.includes('archived')) return false;
+        if (projectFilter !== 'all' && l.project !== projectFilter) return false;
+        if (tagFilter !== 'all' && !l.tags.includes(tagFilter)) return false;
+        return true;
+      }),
+    [lessons, projectFilter, tagFilter, showArchived],
+  );
+
   const search = (e?: FormEvent) => { e?.preventDefault(); void refreshLessons(q.trim() || undefined, undefined, deps); };
   return (
     <section className="ac-panel" aria-labelledby="ac-lessons-h">
-      <h2 id="ac-lessons-h">{tr('memory.title')}</h2>
-      <form role="search" className="ac-row" onSubmit={search}>
-        <label className="ac-grow">
-          <span className="ac-sr">{tr('memory.search')}</span>
-          <input type="search" className="ac-input" value={q} placeholder={tr('memory.search')} aria-label={tr('memory.search')}
-            onChange={(e) => setQ(e.target.value)} />
-        </label>
+      <div className="ac-row ac-mem-head">
+        <h2 id="ac-lessons-h">{tr('memory.title')}</h2>
+        <span className="ac-pill">{visible.length} / {lessons.length}</span>
+      </div>
+      <form role="search" className="ac-row" onSubmit={search} style={{ marginBottom: 8 }}>
+        <UiInputField
+          className="ac-grow"
+          icon={<Search size={14} />}
+          type="search"
+          value={q}
+          placeholder={tr('memory.search')}
+          aria-label={tr('memory.search')}
+          onChange={(e) => setQ(e.target.value)}
+        />
         <button type="submit" className="ac-btn">{tr('memory.searchBtn')}</button>
       </form>
-      <p className="ac-muted ac-help">{tr('memory.editHelp')}</p>
+      {(projects.length > 0 || tags.length > 0 || archivedCount > 0) ? (
+        <div className="ac-mem-filters">
+          {projects.length > 0 ? (
+            <div className="ac-row" style={{ flexWrap: 'wrap', gap: 5 }}>
+              <button
+                type="button"
+                className={projectFilter === 'all' ? 'ac-btn ac-btn-small ac-sel' : 'ac-btn ac-btn-small'}
+                onClick={() => setProjectFilter('all')}
+              >
+                {lang === 'es' ? 'Todos los proyectos' : 'All projects'}
+              </button>
+              {projects.map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  className={projectFilter === p ? 'ac-btn ac-btn-small ac-sel' : 'ac-btn ac-btn-small'}
+                  onClick={() => setProjectFilter(projectFilter === p ? 'all' : p)}
+                >
+                  {p}
+                </button>
+              ))}
+            </div>
+          ) : null}
+          {(tags.length > 0 || archivedCount > 0) ? (
+            <div className="ac-row" style={{ flexWrap: 'wrap', gap: 5 }}>
+              {tags.map((tg) => (
+                <button
+                  key={tg}
+                  type="button"
+                  className={tagFilter === tg ? 'ac-btn ac-btn-small ac-sel' : 'ac-btn ac-btn-small'}
+                  onClick={() => setTagFilter(tagFilter === tg ? 'all' : tg)}
+                >
+                  #{tg}
+                </button>
+              ))}
+              {archivedCount > 0 ? (
+                <button
+                  type="button"
+                  className={showArchived ? 'ac-btn ac-btn-small ac-sel' : 'ac-btn ac-btn-small'}
+                  onClick={() => setShowArchived((v) => !v)}
+                >
+                  {lang === 'es' ? `Archivadas (${archivedCount})` : `Archived (${archivedCount})`}
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
       <div aria-live="polite">
         {status === 'loading' ? <p className="ac-muted">{tr('memory.loading')}</p> : null}
         {status === 'error' ? <p className="ac-err">{tr('memory.error')}</p> : null}
-        {status !== 'loading' && lessons.length === 0 ? <p className="ac-muted">{tr('memory.empty')}</p> : null}
+        {status !== 'loading' && visible.length === 0 ? (
+          <div className="ac-callout ac-callout-info">
+            <p className="ac-muted" style={{ margin: 0 }}>{tr('memory.empty')}</p>
+            <p className="ac-muted ac-help" style={{ margin: 0 }}>
+              {lang === 'es'
+                ? 'Cómo funciona: cuando un test falla, un agente edita archivos y el test pasa, AgentCity genera automáticamente una propuesta verificada para compartir con todos tus agentes.'
+                : 'How it works: when a test fails, an agent edits files, and the test passes, AgentCity automatically proposes a verified lesson shared across all your agents.'}
+            </p>
+          </div>
+        ) : null}
       </div>
       <ul className="ac-list ac-lessons">
-        {lessons.map((l) => <LessonItem key={l.id} lesson={l} />)}
+        {visible.map((l) => <LessonItem key={l.id} lesson={l} />)}
       </ul>
     </section>
   );
 }
 
-type ItemMode = 'view' | 'edit' | 'confirm-delete';
-
-/** One lesson: view, inline edit form (text, tags, project) or explicit delete confirmation. */
+/** One autonomous verified lesson card (auto-scored and auto-maintained by the engine). */
 export function LessonItem({ lesson: l }: { lesson: Lesson }) {
   const tr = useT();
-  const deps = useDeps();
-  const [mode, setMode] = useState<ItemMode>('view');
-  const [draft, setDraft] = useState<LessonEditDraft>(() => lessonToEditDraft(l));
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | undefined>();
-  const [busy, setBusy] = useState(false);
+  const lang = useSel((s) => s.lang);
   // Defence in depth: the engine already filters, but never render a raw secret.
   const text = redactSecrets(l.text);
-  const fid = `ac-edit-${l.id.replace(/[^\w-]/g, '_')}`;
-  const startEdit = () => { setDraft(lessonToEditDraft(l)); setMsg(undefined); setMode('edit'); };
-  const save = async (e: FormEvent) => {
-    e.preventDefault();
-    const patch = editDraftToPatch(l, draft);
-    if (patch === 'text') { setMsg({ ok: false, text: tr('memory.why.text') }); return; }
-    if (patch === null) { setMsg({ ok: true, text: tr('memory.editNoChanges') }); setMode('view'); return; }
-    setBusy(true);
-    try {
-      await editLesson(l.id, patch, deps);
-      setMsg({ ok: true, text: tr('memory.edited') });
-      setMode('view');
-    } catch (err) {
-      setMsg({ ok: false, text: tr('memory.editFailed', { error: err instanceof Error ? err.message : String(err) }) });
-    } finally {
-      setBusy(false);
-    }
-  };
-  const remove = async () => {
-    setBusy(true);
-    try {
-      await deleteLesson(l.id, deps);
-    } catch (err) {
-      setBusy(false);
-      setMode('view');
-      setMsg({ ok: false, text: tr('memory.deleteFailed', { error: err instanceof Error ? err.message : String(err) }) });
-    }
-  };
   return (
     <li className="ac-item ac-lesson" data-testid={`lesson-${l.id}`}>
-      {mode === 'edit' ? (
-        <form className="ac-form" aria-label={tr('memory.editLabel', { text })} onSubmit={(e) => void save(e)}>
-          <label htmlFor={`${fid}-text`}>{tr('memory.text')}</label>
-          <textarea id={`${fid}-text`} className="ac-input" required rows={2} value={draft.text}
-            onChange={(e) => setDraft((d) => ({ ...d, text: e.target.value }))} />
-          <label htmlFor={`${fid}-tags`}>{tr('memory.tags')}</label>
-          <input id={`${fid}-tags`} className="ac-input" value={draft.tags} onChange={(e) => setDraft((d) => ({ ...d, tags: e.target.value }))} />
-          <label htmlFor={`${fid}-project`}>{tr('memory.project')}</label>
-          <input id={`${fid}-project`} className="ac-input" value={draft.project} onChange={(e) => setDraft((d) => ({ ...d, project: e.target.value }))} />
-          <p className="ac-muted ac-help">{tr('memory.evidenceLocked')} <code>{redactSecrets(l.evidence)}</code></p>
-          <div className="ac-row">
-            <button type="submit" className="ac-btn ac-allow" disabled={busy || !draft.text.trim()}>{tr('memory.editSave')}</button>
-            <button type="button" className="ac-btn" onClick={() => { setMode('view'); setMsg(undefined); }}>{tr('memory.editCancel')}</button>
-          </div>
-        </form>
-      ) : (
-        <>
-          <p className="ac-lesson-text">{text}</p>
-          <dl className="ac-dl">
-            <dt>{tr('memory.source')}</dt>
-            <dd>{l.source.tool}{l.source.sessionId ? ` · ${tr('memory.session', { id: l.source.sessionId })}` : ''}{l.source.agentId ? ` · ${l.source.agentId}` : ''}</dd>
-            <dt>{tr('memory.evidence')}</dt>
-            <dd><code>{redactSecrets(l.evidence)}</code></dd>
-            <dt>{tr('memory.score')}</dt>
-            <dd>{l.score}</dd>
-            <dt>{tr('memory.uses')}</dt>
-            <dd>{l.uses}</dd>
-          </dl>
-          <div className="ac-row">
-            {l.tags.map((tag) => <span key={tag} className="ac-badge">{tag}</span>)}
-            <span className="ac-grow" />
-            <button type="button" className="ac-btn ac-btn-small" aria-label={tr('memory.helpedLabel', { text })}
-              onClick={() => void sendLessonFeedback(l.id, true, deps)}>{tr('memory.helped')}</button>
-            <button type="button" className="ac-btn ac-btn-small" aria-label={tr('memory.notHelpedLabel', { text })}
-              onClick={() => void sendLessonFeedback(l.id, false, deps)}>{tr('memory.notHelped')}</button>
-            <button type="button" className="ac-btn ac-btn-small" aria-label={tr('memory.editLabel', { text })}
-              onClick={startEdit} disabled={mode === 'confirm-delete'}>{tr('memory.edit')}</button>
-            <button type="button" className="ac-btn ac-btn-small ac-deny" aria-label={tr('memory.deleteLabel', { text })}
-              onClick={() => { setMsg(undefined); setMode('confirm-delete'); }} disabled={mode === 'confirm-delete'}>{tr('memory.delete')}</button>
-          </div>
-          {mode === 'confirm-delete' ? (
-            <div role="alertdialog" aria-modal="false" aria-labelledby={`${fid}-del`} className="ac-row ac-confirm">
-              <p id={`${fid}-del`}>{tr('memory.deleteConfirm')}</p>
-              <button type="button" className="ac-btn ac-btn-small ac-deny" disabled={busy} onClick={() => void remove()}>{tr('memory.deleteYes')}</button>
-              <button type="button" className="ac-btn ac-btn-small" autoFocus onClick={() => setMode('view')}>{tr('memory.deleteNo')}</button>
-            </div>
-          ) : null}
-        </>
-      )}
-      <p role="status" className={msg?.ok === false ? 'ac-err' : 'ac-muted'}>{msg?.text ?? ''}</p>
+      <div className="ac-row" style={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
+        <p className="ac-lesson-text" style={{ margin: 0 }}>{text}</p>
+        <span className="ac-pill ac-mono" title={tr('memory.score')}>
+          +{l.score} · {l.uses} {lang === 'es' ? 'usos' : 'uses'}
+        </span>
+      </div>
+      <dl className="ac-dl">
+        <dt>{tr('memory.source')}</dt>
+        <dd>{l.source.tool}{l.source.sessionId ? ` · ${tr('memory.session', { id: l.source.sessionId })}` : ''}{l.source.agentId ? ` · ${l.source.agentId}` : ''}</dd>
+        <dt>{tr('memory.evidence')}</dt>
+        <dd><code>{redactSecrets(l.evidence)}</code></dd>
+      </dl>
+      {l.tags.length > 0 || l.project ? (
+        <div className="ac-row" style={{ flexWrap: 'wrap', gap: 5 }}>
+          {l.project ? <span className="ac-pill">{l.project}</span> : null}
+          {l.tags.map((tag) => <span key={tag} className="ac-badge">#{tag}</span>)}
+        </div>
+      ) : null}
     </li>
   );
 }
@@ -289,22 +318,11 @@ export function AddLessonForm() {
     <section className="ac-panel" aria-labelledby="ac-add-h">
       <h2 id="ac-add-h">{tr('memory.add')}</h2>
       <form className="ac-form" onSubmit={(e) => void submit(e)}>
-        <label>{tr('memory.text')}
-          <textarea className="ac-input" required rows={2} value={d.text} onChange={(e) => set({ text: e.target.value })} />
-        </label>
-        <label>{tr('memory.evidenceField')}
-          <input className="ac-input" required value={d.evidence} placeholder={tr('memory.evidencePh')} onChange={(e) => set({ evidence: e.target.value })} />
-        </label>
-        <label>{tr('memory.project')}
-          <input className="ac-input" value={d.project} onChange={(e) => set({ project: e.target.value })} />
-        </label>
-        <label>{tr('memory.tags')}
-          <input className="ac-input" value={d.tags} onChange={(e) => set({ tags: e.target.value })} />
-        </label>
-        <label className="ac-check">
-          <input type="checkbox" checked={d.verified} onChange={(e) => set({ verified: e.target.checked })} />
-          {tr('memory.verified')}
-        </label>
+        <UiTextareaField label={tr('memory.text')} required rows={2} value={d.text} onChange={(e) => set({ text: e.target.value })} />
+        <UiInputField label={tr('memory.evidenceField')} required value={d.evidence} placeholder={tr('memory.evidencePh')} onChange={(e) => set({ evidence: e.target.value })} />
+        <UiInputField label={tr('memory.project')} value={d.project} onChange={(e) => set({ project: e.target.value })} />
+        <UiInputField label={tr('memory.tags')} value={d.tags} onChange={(e) => set({ tags: e.target.value })} />
+        <UiCheckbox checked={d.verified} onCheckedChange={(v) => set({ verified: v })} label={tr('memory.verified')} />
         {problems.length ? (
           <ul id="ac-add-why" className="ac-why">
             {problems.map((p) => <li key={p}>{tr(`memory.why.${p}`)}</li>)}
@@ -318,7 +336,129 @@ export function AddLessonForm() {
   );
 }
 
-/** Lessons + metrics + form. Loads lessons and recent sessions (for metrics) on mount. */
+/** Preview of the top-5 verified brief AgentCity injects into new agent sessions. */
+export function MemoryBriefPreview() {
+  const lang = useSel((s) => s.lang);
+  const lessons = useSel((s) => s.lessons);
+  const session = useSel(selectSelectedSession);
+  const [copied, setCopied] = useState(false);
+
+  const project = session?.project;
+  const top = useMemo(() => {
+    const active = lessons.filter((l) => !l.tags.includes('archived'));
+    const matching = project ? active.filter((l) => !l.project || l.project === project) : active;
+    return [...matching].sort((a, b) => b.score - a.score || b.uses - a.uses).slice(0, 5);
+  }, [lessons, project]);
+
+  const briefText = useMemo(
+    () => top.map((l, i) => `${i + 1}. ${redactSecrets(l.text)}`).join('\n'),
+    [top],
+  );
+
+  const copy = async () => {
+    if (!briefText) return;
+    try {
+      await navigator.clipboard.writeText(briefText);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch { /* ignore */ }
+  };
+
+  return (
+    <section className="ac-panel" aria-labelledby="ac-brief-h">
+      <div className="ac-row ac-mem-head">
+        <h2 id="ac-brief-h">{lang === 'es' ? 'Brief inyectado al agente' : 'Agent startup brief'}</h2>
+        <div className="ac-row" style={{ gap: 6 }}>
+          <span className="ac-pill" style={{ color: 'var(--ok)' }}>
+            ● {lang === 'es' ? 'Sync automático' : 'Auto-synced'}
+          </span>
+          {project ? <span className="ac-pill">{project}</span> : null}
+        </div>
+      </div>
+      <p className="ac-muted ac-help">
+        {lang === 'es'
+          ? 'Estas son las lecciones mejor puntuadas que tus agentes reciben al iniciar sesión para evitar repetir errores.'
+          : 'Top-scored verified lessons automatically injected when an agent starts a session to avoid repeating mistakes.'}
+      </p>
+      {top.length === 0 ? (
+        <p className="ac-muted ac-small">{lang === 'es' ? 'Sin lecciones activas todavía.' : 'No active lessons yet.'}</p>
+      ) : (
+        <>
+          <ol className="ac-mem-brief-list">
+            {top.map((l) => (
+              <li key={l.id}>
+                <span>{redactSecrets(l.text)}</span>
+                <span className="ac-mono ac-small ac-muted">+{l.score}</span>
+              </li>
+            ))}
+          </ol>
+          <div className="ac-row" style={{ marginTop: 8 }}>
+            <button type="button" className="ac-btn ac-btn-small" onClick={() => void copy()}>
+              {copied ? (lang === 'es' ? 'Copiado' : 'Copied') : (lang === 'es' ? 'Copiar brief' : 'Copy brief')}
+            </button>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+/** Compact top KPI strip giving an immediate overview of autonomous Memory health & multi-model savings. */
+function MemoryKpiStrip() {
+  const tr = useT();
+  const lang = useSel((s) => s.lang);
+  const lessons = useSel((s) => s.lessons);
+  const events = useSel((s) => s.events);
+  const sessions = useSel(sessionsList);
+
+  const m = useMemo(() => memoryMetrics(lessons, events), [lessons, events]);
+  const sav = useMemo(() => savings(sessions.map((s) => s.usage)), [sessions]);
+
+  return (
+    <div className="ac-mem-kpi-strip" role="region" aria-label={tr('memory.metrics')}>
+      <div className="ac-mem-kpi">
+        <span className="ac-mem-kpi-lbl">{tr('memory.count')}</span>
+        <strong className="ac-mem-kpi-val">{m.lessonCount}</strong>
+        <span className="ac-muted ac-small">
+          {tr('memory.avgScore')}: {m.avgScore.toFixed(1)} · {m.totalUses} {lang === 'es' ? 'usos' : 'uses'}
+        </span>
+      </div>
+      <div className="ac-mem-kpi ac-mem-kpi-hot">
+        <div className="ac-row" style={{ justifyContent: 'space-between' }}>
+          <span className="ac-mem-kpi-lbl">{lang === 'es' ? 'Auto-aprendizaje' : 'Auto-learning'}</span>
+          <span className="ac-row" style={{ gap: 5 }}>
+            <span className="ac-rf-led ac-rf-led-ok" />
+            <span className="ac-mono ac-small" style={{ color: 'var(--ok)' }}>
+              {lang === 'es' ? 'Activo' : 'Active'}
+            </span>
+          </span>
+        </div>
+        <strong className="ac-mem-kpi-val">{lang === 'es' ? 'Autónomo' : 'Autonomous'}</strong>
+        <span className="ac-muted ac-small">
+          {lang === 'es' ? 'Aprende fixes verificados, puntúa y limpia solo' : 'Learns verified fixes, scores & maintains automatically'}
+        </span>
+      </div>
+      <div className="ac-mem-kpi">
+        <span className="ac-mem-kpi-lbl">{tr('memory.avoided')}</span>
+        <strong className="ac-mem-kpi-val">{m.repeatedErrorsAvoided}</strong>
+        <span className="ac-muted ac-small">
+          {lang === 'es' ? 'tests + tsc + build + lint' : 'tests + tsc + build + lint'}
+        </span>
+      </div>
+      <div className="ac-mem-kpi">
+        <span className="ac-mem-kpi-lbl">{tr('savings.title')}</span>
+        <strong className="ac-mem-kpi-val">{sav.savedUsd > 0 ? `${sav.savedPct}%` : '—'}</strong>
+        <span className="ac-muted ac-small">
+          {sav.savedUsd > 0
+            ? `${formatUsd(sav.savedUsd)} · ${sav.delegatedPct}% ${lang === 'es' ? 'delegado' : 'delegated'}`
+            : (lang === 'es' ? 'Orquestación 3-tier' : '3-tier orchestration')}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/** Fully autonomous Memory view: KPI strip + verified lessons + startup brief + impact. */
 export function MemoryPanel() {
   const deps = useDeps();
   useEffect(() => {
@@ -335,9 +475,16 @@ export function MemoryPanel() {
     return () => { alive = false; };
   }, []);
   return (
-    <main className="ac-grid ac-grid-2">
-      <div className="ac-col"><LessonList /></div>
-      <div className="ac-col"><SavingsPanel /><MemoryMetricsPanel /><MemoryImpactPanel /><ProposalsPanel /><AddLessonForm /></div>
+    <main className="ac-mem-layout">
+      <MemoryKpiStrip />
+      <div className="ac-grid ac-grid-2">
+        <div className="ac-col"><LessonList /></div>
+        <div className="ac-col">
+          <MemoryBriefPreview />
+          <ProposalsPanel />
+          <MemoryImpactPanel />
+        </div>
+      </div>
     </main>
   );
 }
@@ -454,44 +601,76 @@ export function ReplaySessionPicker() {
   );
 }
 
-/** Video-like controls over the shared replay cursor (the 2D panels and the 3D city follow it). */
+/** Video-like controls over the shared replay cursor (Space: play/pause, Left/Right: step). */
 export function ReplayPlayerControls() {
   const tr = useT();
+  const lang = useSel((s) => s.lang);
   const { store } = useCtx();
   const r = useSel(selectReplay);
   const playback = useSel((s) => s.playback);
   const hasSession = useSel((s) => !!s.selectedSessionId);
   const player = useMemo(() => createReplayPlayer({ store }), [store]);
   useEffect(() => () => { player.pause(); player.dispose(); }, [player]);
+
+  useEffect(() => {
+    if (!hasSession || r.max === 0) return;
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        player.toggle();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        player.pause();
+        player.seek(Math.max(0, r.index - 1));
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        player.pause();
+        player.seek(Math.min(r.max, r.index + 1));
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [hasSession, player, r.index, r.max]);
+
   if (!hasSession) return <section className="ac-panel"><p className="ac-muted">{tr('replay.pick')}</p></section>;
   const pos = r.live ? tr('replay.live') : tr('replay.position', { i: r.index + 1, n: r.max + 1 });
   return (
     <section className="ac-panel ac-replay" aria-labelledby="ac-player-h">
-      <div className="ac-row">
-        <h2 id="ac-player-h">{tr('replay.title')}</h2>
-        <span className={r.live ? 'ac-badge ac-live' : 'ac-badge'} aria-live="off">{pos}</span>
-        {r.ts ? <span className="ac-muted">{new Date(r.ts).toLocaleTimeString()}</span> : null}
+      <div className="ac-row" style={{ justifyContent: 'space-between' }}>
+        <div className="ac-row">
+          <h2 id="ac-player-h">{tr('replay.title')}</h2>
+          <span className={r.live ? 'ac-badge ac-live' : 'ac-badge'} aria-live="off">{pos}</span>
+          {r.ts ? <span className="ac-muted">{new Date(r.ts).toLocaleTimeString()}</span> : null}
+        </div>
+        <span className="ac-muted ac-small ac-mono">
+          {lang === 'es' ? 'Espacio · ←/→' : 'Space · ←/→'}
+        </span>
       </div>
       <div className="ac-row">
         <button type="button" className="ac-btn" onClick={() => player.seek(0)} disabled={r.max === 0}><Icon name="rewind" /> {tr('replay.restart')}</button>
         <button type="button" className="ac-btn ac-allow" onClick={() => player.toggle()} disabled={r.max === 0} aria-pressed={playback.playing}>
           {playback.playing ? <><Icon name="pause" /> {tr('replay.pause')}</> : <><Icon name="play" /> {tr('replay.play')}</>}
         </button>
-        <div role="radiogroup" aria-label={tr('replay.speed')} className="ac-row">
-          <span className="ac-muted">{tr('replay.speed')}</span>
+        <div role="radiogroup" aria-label={tr('replay.speed')} className="ac-seg">
           {PLAYBACK_SPEEDS.map((sp) => (
             <button key={sp} type="button" role="radio" aria-checked={playback.speed === sp}
-              className={playback.speed === sp ? 'ac-btn ac-btn-small ac-sel' : 'ac-btn ac-btn-small'}
+              className="ac-seg-btn"
               onClick={() => player.setSpeed(sp)}>{sp}x</button>
           ))}
         </div>
         {!r.live ? <button type="button" className="ac-btn ac-btn-small" onClick={() => { player.pause(); store.getState().setCursor(null); }}>{tr('replay.goLive')}</button> : null}
       </div>
-      <div className="ac-range-wrap">
-        <input type="range" min={0} max={r.max} value={r.index} aria-label={tr('replay.scrub')} aria-valuetext={pos}
-          onChange={(e) => player.seek(Number(e.target.value))} />
-        <CheckpointTicks max={r.max} />
-      </div>
+      <UiFader
+        min={0}
+        max={r.max}
+        value={r.index}
+        ariaLabel={tr('replay.scrub')}
+        ariaValueText={pos}
+        onChange={(v) => player.seek(v)}
+        ticks={<CheckpointTicks max={r.max} />}
+      />
     </section>
   );
 }
@@ -503,13 +682,21 @@ function ReplayCheckpoints() {
   return <CheckpointStrip onSeek={(i) => player.seek(i)} />;
 }
 
-/** Replay tab: pick a past session, play it like a video, share its card. `stage` defaults to the 2D timeline. */
+/** Streamlined 2-column Replay view: stage + player + timeline on left, sessions + checkpoints + export card on right. */
 export function ReplayView({ stage }: { stage?: ReactNode }) {
   return (
-    <main className="ac-grid">
-      <div className="ac-col"><ReplaySessionPicker /><AgentList /></div>
-      <div className="ac-col"><ReplayPlayerControls />{stage ?? null}<Timeline /></div>
-      <div className="ac-col"><ReplayCheckpoints /><SessionCardPanel /><section className="ac-panel"><OtelExportButton /></section><IntentMap /></div>
+    <main className="ac-grid ac-grid-2">
+      <div className="ac-col">
+        <ReplayPlayerControls />
+        {stage ?? null}
+        <Timeline />
+      </div>
+      <div className="ac-col">
+        <ReplaySessionPicker />
+        <ReplayCheckpoints />
+        <SessionCardPanel />
+        <section className="ac-panel"><OtelExportButton /></section>
+      </div>
     </main>
   );
 }

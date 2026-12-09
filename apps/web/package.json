@@ -1,6 +1,6 @@
 {
   "name": "@agent-city/web",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -11,16 +11,20 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@agent-city/world-retro": "workspace:*",
     "@agent-city/spec": "workspace:*",
     "@agent-city/ui-2d": "workspace:*",
     "@agent-city/ui-core": "workspace:*",
+    "@agent-city/world-retro": "workspace:*",
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
     "next": "^15.5.0",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "@types/react": "^19.0.0",
-    "@types/react-dom": "^19.0.0"
+    "@types/react-dom": "^19.0.0",
+    "@types/three": "^0.187.0"
   }
 }

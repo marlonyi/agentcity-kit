@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { agentUsage, costAt, formatTokens, savings, tierSummary } from '../src/usage.js';
+import { agentUsage, classifyModel, costAt, formatTokens, savings, tierSummary } from '../src/usage.js';
 
 describe('usage formatting', () => {
   it('formats token counts compactly', () => {
@@ -34,5 +34,41 @@ describe('savings report', () => {
   });
   it('prices cache writes and reads', () => {
     expect(costAt({ input: 0, output: 0, cacheWrite: 1_000_000, cacheRead: 1_000_000 }, { input: 4, output: 0 })).toBeCloseTo(5 + 0.4);
+  });
+
+  it('computes provider-neutral savings for OpenAI GPT-6 and Google Gemini 3/2.5 models', () => {
+    const gemini = {
+      total: 2_000_000,
+      byTier: {},
+      updatedAt: '',
+      agents: [
+        { agentId: 'planner', model: 'gemini-3-pro-preview', tier: 'other' as const, tokens: 1_000_000, input: 1_000_000, output: 0, cacheWrite: 0, cacheRead: 0 },
+        { agentId: 'worker', model: 'gemini-3.8-flash', tier: 'other' as const, tokens: 1_000_000, input: 1_000_000, output: 0, cacheWrite: 0, cacheRead: 0 },
+      ],
+    };
+    const gs = savings([gemini]);
+    expect(gs.providers).toEqual(['google']);
+    expect(gs.actualUsd).toBeCloseTo(2.0 + 0.75);
+    expect(gs.baselineUsd).toBeCloseTo(4.0);
+    expect(gs.savedPct).toBe(31);
+    expect(gs.delegatedPct).toBe(50);
+
+    const openai = {
+      total: 2_000_000,
+      byTier: {},
+      updatedAt: '',
+      agents: [
+        { agentId: 'main', model: 'gpt-6.2-astra', tier: 'other' as const, tokens: 1_000_000, input: 1_000_000, output: 0, cacheWrite: 0, cacheRead: 0 },
+        { agentId: 'helper', model: 'gpt-6.2-sol', tier: 'other' as const, tokens: 1_000_000, input: 1_000_000, output: 0, cacheWrite: 0, cacheRead: 0 },
+      ],
+    };
+    const os = savings([openai]);
+    expect(os.providers).toEqual(['openai']);
+    expect(os.actualUsd).toBeCloseTo(8 + 2);
+    expect(os.baselineUsd).toBeCloseTo(16);
+    expect(os.savedPct).toBe(38);
+    expect(classifyModel('claude-fable-5-2').provider).toBe('anthropic');
+    expect(classifyModel('gpt-6-luna').band).toBe('fast');
+    expect(classifyModel('gemini-3.5-flash-lite').band).toBe('fast');
   });
 });

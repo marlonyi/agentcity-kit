@@ -19,7 +19,14 @@ function summaryFromEvent(prev: SessionSummary | undefined, ev: AgentEvent): Ses
     cwd: prev?.cwd ?? ev.session.cwd,
     startedAt: prev?.startedAt ?? ev.ts,
     lastEventAt: !prev || ev.ts > prev.lastEventAt ? ev.ts : prev.lastEventAt,
-    endedAt: ev.kind === 'session.end' ? ev.ts : prev?.endedAt,
+    endedAt:
+      ev.kind === 'session.end'
+        ? ev.ts
+        : prev?.endedAt &&
+            (ev.kind === 'session.start' || ev.kind === 'step.start' || ev.kind === 'step.end' || ev.kind === 'agent.spawn') &&
+            ev.ts > prev.endedAt
+          ? undefined
+          : prev?.endedAt,
     eventCount: (prev?.eventCount ?? 0) + 1,
     agents,
     paused: prev?.paused,

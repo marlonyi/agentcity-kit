@@ -1,6 +1,6 @@
 {
   "name": "@agent-city/ui-2d",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -30,7 +30,23 @@
   "dependencies": {
     "@agent-city/spec": "workspace:*",
     "@agent-city/ui-core": "workspace:*",
-    "ink": "^6.8.0"
+    "@number-flow/react": "^0.6.2",
+    "@radix-ui/react-checkbox": "^1.4.4",
+    "@radix-ui/react-progress": "^1.2.4",
+    "@radix-ui/react-separator": "^1.2.3",
+    "@radix-ui/react-switch": "^1.4.4",
+    "@radix-ui/react-tabs": "^1.2.4",
+    "@radix-ui/react-tooltip": "^1.4.4",
+    "@xyflow/react": "^13.0.3",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "cmdk": "^1.1.1",
+    "driver.js": "^1.14.0",
+    "ink": "^6.8.0",
+    "lucide-react": "^1.88.0",
+    "motion": "^15.0.1",
+    "recharts": "^3.11.3",
+    "sonner": "^2.0.8"
   },
   "peerDependencies": {
     "react": ">=19",
@@ -38,9 +54,9 @@
   },
   "devDependencies": {
     "@testing-library/react": "^16.3.0",
-    "ink-testing-library": "^4.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "ink-testing-library": "^4.0.0",
     "jsdom": "^25.0.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"

@@ -2,7 +2,7 @@
   "name": "agentcity-vscode",
   "displayName": "AgentCity",
   "description": "%ext.description%",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "agentcity",
   "license": "MIT",
   "private": true,

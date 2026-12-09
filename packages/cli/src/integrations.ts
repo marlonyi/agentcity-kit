@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { installHooks, uninstallHooks, verifyHooks } from '@agent-city/adapter-claude-code';
 import { registerClaudeMcp, unregisterClaudeMcp } from './claude-mcp.js';
 import type { Context } from './context.js';
@@ -159,5 +160,115 @@ registerIntegration({
   uninstall: async (ctx) => {
     const m = await loadGemini();
     await m?.uninstallGemini?.({ geminiDir: ctx.geminiDir, backupDir: adapterBackups(ctx) });
+  },
+});
+
+function resolveMcpBin(): string {
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  return path.resolve(here, '..', '..', 'mcp-server', 'dist', 'bin.js');
+}
+
+function resolveAntigravityHookBin(): string {
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  return path.resolve(here, 'antigravity-hook.js');
+}
+
+const antigravityMcpPath = (ctx: Context): string => path.join(ctx.geminiDir, 'config', 'mcp_config.json');
+const antigravityHooksPath = (ctx: Context): string => path.join(ctx.geminiDir, 'config', 'hooks.json');
+
+registerIntegration({
+  id: 'antigravity',
+  name: 'Antigravity',
+  detect: (ctx) =>
+    fs.existsSync(path.join(ctx.geminiDir, 'antigravity')) || fs.existsSync(path.join(ctx.geminiDir, 'config')),
+  configFiles: (ctx) => [antigravityMcpPath(ctx), antigravityHooksPath(ctx)],
+  install: async (ctx) => {
+    // 1. Register MCP server (shared memory, plans, approvals)
+    const mcpFile = antigravityMcpPath(ctx);
+    fs.mkdirSync(path.dirname(mcpFile), { recursive: true });
+    let cfg: Record<string, unknown> = {};
+    try {
+      if (fs.existsSync(mcpFile)) cfg = JSON.parse(fs.readFileSync(mcpFile, 'utf8')) as Record<string, unknown>;
+    } catch {
+      cfg = {};
+    }
+    const prev =
+      cfg.mcpServers && typeof cfg.mcpServers === 'object' && !Array.isArray(cfg.mcpServers)
+        ? (cfg.mcpServers as Record<string, unknown>)
+        : {};
+    const next = {
+      ...cfg,
+      mcpServers: {
+        ...prev,
+        agentcity: {
+          command: 'node',
+          args: [resolveMcpBin()],
+          env: {
+            AGENTCITY_SOURCE: 'antigravity',
+            AGENTCITY_MODEL: 'gemini-4-neon',
+          },
+        },
+      },
+    };
+    fs.writeFileSync(mcpFile, JSON.stringify(next, null, 2) + '\n');
+
+    // 2. Register automatic lifecycle hooks (SessionStart, PreToolUse, PostToolUse, Stop)
+    const hooksFile = antigravityHooksPath(ctx);
+    let hooksCfg: Record<string, unknown> = {};
+    try {
+      if (fs.existsSync(hooksFile)) hooksCfg = JSON.parse(fs.readFileSync(hooksFile, 'utf8')) as Record<string, unknown>;
+    } catch {
+      hooksCfg = {};
+    }
+    const hookCmd = `node "${resolveAntigravityHookBin()}"`;
+    const nextHooks = {
+      ...hooksCfg,
+      agentcity: {
+        SessionStart: [{ type: 'command', command: hookCmd, timeout: 5 }],
+        PreToolUse: [{ matcher: '*', hooks: [{ type: 'command', command: hookCmd, timeout: 330 }] }],
+        PostToolUse: [{ matcher: '*', hooks: [{ type: 'command', command: hookCmd, timeout: 5 }] }],
+        Stop: [{ type: 'command', command: hookCmd, timeout: 5 }],
+      },
+    };
+    fs.writeFileSync(hooksFile, JSON.stringify(nextHooks, null, 2) + '\n');
+    return true;
+  },
+  verify: async (ctx) => {
+    const mcpFile = antigravityMcpPath(ctx);
+    const hooksFile = antigravityHooksPath(ctx);
+    if (!fs.existsSync(mcpFile) || !fs.existsSync(hooksFile)) return false;
+    try {
+      const cfg = JSON.parse(fs.readFileSync(mcpFile, 'utf8')) as { mcpServers?: Record<string, unknown> };
+      const hooks = JSON.parse(fs.readFileSync(hooksFile, 'utf8')) as Record<string, unknown>;
+      return Boolean(cfg.mcpServers?.agentcity && hooks.agentcity);
+    } catch {
+      return false;
+    }
+  },
+  uninstall: async (ctx) => {
+    const mcpFile = antigravityMcpPath(ctx);
+    if (fs.existsSync(mcpFile)) {
+      try {
+        const cfg = JSON.parse(fs.readFileSync(mcpFile, 'utf8')) as { mcpServers?: Record<string, unknown> };
+        if (cfg.mcpServers && 'agentcity' in cfg.mcpServers) {
+          delete cfg.mcpServers.agentcity;
+          fs.writeFileSync(mcpFile, JSON.stringify(cfg, null, 2) + '\n');
+        }
+      } catch {
+        /* ignore malformed file */
+      }
+    }
+    const hooksFile = antigravityHooksPath(ctx);
+    if (fs.existsSync(hooksFile)) {
+      try {
+        const hooks = JSON.parse(fs.readFileSync(hooksFile, 'utf8')) as Record<string, unknown>;
+        if ('agentcity' in hooks) {
+          delete hooks.agentcity;
+          fs.writeFileSync(hooksFile, JSON.stringify(hooks, null, 2) + '\n');
+        }
+      } catch {
+        /* ignore malformed file */
+      }
+    }
   },
 });

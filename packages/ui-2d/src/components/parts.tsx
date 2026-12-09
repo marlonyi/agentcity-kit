@@ -1,15 +1,21 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Command as CommandIcon } from 'lucide-react';
+import { motion } from 'motion/react';
+import { toast } from 'sonner';
 import type { StepCategory } from '@agent-city/spec';
 import {
   CATEGORY_TEXT_COLORS, LANGS, safeCategory, selectAgents, selectAllSelectedEvents, selectPlanTree, selectReplay, selectSelectedSession,
   selectSessionApprovals, sessionsOf, type AgentView, type PlanTreeNode,
   checkpointLabel, sessionLabel, agentDisplayId,
-  agentUsage, formatTokens, tierSummary, TIER_LABEL,
+  agentUsage, formatTokens,
 } from '@agent-city/ui-core';
 import { useActions, useCtx, useSel, useT } from '../context.js';
+import { ThemeSwitch } from '../theme.js';
 import { Avatar, moodOf } from './avatar.js';
-import { CategoryIcon, Icon, Logo, ToolIcon } from './icons.js';
+import { CategoryIcon, Icon, Logo, ModelBadge, ToolIcon } from './icons.js';
+import { TelemetryStrip } from './TelemetryStrip.js';
 import { useCheckpoints } from './timetravel.js';
+import { UiFader, UiProgress, UiSelectField } from '../ui/primitives.js';
 
 export { Timeline, formatMs } from './timeline.js';
 
@@ -19,7 +25,7 @@ export const CATEGORY_ICON: Record<StepCategory, string> = {
 };
 export const categoryIcon = (c: string | undefined) => CATEGORY_ICON[safeCategory(c)];
 
-export function ConnectionBar() {
+export function ConnectionBar({ onOpenCommand }: { onOpenCommand?: () => void } = {}) {
   const tr = useT();
   const conn = useSel((s) => s.connection);
   const lang = useSel((s) => s.lang);
@@ -29,53 +35,115 @@ export function ConnectionBar() {
     <header className="ac-bar" role="banner">
       <Logo />
       <div className="ac-brand">
-        <h1 className="ac-title">AgentCity</h1>
+        <div className="ac-brand-row">
+          <h1 className="ac-title">AgentCity</h1>
+          <span className="ac-model-code">AC-01</span>
+        </div>
         <p className="ac-tagline">{tr('app.tagline')}</p>
       </div>
       <span className="ac-grow" />
-      <div role="status" aria-live="polite" className={`ac-conn ac-conn-${conn.demo ? 'demo' : conn.status}`}>
-        <span className="ac-dot" aria-hidden="true" />
-        {label}
-        {conn.status === 'closed' && conn.retryInMs ? <span className="ac-muted"> · {tr('conn.retry', { s: Math.ceil(conn.retryInMs / 1000) })}</span> : null}
-      </div>
-      <label className="ac-lang">
-        <span className="ac-sr">{tr('lang.switch')}</span>
-        <select value={lang} onChange={(e) => store.getState().setLang(e.target.value as 'es' | 'en')} aria-label={tr('lang.switch')}>
+      <div className="ac-bar-controls">
+        {onOpenCommand ? (
+          <button type="button" className="ac-cmd-trigger" onClick={onOpenCommand} aria-label="Command palette">
+            <CommandIcon size={13} aria-hidden="true" />
+            <span>{lang === 'es' ? 'Comandos' : 'Commands'}</span>
+            <kbd>⌘K</kbd>
+          </button>
+        ) : null}
+        <ThemeSwitch
+          labelLight={lang === 'es' ? 'Claro' : 'Day'}
+          labelDark={lang === 'es' ? 'Oscuro' : 'Night'}
+        />
+        <div role="status" aria-live="polite" className={`ac-conn ac-conn-${conn.demo ? 'demo' : conn.status}`}>
+          <span className="ac-dot" aria-hidden="true" />
+          {label}
+          {conn.status === 'closed' && conn.retryInMs ? <span className="ac-muted"> · {tr('conn.retry', { s: Math.ceil(conn.retryInMs / 1000) })}</span> : null}
+        </div>
+        <UiSelectField
+          label={tr('lang.switch')}
+          hideLabel
+          value={lang}
+          aria-label={tr('lang.switch')}
+          onChange={(e) => store.getState().setLang(e.target.value as 'es' | 'en')}
+        >
           {LANGS.map((l) => <option key={l} value={l}>{l.toUpperCase()}</option>)}
-        </select>
-      </label>
+        </UiSelectField>
+      </div>
     </header>
   );
 }
 
 export function SessionList() {
   const tr = useT();
+  const lang = useSel((s) => s.lang);
   const sessions = useSel(sessionsOf);
+  const eventsBySession = useSel((s) => s.events);
   const selected = useSel((s) => s.selectedSessionId);
   const following = useSel((s) => s.followLive);
   const { store } = useCtx();
+  const [liveOnly, setLiveOnly] = useState(false);
+
+  const { ordered, liveCount } = useMemo(() => {
+    const live = sessions.filter((s) => !s.endedAt);
+    const ended = sessions.filter((s) => !!s.endedAt);
+    return {
+      ordered: liveOnly && live.length > 0 ? live : [...live, ...ended],
+      liveCount: live.length,
+    };
+  }, [sessions, liveOnly]);
+
+  const sessionModel = (s: (typeof sessions)[number]): { model?: string; tier?: 'opus' | 'sonnet' | 'haiku' | 'other' } | undefined => {
+    const firstUsage = s.usage?.agents[0];
+    if (firstUsage) return { model: firstUsage.model, tier: firstUsage.tier };
+    const evs = eventsBySession[s.id];
+    if (evs) {
+      for (let i = evs.length - 1; i >= 0; i--) {
+        const m = evs[i]?.agent?.model;
+        if (m) return { model: m };
+      }
+    }
+    return undefined;
+  };
+
   return (
     <section className="ac-panel" aria-labelledby="ac-sessions-h">
-      <div className="ac-row ac-panel-head"><h2 id="ac-sessions-h">{tr('sessions.title')}</h2><span className="ac-pill">{sessions.length}</span></div>
+      <div className="ac-row ac-panel-head">
+        <h2 id="ac-sessions-h">{tr('sessions.title')}</h2>
+        <span className="ac-pill">{ordered.length}</span>
+      </div>
+      {liveCount > 0 && liveCount < sessions.length ? (
+        <div className="ac-seg" role="radiogroup" aria-label={lang === 'es' ? 'Filtro de sesiones' : 'Session filter'} style={{ marginBottom: 8 }}>
+          <button type="button" role="radio" aria-checked={liveOnly} className="ac-seg-btn" onClick={() => setLiveOnly(true)}>
+            {lang === 'es' ? `En vivo (${liveCount})` : `Live (${liveCount})`}
+          </button>
+          <button type="button" role="radio" aria-checked={!liveOnly} className="ac-seg-btn" onClick={() => setLiveOnly(false)}>
+            {lang === 'es' ? `Todas (${sessions.length})` : `All (${sessions.length})`}
+          </button>
+        </div>
+      ) : null}
       {following
         ? <p className="ac-following"><Icon name="live" size={14} /> {tr('sessions.following')}</p>
         : <button type="button" className="ac-btn ac-btn-block" onClick={() => store.getState().followLiveSessions()}><Icon name="live" size={14} /> {tr('sessions.followLive')}</button>}
-      {sessions.length === 0 ? <p className="ac-muted ac-empty">{tr('sessions.empty')}</p> : (
+      {ordered.length === 0 ? <p className="ac-muted ac-empty">{tr('sessions.empty')}</p> : (
         <ul className="ac-list" role="listbox" aria-labelledby="ac-sessions-h">
-          {sessions.map((s) => (
-            <li key={s.id} role="option" aria-selected={s.id === selected} tabIndex={0}
-              className={s.id === selected ? 'ac-item ac-session ac-sel' : 'ac-item ac-session'}
-              onClick={() => store.getState().selectSession(s.id)}
-              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); store.getState().selectSession(s.id); } }}>
-              <span className="ac-tool-dot"><ToolIcon tool={s.tool} size={16} /></span>
-              <span className="ac-session-body">
-                <strong>{sessionLabel(s)}</strong>
-                <span className="ac-muted ac-small">{s.tool} · {tr('sessions.events', { n: s.eventCount })}</span>
-              </span>
-              {s.paused ? <span className="ac-badge ac-st-blocked">{tr('sessions.paused')}</span> : null}
-              {s.endedAt ? <span className="ac-badge">{tr('sessions.ended')}</span> : !s.paused ? <span className="ac-live-dot" aria-hidden="true" /> : null}
-            </li>
-          ))}
+          {ordered.map((s) => {
+            const sm = sessionModel(s);
+            return (
+              <li key={s.id} role="option" aria-selected={s.id === selected} tabIndex={0}
+                className={s.id === selected ? 'ac-item ac-session ac-sel' : 'ac-item ac-session'}
+                onClick={() => store.getState().selectSession(s.id)}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); store.getState().selectSession(s.id); } }}>
+                <span className="ac-tool-dot"><ToolIcon tool={s.tool} size={16} /></span>
+                <span className="ac-session-body">
+                  <strong>{sessionLabel(s)}</strong>
+                  <span className="ac-muted ac-small">{s.tool} · {tr('sessions.events', { n: s.eventCount })}</span>
+                  {sm ? <span className="ac-session-model"><ModelBadge model={sm.model} tier={sm.tier} /></span> : null}
+                </span>
+                {s.paused ? <span className="ac-badge ac-st-blocked">{tr('sessions.paused')}</span> : null}
+                {s.endedAt ? <span className="ac-badge">{tr('sessions.ended')}</span> : !s.paused ? <span className="ac-live-dot" aria-hidden="true" /> : null}
+              </li>
+            );
+          })}
         </ul>
       )}
     </section>
@@ -98,8 +166,7 @@ export function AgentList() {
   return (
     <section className="ac-panel" aria-labelledby="ac-agents-h">
       <div className="ac-row ac-panel-head"><h2 id="ac-agents-h">{tr('agents.title')}</h2><span className="ac-pill">{agents.length}</span></div>
-      {session?.usage ? <p className="ac-muted" data-testid="usage-total">Σ {formatTokens(session.usage.total)} tokens · {tierSummary(session.usage)}
-        {session.usage.budget ? ` · ${tr('budget.line', { pct: Math.round(((session.usage.budgetUsed ?? session.usage.total) / session.usage.budget) * 100), budget: formatTokens(session.usage.budget) })}` : ''}</p> : null}
+      <TelemetryStrip session={session} />
       {agents.length === 0 ? <p className="ac-muted ac-empty">{tr('agents.empty')}</p> : (
         <ul className="ac-list">
           {agents.map((a) => {
@@ -110,8 +177,13 @@ export function AgentList() {
                 <button type="button" className="ac-agent-btn" aria-pressed={focus === a.id} onClick={() => store.getState().setFocusAgent(focus === a.id ? undefined : a.id)}>
                   <Avatar size={34} role={a.role} tool={session?.tool} mood={moodOf(a.activity, a.lastStatus)} category={cat} />
                   <span className="ac-agent-body">
-                    <span><strong>{agentDisplayId(a.id)}</strong>{a.role ? <span className="ac-muted"> · {a.role}</span> : null}
-                      {(() => { const u = agentUsage(session?.usage, a.id); return u ? <span className="ac-pill" title={u.model}>{TIER_LABEL[u.tier]} · {formatTokens(u.tokens)}</span> : null; })()}</span>
+                    <span className="ac-agent-head"><strong>{agentDisplayId(a.id)}</strong>{a.role ? <span className="ac-muted"> · {a.role}</span> : null}
+                      {(() => {
+                        const u = agentUsage(session?.usage, a.id);
+                        if (u) return <ModelBadge model={u.model} tier={u.tier} tokens={formatTokens(u.tokens)} />;
+                        if (a.model) return <ModelBadge model={a.model} />;
+                        return null;
+                      })()}</span>
                     <span className="ac-agent-doing">
                       {cat ? <CategoryIcon category={cat} size={13} /> : null} {agentLabel(a, tr)}
                       {a.activity.kind === 'step' ? <span className="ac-muted"> · {a.activity.action}{a.activity.target ? ` ${a.activity.target}` : ''}</span> : null}
@@ -139,7 +211,7 @@ function PlanItem({ node, onPrune, live }: { node: PlanTreeNode; onPrune: (id: s
         <span className="ac-badge">{node.state}</span>
         {p !== undefined ? (
           <span className={`ac-conf ${p < 50 ? 'ac-conf-low' : ''}`} title={tr('plan.confidence', { p })}>
-            <meter min={0} max={1} value={node.confidence} aria-label={tr('plan.confidence', { p })} />
+            <UiProgress value={p} max={100} label={tr('plan.confidence', { p })} tone={p < 50 ? 'low' : p >= 80 ? 'ok' : 'default'} />
             <span className="ac-mono ac-small">{p}%</span>
           </span>
         ) : null}
@@ -202,9 +274,18 @@ export function ApprovalGate() {
   }
   const st = first.event.step;
   return (
-    <section className="ac-panel ac-gate" role="alertdialog" aria-labelledby="ac-gate-h" aria-describedby="ac-gate-d">
+    <motion.section
+      key={first.requestId}
+      initial={{ opacity: 0, y: -6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.18, ease: 'easeOut' }}
+      className="ac-panel ac-gate"
+      role="alertdialog"
+      aria-labelledby="ac-gate-h"
+      aria-describedby="ac-gate-d"
+    >
       <p className="ac-gate-eyebrow"><Icon name="alert" size={14} /> {tr('gate.waiting')}</p>
-      <h2 id="ac-gate-h">{tr('approval.title')} {approvals.length > 1 ? <span className="ac-pill">{approvals.length}</span> : null}</h2>
+      <h2 id="ac-gate-h">{tr('approval.title')} {approvals.length > 1 ? <span className="ac-pill ac-pill-signal">{approvals.length}</span> : null}</h2>
       <dl id="ac-gate-d" className="ac-dl">
         <dt>{tr('approval.agent')}</dt><dd>{first.event.agent.id}</dd>
         <dt>{tr('approval.action')}</dt><dd><CategoryIcon category={st?.category} size={14} /> {st?.action ?? first.event.kind}</dd>
@@ -214,15 +295,15 @@ export function ApprovalGate() {
         ) : null}
       </dl>
       <div className="ac-row ac-gate-actions">
-        <button ref={allowRef} type="button" className="ac-btn ac-allow" aria-keyshortcuts="A" onClick={() => void decide(first.requestId, 'allow')}>
+        <button ref={allowRef} type="button" className="ac-btn ac-allow" aria-keyshortcuts="A" onClick={() => { void decide(first.requestId, 'allow'); toast.success(tr('approval.allow')); }}>
           <Icon name="check" /> {tr('approval.allow')} <kbd aria-hidden="true">A</kbd>
         </button>
-        <button type="button" className="ac-btn ac-deny" aria-keyshortcuts="D" onClick={() => void decide(first.requestId, 'deny')}>
+        <button type="button" className="ac-btn ac-deny" aria-keyshortcuts="D" onClick={() => { void decide(first.requestId, 'deny'); toast.error(tr('approval.deny')); }}>
           <Icon name="x" /> {tr('approval.deny')} <kbd aria-hidden="true">D</kbd>
         </button>
       </div>
       <p className="ac-muted ac-small">{tr('approval.shortcuts')}</p>
-    </section>
+    </motion.section>
   );
 }
 
@@ -274,12 +355,15 @@ export function ReplaySlider() {
         <span className={r.live ? 'ac-badge ac-live' : 'ac-badge'}>{r.live ? tr('replay.live') : tr('replay.position', { i: r.index + 1, n: r.max + 1 })}</span>
         {!r.live ? <button type="button" className="ac-btn ac-btn-small" onClick={() => store.getState().setCursor(null)}>{tr('replay.goLive')}</button> : null}
       </div>
-      <div className="ac-range-wrap">
-        <input type="range" min={0} max={r.max} value={r.index} aria-labelledby="ac-replay-h"
-          aria-valuetext={r.live ? tr('replay.live') : tr('replay.position', { i: r.index + 1, n: r.max + 1 })}
-          onChange={(e) => { const v = Number(e.target.value); store.getState().setCursor(v >= r.max ? null : v); }} />
-        <CheckpointTicks max={r.max} />
-      </div>
+      <UiFader
+        min={0}
+        max={r.max}
+        value={r.index}
+        ariaLabelledBy="ac-replay-h"
+        ariaValueText={r.live ? tr('replay.live') : tr('replay.position', { i: r.index + 1, n: r.max + 1 })}
+        onChange={(v) => store.getState().setCursor(v >= r.max ? null : v)}
+        ticks={<CheckpointTicks max={r.max} />}
+      />
     </section>
   );
 }

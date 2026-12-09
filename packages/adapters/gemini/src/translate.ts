@@ -81,11 +81,12 @@ function toolStep(input: GeminiHookInput): Step {
 export function translate(event: string, input: GeminiHookInput): AgentEvent[] {
   const cwd = str(input.cwd);
   const sessionId = str(input.session_id) ?? 'gemini-unknown';
+  const model = str(input.model);
   const ev = (kind: string, step?: Step): AgentEvent =>
     createEvent({
       source: { tool: SOURCE_TOOL },
       session: clean({ id: sessionId, cwd, project: projectName(cwd) }),
-      agent: { id: 'main' },
+      agent: clean({ id: 'main', model }),
       kind,
       ...(step ? { step: clean(step) } : {}),
     });

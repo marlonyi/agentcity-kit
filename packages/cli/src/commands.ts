@@ -11,6 +11,7 @@ import { adapterBackups, integrations } from './integrations.js';
 import { defaultHandle, teamPeers } from './teamcity.js';
 import { slackForStart } from './slack.js';
 import { syncSettings } from './sync.js';
+import { startDaemon } from './autostart.js';
 import { TEAM_FILE, TEAM_TAG, findRepoRoot, missingLocally, readTeamFile, toTeamLesson, writeTeamFile } from './team.js';
 
 export type Flags = Record<string, string | boolean | string[]>;
@@ -285,13 +286,18 @@ async function printMobile(ctx: Context, m: { port: number; urls: string[] }): P
 }
 
 export async function start(ctx: Context, f: Flags, deps: { startEngine?: StartEngine; staticDir?: string | null; wait?: boolean } = {}): Promise<number> {
+  const port = Number(flag(f, 'port')) || ctx.port;
+  if (f.daemon === true || f.bg === true) {
+    const code = await startDaemon(ctx, port);
+    if (code === 0 && f.open) openBrowser(engineUrl(port) + '/');
+    return code;
+  }
   // The packaged engine runs in production mode: only its own origin may control it (no dev-server ports).
   process.env.NODE_ENV ??= 'production';
   let startEngine = deps.startEngine;
   if (!startEngine) {
     try { startEngine = await loadEngine(); } catch (e) { ctx.error(ctx.t('engineMissing', (e as Error).message)); return 1; }
   }
-  const port = Number(flag(f, 'port')) || ctx.port;
   const staticDir = deps.staticDir === null ? undefined : deps.staticDir ?? findStaticDir();
   let eng: Awaited<ReturnType<StartEngine>>;
   try {

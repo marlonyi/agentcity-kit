@@ -5,7 +5,7 @@ import { WebSocketServer, WebSocket } from 'ws';
 import {
   APPROVAL_TIMEOUT_MS, DEFAULT_HOST, PROTOCOL_VERSION, DEFAULT_PORT, SPEC_VERSION, createEvent, newId, parseEvent, redactDeep,
   type AgentEvent, type ApprovalDecision, type ClientMessage, type ControlCommand, type HealthResponse, type Lesson,
-  type LessonInput, type PendingApproval, type PlanNode, type PreToolResponse, type ServerMessage, type SessionSummary,
+  type LessonInput, type PendingApproval, type PlanNode, type PreToolResponse, type ServerMessage, type SessionSummary, type SessionUsage,
 } from '@agent-city/spec';
 import { agentcityHome } from './paths.js';
 import { createPolicyEngine, isPolicyArray, loadPolicies, savePolicies } from './policies.js';
@@ -17,16 +17,17 @@ import { auditRoute, createAuditLog } from './audit.js';
 import { createLessonRoutes } from './lessons.js';
 import { sealEvidence, verifyFromEvents } from './verify.js';
 import { ARCHIVED, createLearner } from './learning.js';
-import { createUsageReader, safeTranscriptPath } from './usage.js';
+import { createEventUsageTracker, createUsageReader, safeTranscriptPath } from './usage.js';
+import { createSubagentCorrelator } from './subagents.js';
 import { createLoopGuard } from './loops.js';
-import { budgetDenial, createBudgetMeter, readBudgetConfig } from './budget.js';
+import { budgetDenial, createBudgetMeter, readBudgetConfig, writeBudget } from './budget.js';
 import { createIntegrations, type IntegrationDeps } from './integrations/index.js';
 import { startMobileApprovals, type MobileHandle, type MobileOptions } from './mobile.js';
 import { startSlackApprovals, validateSlackOptions, type SlackApprovals, type SlackApprovalsOptions, type SlackDeps } from './slack.js';
 import { startSync, type SyncDeps, type SyncHandle, type SyncOptions } from './sync.js';
 import { followPeer, startTeamShare, type PeerFollower, type TeamPeer, type TeamShareHandle, type TeamShareOptions } from './team.js';
 
-export const ENGINE_VERSION = '0.1.0';
+export const ENGINE_VERSION = '0.2.0';
 const MAX_BODY = 5 * 1024 * 1024;
 const RECENT = 200;
 const MAX_PEER_SESSIONS = 200;
@@ -230,34 +231,99 @@ async function startLocked(
     broadcast({ type: 'session.update', session: { ...s, agents: [...s.agents] } });
   };
 
-  // Live token usage per agent/model (protocol 0.6): recomputed at most every USAGE_THROTTLE_MS per session.
+  // Live token usage per agent/model (protocol 0.6): Claude/Antigravity transcripts + universal event usage (Proxy, OpenAI, Gemini, MCP, SDK).
   const usageReader = createUsageReader();
+  const eventUsage = createEventUsageTracker();
   const budgetMeter = createBudgetMeter();
-  const transcriptOf = new Map<string, string>();
+  const subagents = createSubagentCorrelator();
+  const transcriptOf = new Map<string, Map<string, string>>();
   const usageTimers = new Map<string, NodeJS.Timeout>();
   const USAGE_THROTTLE_MS = 1500;
-  const refreshUsage = (sessionId: string): void => {
-    usageTimers.delete(sessionId);
-    const tp = transcriptOf.get(sessionId);
-    const s = sessions.get(sessionId);
-    if (!tp || !s) return;
-    const usage = usageReader.session(tp);
+  const applyBudgetToUsage = (s: SessionSummary, usage: SessionUsage): SessionUsage => {
     const b = readBudgetConfig(home);
-    if (usage && b) {
+    if (b) {
       usage.budget = b.sessionTokens;
       usage.budgetUsed = budgetMeter.used(s.id, s.startedAt, usage.total, b);
     }
+    return usage;
+  };
+  const mergeTranscriptUsages = (entries: Map<string, string>): SessionUsage | undefined => {
+    const list = [...entries.entries()];
+    if (list.length === 1) {
+      const [agentId, tp] = list[0]!;
+      const u = usageReader.session(tp);
+      if (!u) return undefined;
+      if (agentId !== 'main') {
+        return {
+          ...u,
+          agents: u.agents.map((a) => (a.agentId === 'main' ? { ...a, agentId } : a)),
+        };
+      }
+      return u;
+    }
+    const byTier: SessionUsage['byTier'] = {};
+    const agentMap = new Map<string, SessionUsage['agents'][number]>();
+    let total = 0;
+    let updatedAt = '';
+    for (const [agentId, tp] of list) {
+      const u = usageReader.session(tp);
+      if (!u) continue;
+      total += u.total;
+      if (u.updatedAt > updatedAt) updatedAt = u.updatedAt;
+      for (const [tier, n] of Object.entries(u.byTier) as [keyof SessionUsage['byTier'], number | undefined][]) {
+        if (n) byTier[tier] = (byTier[tier] ?? 0) + n;
+      }
+      for (const a of u.agents) {
+        const targetId = a.agentId === 'main' && agentId !== 'main' ? agentId : a.agentId;
+        const cur = agentMap.get(targetId);
+        if (cur) {
+          cur.tokens += a.tokens;
+          cur.input += a.input;
+          cur.output += a.output;
+          cur.cacheWrite += a.cacheWrite;
+          cur.cacheRead += a.cacheRead;
+        } else {
+          agentMap.set(targetId, { ...a, agentId: targetId });
+        }
+      }
+    }
+    if (agentMap.size === 0) return undefined;
+    return { total, byTier, agents: [...agentMap.values()], updatedAt: updatedAt || new Date().toISOString() };
+  };
+  const refreshUsage = (sessionId: string): void => {
+    usageTimers.delete(sessionId);
+    const entries = transcriptOf.get(sessionId);
+    const s = sessions.get(sessionId);
+    if (!entries || entries.size === 0 || !s) return;
+    const usage = mergeTranscriptUsages(entries);
+    if (usage) applyBudgetToUsage(s, usage);
     if (!usage || (usage.total === s.usage?.total && usage.budget === s.usage?.budget && usage.budgetUsed === s.usage?.budgetUsed)) return;
     s.usage = usage;
     publishSession(s);
   };
   const scheduleUsage = (ev: AgentEvent): void => {
     const tp = safeTranscriptPath((ev as { transcriptPath?: unknown }).transcriptPath);
-    if (tp) transcriptOf.set(ev.session.id, tp);
-    if (!transcriptOf.has(ev.session.id) || usageTimers.has(ev.session.id)) return;
-    const t = setTimeout(() => { try { refreshUsage(ev.session.id); } catch { /* never break ingest */ } }, USAGE_THROTTLE_MS);
-    t.unref?.();
-    usageTimers.set(ev.session.id, t);
+    if (tp) {
+      let map = transcriptOf.get(ev.session.id);
+      if (!map) {
+        map = new Map();
+        transcriptOf.set(ev.session.id, map);
+      }
+      map.set(ev.agent.id, tp);
+    }
+    if (transcriptOf.has(ev.session.id)) {
+      if (usageTimers.has(ev.session.id)) return;
+      const t = setTimeout(() => { try { refreshUsage(ev.session.id); } catch { /* never break ingest */ } }, USAGE_THROTTLE_MS);
+      t.unref?.();
+      usageTimers.set(ev.session.id, t);
+      return;
+    }
+    const evUsage = eventUsage.record(ev);
+    const s = sessions.get(ev.session.id);
+    if (evUsage && s) {
+      s.usage = applyBudgetToUsage(s, evUsage);
+      publishSession(s);
+    }
   };
 
   const updateSession = (ev: AgentEvent): void => {
@@ -272,7 +338,15 @@ async function startLocked(
     if (ev.session.project) s.project = ev.session.project;
     if (ev.session.cwd) s.cwd = ev.session.cwd;
     if (!s.agents.includes(ev.agent.id)) s.agents.push(ev.agent.id);
-    if (ev.kind === 'session.end') s.endedAt = ev.ts;
+    if (ev.kind === 'session.end') {
+      s.endedAt = ev.ts;
+    } else if (
+      s.endedAt &&
+      (ev.kind === 'session.start' || ev.kind === 'step.start' || ev.kind === 'step.end' || ev.kind === 'agent.spawn') &&
+      ev.ts > s.endedAt
+    ) {
+      delete s.endedAt;
+    }
     publishSession(s);
     scheduleUsage(ev);
   };
@@ -285,7 +359,7 @@ async function startLocked(
     if (r.event.session.id.startsWith('peer:') || r.event.agent.id.startsWith('peer:')) return null;
     const local: AgentEvent = { ...r.event };
     delete local.peer;
-    const ev = redactDeep(local);
+    const ev = subagents.correlate(redactDeep(local), new Set(sessions.keys()));
     try {
       if (!store.addEvent(ev)) return ev; // duplicate id: already known
       learner.onEvent(ev); // scoring, proposals, transcripts (never throws)
@@ -331,7 +405,15 @@ async function startLocked(
       if (s.agents.length >= MAX_PEER_AGENTS) return; // a session with this many agents is not a real one
       s.agents.push(ev.agent.id);
     }
-    if (ev.kind === 'session.end') s.endedAt = ev.ts;
+    if (ev.kind === 'session.end') {
+      s.endedAt = ev.ts;
+    } else if (
+      s.endedAt &&
+      (ev.kind === 'session.start' || ev.kind === 'step.start' || ev.kind === 'step.end' || ev.kind === 'agent.spawn') &&
+      ev.ts > s.endedAt
+    ) {
+      delete s.endedAt;
+    }
     peerRecent.push(ev);
     if (peerRecent.length > RECENT) peerRecent.splice(0, peerRecent.length - RECENT);
     broadcast({ type: 'session.update', session: { ...s, agents: [...s.agents] } });
@@ -718,6 +800,7 @@ async function startLocked(
         source: { tool: 'agentcity' },
       });
       learner.takeProposal(prop.id);
+      learner.syncRuleFile();
       return send(res, 200, lesson);
     }
     if (m === 'DELETE' && (mm = p.match(/^\/lessons\/proposals\/([^/]+)$/))) {
@@ -725,12 +808,46 @@ async function startLocked(
     }
     if (m === 'POST' && p === '/lessons/maintain') return send(res, 200, learner.maintain());
     if (m === 'GET' && p === '/memory/impact') return send(res, 200, learner.impact());
-    if (m === 'POST' && p === '/lessons') return send(res, 200, addLesson(await readBody(req)));
+    if (m === 'GET' && p === '/learning/config') return send(res, 200, learner.getConfig());
+    if (m === 'PUT' && p === '/learning/config') {
+      const b = (await readBody(req)) as { autoLearn?: unknown };
+      if (typeof b?.autoLearn !== 'boolean') throw new HttpError(400, 'autoLearn:boolean required');
+      const cfg = learner.setConfig({ autoLearn: b.autoLearn });
+      if (cfg.autoLearn) learner.syncRuleFile();
+      return send(res, 200, cfg);
+    }
+    if (m === 'GET' && p === '/budget') {
+      const b = readBudgetConfig(home);
+      return send(res, 200, { sessionTokens: b?.sessionTokens ?? null, setAt: b?.setAt ?? null });
+    }
+    if (m === 'PUT' && p === '/budget') {
+      const b = (await readBody(req)) as { sessionTokens?: unknown };
+      if (b?.sessionTokens === null || b?.sessionTokens === undefined || b?.sessionTokens === 0) {
+        writeBudget(home, undefined);
+        return send(res, 200, { sessionTokens: null, setAt: null });
+      }
+      if (typeof b.sessionTokens !== 'number' || !Number.isFinite(b.sessionTokens) || b.sessionTokens < 1000) {
+        throw new HttpError(400, 'sessionTokens must be null or >= 1000');
+      }
+      writeBudget(home, b.sessionTokens);
+      const saved = readBudgetConfig(home);
+      return send(res, 200, { sessionTokens: saved?.sessionTokens ?? null, setAt: saved?.setAt ?? null });
+    }
+    if (m === 'POST' && p === '/lessons') {
+      const created = addLesson(await readBody(req));
+      learner.syncRuleFile();
+      return send(res, 200, created);
+    }
     if (m === 'POST' && (mm = p.match(/^\/lessons\/([^/]+)\/feedback$/))) {
-      return send(res, 200, lessonFeedback(param(mm), await readBody(req)));
+      const updated = lessonFeedback(param(mm), await readBody(req));
+      learner.syncRuleFile();
+      return send(res, 200, updated);
     }
     const lr = await lessonRoutes(m, p, () => readBody(req));
-    if (lr) return send(res, lr.status, lr.data);
+    if (lr) {
+      if (lr.status === 200) learner.syncRuleFile();
+      return send(res, lr.status, lr.data);
+    }
     const ar = auditRoute(audit, m, p, url.searchParams);
     if (ar) {
       res.writeHead(ar.status, { 'content-type': ar.contentType });

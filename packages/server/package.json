@@ -1,6 +1,6 @@
 {
   "name": "@agent-city/server",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Self-hosted AgentCity team server: SSO (OIDC), device tokens and the team city over the internet",
   "license": "MIT",
   "type": "module",

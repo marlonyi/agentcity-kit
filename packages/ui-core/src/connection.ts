@@ -43,6 +43,18 @@ export interface EngineClient {
   discardProposal?(id: string): Promise<void>;
   /** GET /memory/impact: sessions with memory vs without (tokens, failed tests, steps). */
   memoryImpact?(): Promise<import('./memory.js').MemoryImpact>;
+  /** GET /learning/config: autonomous verified learning mode. */
+  getLearningConfig?(): Promise<{ autoLearn: boolean }>;
+  /** PUT /learning/config */
+  setLearningConfig?(cfg: { autoLearn: boolean }): Promise<{ autoLearn: boolean }>;
+  /** GET /policies */
+  listPolicies?(): Promise<import('@agent-city/spec').Policy[]>;
+  /** PUT /policies */
+  savePolicies?(policies: import('@agent-city/spec').Policy[]): Promise<{ ok: true }>;
+  /** GET /budget */
+  getBudget?(): Promise<{ sessionTokens: number | null; setAt: string | null }>;
+  /** PUT /budget */
+  setBudget?(sessionTokens: number | null): Promise<{ sessionTokens: number | null; setAt: string | null }>;
   /** GET /sessions/:id/files (protocol 0.2). */
   listFiles?(sessionId: string): Promise<FileChange[]>;
   /** GET /sessions/:id/checkpoints (protocol 0.2). */
@@ -199,6 +211,15 @@ export function connectEngine(url?: string, opts: ConnectOptions = {}): EngineCl
     acceptProposal: (id, text) => postJson<Lesson>(`/lessons/proposals/${encodeURIComponent(id)}/accept`, text ? { text } : {}),
     discardProposal: async (id) => { await json<{ ok: true }>(`/lessons/proposals/${encodeURIComponent(id)}`, { method: 'DELETE' }); },
     memoryImpact: () => json('/memory/impact'),
+    getLearningConfig: () => json<{ autoLearn: boolean }>('/learning/config'),
+    setLearningConfig: (cfg) => json<{ autoLearn: boolean }>('/learning/config',
+      { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(cfg) }),
+    listPolicies: () => json<import('@agent-city/spec').Policy[]>('/policies'),
+    savePolicies: (list) => json<{ ok: true }>('/policies',
+      { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(list) }),
+    getBudget: () => json<{ sessionTokens: number | null; setAt: string | null }>('/budget'),
+    setBudget: (sessionTokens) => json<{ sessionTokens: number | null; setAt: string | null }>('/budget',
+      { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sessionTokens }) }),
     listFiles: (sid) => json<FileChange[]>(`/sessions/${encodeURIComponent(sid)}/files`),
     listCheckpoints: (sid) => json<Checkpoint[]>(`/sessions/${encodeURIComponent(sid)}/checkpoints`),
     rewind: (sid, req) => postJson<RewindResult>(`/sessions/${encodeURIComponent(sid)}/rewind`, req),

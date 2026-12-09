@@ -5,6 +5,7 @@ import {
 } from '@agent-city/ui-core';
 import { useActions, useCtx, useSel, useT } from '../context.js';
 import { Icon } from './icons.js';
+import { UiInputField } from '../ui/primitives.js';
 
 const NO_CPS: Checkpoint[] = [];
 
@@ -96,9 +97,12 @@ export function TimeTravelDialog({ sessionId, checkpoint, mode, onClose }: {
           ) : (
             <>
               <p>{tr('tt.forkHelp')}</p>
-              <label className="ac-field">{tr('tt.forkName')}
-                <input className="ac-input" value={name} onChange={(e) => setName(e.target.value)} placeholder="agentcity/try-again" />
-              </label>
+              <UiInputField
+                label={tr('tt.forkName')}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="agentcity/try-again"
+              />
             </>
           )}
         </div>

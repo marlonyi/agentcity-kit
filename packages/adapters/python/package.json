@@ -1,6 +1,6 @@
 {
   "name": "@agent-city/python",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "AgentCity Python client (pip package `agentcity`); scripts delegate to python",
   "license": "MIT",

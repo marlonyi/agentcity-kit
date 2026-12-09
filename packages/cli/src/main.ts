@@ -9,6 +9,7 @@ import { packCmd } from './packs.js';
 import { serverCmd, syncCmd } from './sync.js';
 import { modelsCmd } from './models.js';
 import { budgetCmd } from './budget.js';
+import { autostartCmd, stopCmd } from './autostart.js';
 
 export function parseArgs(argv: string[]): { positional: string[]; flags: Flags } {
   const positional: string[] = [];
@@ -54,6 +55,8 @@ export async function run(argv: string[], ctx: Context = createContext()): Promi
     case 'server': return serverCmd(ctx, args);
     case 'models': return modelsCmd(ctx, args);
     case 'budget': return budgetCmd(ctx, args);
+    case 'autostart': return autostartCmd(ctx, args);
+    case 'stop': return stopCmd(ctx);
     case 'tui': {
       const { parseTuiArgs, runTui } = await import('@agent-city/ui-2d/tui');
       await runTui(parseTuiArgs(args));

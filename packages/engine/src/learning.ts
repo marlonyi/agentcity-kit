@@ -1,8 +1,9 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
-import { createEvent, newId, type AgentEvent, type Lesson } from '@agent-city/spec';
+import { createEvent, newId, redactDeep, type AgentEvent, type Lesson } from '@agent-city/spec';
 import type { Store } from './store.js';
-import { isTestRun } from './verify.js';
+import { isTestRun, isVerificationRun } from './verify.js';
 import { rankLessons, terms } from './search.js';
 import { billed, parseUsage, safeTranscriptPath } from './usage.js';
 
@@ -73,13 +74,62 @@ export type LearnerOptions = {
 type Pending = { ids: Set<string>; at: number; fails: number };
 type SessionTrail = { failed?: { command: string; ts: string }; files: Set<string> };
 
+export type LearningConfig = {
+  /** When true, verified fail -> edit -> pass fixes are automatically promoted to active lessons (tagged #auto). */
+  autoLearn: boolean;
+};
+
 export function createLearner(opts: LearnerOptions) {
   const now = opts.now ?? Date.now;
   const file = path.join(opts.home, 'proposals.json');
+  const configFile = path.join(opts.home, 'learning-config.json');
   const pending = new Map<string, Pending>(); // by project
   const trails = new Map<string, SessionTrail>(); // by session
   const transcripts = new Map<string, string>(); // session -> transcript path
   const tokenCache = new Map<string, { mtime: number; size: number; tokens: number }>();
+
+  const readConfig = (): LearningConfig => {
+    try {
+      const v = JSON.parse(fs.readFileSync(configFile, 'utf8')) as Partial<LearningConfig>;
+      return { autoLearn: v.autoLearn !== false };
+    } catch {
+      return { autoLearn: true };
+    }
+  };
+  const writeConfig = (next: LearningConfig): LearningConfig => {
+    const clean: LearningConfig = { autoLearn: Boolean(next.autoLearn) };
+    try {
+      fs.mkdirSync(opts.home, { recursive: true });
+      fs.writeFileSync(configFile, JSON.stringify(clean, null, 2) + '\n');
+    } catch { /* best effort */ }
+    return clean;
+  };
+
+  /** Syncs top verified lessons into Antigravity's local rules directory if present (never creates ~/.gemini from scratch). */
+  const syncRuleFile = (): void => {
+    try {
+      const homeDir = opts.userHome ?? os.homedir();
+      const rulesDir = path.join(homeDir, '.gemini', 'config', 'rules');
+      if (!fs.existsSync(rulesDir)) return;
+      const pool = opts.store.searchLessons().filter((l) => !isArchived(l) && l.score > 0);
+      const top = rankLessons(pool).slice(0, BRIEF_MAX);
+      const target = path.join(rulesDir, 'agentcity-memory.md');
+      if (top.length === 0) {
+        if (fs.existsSync(target)) fs.unlinkSync(target);
+        return;
+      }
+      const lines = [
+        '<!-- agentcity:memory (auto-synced verified lessons; do not edit by hand) -->',
+        '# AgentCity Verified Memory',
+        '',
+        'Apply these test-verified project lessons before re-exploring or repeating known fixes:',
+        '',
+        ...top.map((l) => `- ${l.project ? `[${l.project}] ` : ''}${l.text.slice(0, 220)} (score: +${l.score})`),
+        '',
+      ];
+      fs.writeFileSync(target, lines.join('\n'), 'utf8');
+    } catch { /* best effort; never break ingest */ }
+  };
 
   const readProposals = (): Proposal[] => {
     try { const v = JSON.parse(fs.readFileSync(file, 'utf8')) as unknown; return Array.isArray(v) ? (v as Proposal[]) : []; } catch { return []; }
@@ -110,21 +160,89 @@ export function createLearner(opts: LearnerOptions) {
     if (!ok) { trail.failed = { command, ts: ev.ts }; trail.files.clear(); return; }
     if (trail.failed && trail.files.size > 0) {
       const files = [...trail.files].slice(0, 5);
-      const list = readProposals();
-      const dup = list.some((x) => x.command === trail.failed!.command && x.files.join() === files.join());
-      if (!dup) {
-        const where = ev.session.project ? `En ${ev.session.project}: ` : '';
-        list.push({
-          id: newId(), sessionId: ev.session.id, command: trail.failed.command, files, createdAt: new Date(now()).toISOString(),
-          ...(ev.session.project ? { project: ev.session.project } : {}),
-          text: `${where}\`${trail.failed.command}\` fallaba y pasó tras cambiar ${files.map((f) => path.basename(f)).join(', ')}. (Describe la causa en una frase.)`,
-          evidence: `\`${trail.failed.command}\` falló (${trail.failed.ts}) y pasó (${ev.ts}) en la sesión ${ev.session.id}`,
-        });
-        writeProposals(list);
+      const where = ev.session.project ? `En ${ev.session.project}: ` : '';
+      const text = `${where}\`${trail.failed.command}\` fallaba y pasó tras cambiar ${files.map((f) => path.basename(f)).join(', ')}.`;
+      const evidence = `\`${trail.failed.command}\` falló (${trail.failed.ts}) y pasó (${ev.ts}) en la sesión ${ev.session.id}`;
+      if (readConfig().autoLearn) {
+        const existing = opts.store.searchLessons(undefined, ev.session.project).some(
+          (l) => !isArchived(l) && l.text === text,
+        );
+        if (!existing) {
+          const stamp = new Date(now()).toISOString();
+          const lesson: Lesson = redactDeep({
+            id: newId(),
+            text,
+            ...(ev.session.project ? { project: ev.session.project } : {}),
+            tags: ['auto'],
+            source: { tool: ev.source.tool, sessionId: ev.session.id, agentId: ev.agent.id },
+            evidence,
+            verified: true,
+            score: 1,
+            uses: 0,
+            createdAt: stamp,
+            updatedAt: stamp,
+          });
+          opts.store.addLesson(lesson);
+          opts.emit?.(createEvent({
+            source: { tool: 'agentcity' },
+            session: ev.session,
+            agent: ev.agent,
+            kind: 'lesson.write',
+            lesson: { id: lesson.id, text: lesson.text, evidence: lesson.evidence, score: lesson.score },
+          }));
+          syncRuleFile();
+        }
+      } else {
+        const list = readProposals();
+        const dup = list.some((x) => x.command === trail.failed!.command && x.files.join() === files.join());
+        if (!dup) {
+          list.push({
+            id: newId(), sessionId: ev.session.id, command: trail.failed.command, files, createdAt: new Date(now()).toISOString(),
+            ...(ev.session.project ? { project: ev.session.project } : {}),
+            text: `${text} (Describe la causa en una frase.)`,
+            evidence,
+          });
+          writeProposals(list);
+        }
       }
     }
     trail.failed = undefined;
     trail.files.clear();
+  };
+
+  /** Archives duplicates (same project, ≥ 80 % shared words), lessons that keep failing and stale unused ones. */
+  const runMaintain = (): { merged: number; archived: number } => {
+    const all = opts.store.searchLessons().filter((l) => !isArchived(l));
+    const stamp = new Date(now()).toISOString();
+    const archive = (l: Lesson, why: string) => opts.store.updateLesson({ ...l, tags: [...new Set([...l.tags, ARCHIVED, why])], updatedAt: stamp });
+    let merged = 0; let archived = 0;
+    const gone = new Set<string>();
+    const words = new Map(all.map((l) => [l.id, new Set(terms(l.text))]));
+    for (let i = 0; i < all.length; i++) {
+      const a = all[i]!;
+      if (gone.has(a.id)) continue;
+      for (let j = i + 1; j < all.length; j++) {
+        const b = all[j]!;
+        if (gone.has(b.id) || (a.project ?? '') !== (b.project ?? '')) continue;
+        const wa = words.get(a.id)!; const wb = words.get(b.id)!;
+        const shared = [...wa].filter((w) => wb.has(w)).length;
+        const union = new Set([...wa, ...wb]).size;
+        if (!union || shared / union < 0.8) continue;
+        const [keep, drop] = b.score > a.score || (b.score === a.score && b.uses > a.uses) ? [b, a] : [a, b];
+        const fresh = opts.store.getLesson(keep.id) ?? keep;
+        opts.store.updateLesson({ ...fresh, uses: fresh.uses + drop.uses, updatedAt: stamp });
+        archive(drop, 'duplicate');
+        gone.add(drop.id); merged++;
+        if (drop.id === a.id) break;
+      }
+    }
+    for (const l of all) {
+      if (gone.has(l.id)) continue;
+      const idle = now() - Date.parse(l.updatedAt) > 90 * DAY;
+      if ((l.score === 0 && l.uses >= 3) || (idle && l.uses === 0 && l.score <= 1)) { archive(l, l.score === 0 ? 'low-score' : 'stale'); archived++; }
+    }
+    if (merged > 0 || archived > 0) syncRuleFile();
+    return { merged, archived };
   };
 
   return {
@@ -138,14 +256,21 @@ export function createLearner(opts: LearnerOptions) {
           const p = pending.get(key) ?? { ids: new Set<string>(), at: now(), fails: 0 };
           p.ids.add(ev.lesson.id); p.at = now();
           pending.set(key, p);
-        } else if (isTestRun(ev)) {
+        } else if (isVerificationRun(ev)) {
           onTestRun(ev);
         } else if (ev.kind === 'step.end' && ev.step?.category === 'write' && ev.step.status === 'ok' && ev.step.target) {
           const trail = trails.get(ev.session.id);
           if (trail?.failed) trail.files.add(ev.step.target);
+        } else if (ev.kind === 'session.end') {
+          trails.delete(ev.session.id);
+          runMaintain();
         }
       } catch { /* learning is best effort; never break ingest */ }
     },
+
+    getConfig: readConfig,
+    setConfig: writeConfig,
+    syncRuleFile,
 
     /** Best lessons of a project in a few lines, and the recall events that let them be scored. */
     brief(project: string | undefined, sessionId: string, tool = 'agentcity'): { text: string; ids: string[] } {
@@ -172,39 +297,7 @@ export function createLearner(opts: LearnerOptions) {
       return p;
     },
 
-    /** Archives duplicates (same project, ≥ 80 % shared words), lessons that keep failing and stale unused ones. */
-    maintain(): { merged: number; archived: number } {
-      const all = opts.store.searchLessons().filter((l) => !isArchived(l));
-      const stamp = new Date(now()).toISOString();
-      const archive = (l: Lesson, why: string) => opts.store.updateLesson({ ...l, tags: [...new Set([...l.tags, ARCHIVED, why])], updatedAt: stamp });
-      let merged = 0; let archived = 0;
-      const gone = new Set<string>();
-      const words = new Map(all.map((l) => [l.id, new Set(terms(l.text))]));
-      for (let i = 0; i < all.length; i++) {
-        const a = all[i]!;
-        if (gone.has(a.id)) continue;
-        for (let j = i + 1; j < all.length; j++) {
-          const b = all[j]!;
-          if (gone.has(b.id) || (a.project ?? '') !== (b.project ?? '')) continue;
-          const wa = words.get(a.id)!; const wb = words.get(b.id)!;
-          const shared = [...wa].filter((w) => wb.has(w)).length;
-          const union = new Set([...wa, ...wb]).size;
-          if (!union || shared / union < 0.8) continue;
-          const [keep, drop] = b.score > a.score || (b.score === a.score && b.uses > a.uses) ? [b, a] : [a, b];
-          const fresh = opts.store.getLesson(keep.id) ?? keep;
-          opts.store.updateLesson({ ...fresh, uses: fresh.uses + drop.uses, updatedAt: stamp });
-          archive(drop, 'duplicate');
-          gone.add(drop.id); merged++;
-          if (drop.id === a.id) break;
-        }
-      }
-      for (const l of all) {
-        if (gone.has(l.id)) continue;
-        const idle = now() - Date.parse(l.updatedAt) > 90 * DAY;
-        if ((l.score === 0 && l.uses >= 3) || (idle && l.uses === 0 && l.score <= 1)) { archive(l, l.score === 0 ? 'low-score' : 'stale'); archived++; }
-      }
-      return { merged, archived };
-    },
+    maintain: runMaintain,
 
     /** Sessions that used memory vs sessions that did not, over the latest `limit` local sessions. */
     impact(limit = 100): MemoryImpact {

@@ -50,9 +50,23 @@ describe('1. scoring from results', () => {
   });
 });
 
-describe('2. proposals from fail -> edit -> pass', () => {
-  it('proposes a lesson with the observed evidence; a person accepts or discards it', () => {
+describe('2. proposals & autonomous learning from fail -> edit -> pass', () => {
+  it('auto-promotes a verified #auto lesson by default (autoLearn: true)', () => {
+    const { store, learner, feed } = setup();
+    expect(learner.getConfig().autoLearn).toBe(true);
+    feed(test('error'));
+    feed(edit('src/cart.ts'));
+    feed(test('ok'));
+    const saved = store.searchLessons(undefined, 'shop');
+    expect(saved).toHaveLength(1);
+    expect(saved[0]!.tags).toContain('auto');
+    expect(saved[0]!.verified).toBe(true);
+    expect(saved[0]!.text).toContain('cart.ts');
+  });
+
+  it('proposes a lesson when autoLearn is turned off; a person accepts or discards it', () => {
     const { learner, feed } = setup();
+    learner.setConfig({ autoLearn: false });
     feed(test('error'));
     feed(edit('src/cart.ts'));
     feed(test('ok'));
