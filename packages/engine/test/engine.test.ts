@@ -79,6 +79,8 @@ describe.each([false, true])('engine (memory store: %s)', (forceMemoryStore) => 
 
   it('learning routes: brief, proposals, maintenance and impact', async () => {
     await boot({ forceMemoryStore });
+    // autoLearn is on by default (it promotes lessons itself); proposals only exist when it is off
+    expect((await post('/learning/config', { autoLearn: false }, 'PUT')).status).toBe(200);
     const l = await post('/lessons', { text: 'Usar pnpm --filter', evidence: 'pnpm test ok', verified: true, project: 'demo', source: { tool: 'cli' } });
     const b = await post('/lessons/brief', { sessionId: 's9', project: 'demo' });
     expect(b.json.ids).toEqual([l.json.id]);
