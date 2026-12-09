@@ -11,7 +11,7 @@ import {
 import type { Lesson } from '@agent-city/spec';
 import { useCtx, useSel, useT } from '../context.js';
 import { sessionCardPng } from '../card-image.js';
-import { AgentList, CheckpointTicks, IntentMap, Timeline } from './parts.js';
+import { CheckpointTicks, Timeline } from './parts.js';
 import { Icon } from './icons.js';
 import { CheckpointStrip } from './timetravel.js';
 import { OtelExportButton } from './settings.js';
